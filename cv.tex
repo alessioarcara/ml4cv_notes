@@ -1575,61 +1575,97 @@ filter change at every position $p$.
 
 \section{Local features}
 
-The aim of computer vision is to extract information from images which are
-contained in the features.
-
 \subsection{Edges}\label{sec:edges}
-One of the basic features that can be extracted from images is edges or
-contour points. Edges are pixels that lie between regions of different
-intensities, where there is a sharp change in intensities.
 
-In the transition region between the two constant levels the 
-absolute (we don't care about polarity of the edge) value of the first derivative 
-and reaches an extremum at the inflection point
+One of the basic features that can be extracted from images is edges, which
+are pixels that lie between regions of different intensities.
 
-The simplest edge-detection operator we can use is to get the absolute value
-of a first derivative and then threshold it since not every transition is an
-edge we need to choose how large this transition should be to consider that an
-edge.
+\begin{center}
+    \includegraphics[width=0.5\linewidth]{edge_detection}
+\end{center}
 
-A 2D step edge is characterized not only by its strength but also its
-direction
+
+\begin{wrapfigure}[10]{r}{0.35\linewidth}
+    \begin{center}
+        \includegraphics[width=\linewidth]{derivative}
+    \end{center}
+\end{wrapfigure}
+A simple method for edge detection is to threshold the absolute value of the
+first derivative of the signal. Edges are characterized by sharp changes in
+intensity, which the derivative can highlight. However, not every intensity
+transition should be considered an edge. Therefore, a threshold is applied to
+consider only those transitions with high enough intensity changes as true
+edges.
+
+\begin{center}
+    \includegraphics[width=.7\linewidth]{edge_detection_by_derivative}
+\end{center}
+
+In images, edges are characterized not only by their strength but also their
+direction:
+
+\begin{center}
+    \includegraphics[width=0.7\linewidth]{edge_direction}
+\end{center}
+
+Hence, we cannot use a directional derivative alone but we need an operator
+that senses edges regardless of their direction, namely the \textbf{gradient}:
+
+$$\nabla I(x,y)=\underbrace{\frac{\delta I(x,y)}{\delta
+x}}_{I_x}\mathbf{i}+\underbrace{\frac{\delta I (x,y)}{\delta
+y}}_{I_y}\mathbf{j}$$
+
+The gradient of an image at each point is a 2D vector with components given by
+the partial derivatives with respect to $x$ and $y$. At each point, the
+gradient \textbf{orientation} points in the direction of  maximum change in
+intensity. The \textbf{magnitude} of the gradient, $\lVert \nabla
+I(x,y)\rVert$, refers to the strength of the intensity change.
+
+To compute the magnitude of the gradient, different norms can be used, which
+we will discuss later. For orientation, we can extract it using $\arctan$ or
+$\arctan2$. The latter also provides the \underline{polarity}, the sign, of
+the edge.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{edge_detection_by_gradient}
+\end{center}
+
+In practice, we cannot compute the derivative of an image analytically.
+Instead, we approximate it using \underline{finite differences}. This
+approximation is typically implemented through correlation with two simple
+kernels, resulting in two outputs representing the partial derivatives in the
+$x$ and $y$ directions.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{gradient_approximation_by_difference}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{gradient_application_by_correlation}
+\end{center}
+
+Since we want a \underline{single} threshold for vertical, horizontal, and
+diagonal edges, we need a function that provides the same response regardless
+of the edge direction.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{gradient_magnitude_functions}
+    \includegraphics[width=\linewidth]{gradient_magnitude_edge_orientation}
+\end{center}
+
+$\lVert \nabla I\rVert_{\max}$ function is computationally faster and more
+invariant with respect to edge direction.
+
+\paragraph{Noise.}
+Images are noisier and will likely look like in figure, and due to the noise, the 
+
+\begin{wrapfigure}{r}{0.35\linewidth}
+    \begin{center}
+        \includegraphics[width=0.9\linewidth]{edges_noise}
+    \end{center}
+\end{wrapfigure}
 
 \begin{comment}
-
-\begin{itemize}
-    \item \textbf{backward differences}: 
-        $$\frac{\delta I(x,y)}{\delta x}\approx=I(i,y)$$
-    \item \textbf{forward differences}: 
-    \item \textbf{central differences}: 
-\end{itemize}
-The corresponding correlation kernels are:
-$$\begin{bmatrix}
-   -1 \\ 
-   1
-\end{bmatrix}K_y\quad K_y\cdot I,\quad\begin{bmatrix}
-bmatrix
-\end{bmatrix}=K_x\quad K_x\cdot I$$
-$$\frac{\partial I(x,y)}{\partial{x}}\approx \frac{I(x+1,y)-I(x-1,y)}{2}$$
-
-this is an edge if the magnitude is above the threshold
-we can estimate the magnitde using different approximations
-
-
-%    /---\
-% ----------- TH
-% ___/   \____
-
-two correlation with two simple kernels -> computational simple 
-
-CONTROL NET 
-generate an image given a condition (diffusion model)
-
-the best one is the one who give the direction 
-
-E_v E_h E_d 
-
-the third approximation is fast
 
 EDGE AND NOISE 
 
@@ -1659,15 +1695,10 @@ to have one pixel for one edge
 
 \end{comment}
 
-\paragraph{Noise.}
-
-\begin{wrapfigure}{r}{0.35\linewidth}
-    \begin{center}
-        \includegraphics[width=0.9\linewidth]{edges_noise}
-    \end{center}
-\end{wrapfigure}
-
 \paragraph{Non-Maxima Suppression (NMS)}
+
+\subsubsection{Canny's Edge Detector}
+\subsubsection{Laplacian of Gaussian}
 
 \cleardoublepage
 
@@ -2891,4 +2922,987 @@ THE LAST LAYERS ARE not optimal way to distribute the number of parameters
 290Gflops we definetelly need a GPU
 
 \end{comment}
+
+\section{Data-Driven Approaches for Computer Vision}
+\subsection{Optimizers}
+
+The basic optimization algorithm we've encountered so far is Stochastic
+Gradient Descent (SGD) with mini-batches. In this approach, instead of
+computing the gradient over the entire dataset, we compute it over a subset
+(or mini-batch) of the data. This gives us a noisy approximation of the true
+gradient. If the subset consists of a single data point (e.g., a single
+image), we refer to this as online SGD. When using a batch of data, it becomes
+mini-batch SGD.
+
+The initial SGD introduces several hyperparameters:
+\begin{itemize}
+    \item How do we initialize the weights? 
+
+        From modern networks we tend to
+        start from pretrain weights, so Nowadays it is less important to see.
+    \item How long should we train for? We normally tend to stop early that will
+        provide regularization effect, so we don't overlyfit the training set.
+    \item What should be  the size of the step we take, i.e. the learning rate?
+    \item What is optimal mini-batch size? A common approach is to fit the
+        largest batch size that can fit on the GPU (usually a power of 2).
+        While larger batches reduce noise, smaller batches introduce more
+        noise in the gradient, which can act as a form of regularization and
+        improve generalization.
+\end{itemize}
+
+Although SGD is effective, it has its limitations. One of the key challenges
+is that SGD works well in "spherical" landscapes. What does this mean? In the
+context of a convex loss function, where the curvature of the landscape is
+like a paraboloid, SGD performs well. Regardless of where we begin or which
+direction we take, the rate we see the decrease it is the same. However, it is
+kinda slow to approach the minimum, but we can set the learning rate to
+approach more fast to the minimum.
+
+\begin{center}
+    \includegraphics[width=0.5\linewidth]{sgd_spherelandscape}
+\end{center}
+
+In the case of a canyon-like loss landscape, where the loss grows more quickly
+in some directions, SGD can start overshooting, leading to oscillations as it
+approaches the minimum. These oscillations occur in the directions where the
+loss is steep, but despite this, the model is still moving towards the
+minimum.
+
+We don’t see the full loss landscape. Instead, we observe the loss value over
+time, which generally shows a decreasing trend. In practice, we only have
+access to a simplified, one-dimensional summary of a complex optimization
+process, which can obscure certain issues. For example, in the training curve,
+we often notice a sharp initial decrease in the loss followed by a very slow
+improvement. This might prompt the idea of increasing the learning rate to
+speed up convergence, but doing so would be detrimental since will cause divergence.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{sgd_canyonlandscape}
+\end{center}
+
+The main problem so, isn't just oscillations, but that they force us to use a
+small learning rate to avoid divergence, which in turn lengthens training
+time.
+
+The problem, though, is that oscillations force us to use a smaller learning
+rate to prevent divergence. Even though the overall loss may be decreasing,
+some parameters might be converging to good values while others are
+significantly off. The real issue, therefore, isn’t the oscillatory behavior
+itself, but that it necessitates smaller learning rates, leading to longer
+training times.
+
+\begin{center}
+    \includegraphics[width=0.5\linewidth]{sgd_divergence}
+\end{center}
+
+
+a solution could be the use second order methods, like Newton's method
+that iteratively take steps of the form $-\frac{f'(x_t)}{f''(x_t)}$. Why it is
+that? there is no learning rate 
+one intuition is taylor expansion at point $x_t\to f(x_t+\Delta x)\approx
+f(x_t)+f'(x_t)\Delta x+\frac{1}{2}f''(x_t)\Delta x^2$
+if we stop at second order expansion is a parabola that is governed by first
+derivative, second derivative and a constant
+but taylor's is doing around the point is pitting a parabola to approximate a
+function locally, the approximation is worse when we move away from that
+point, but locally.
+but basically what Netwon's is doing, is looking what parabola is fitting and
+adjusting the step by looking how broad the parabula it is and adjusting the
+step in low curvatures and high curvatures 
+and this is like automatically tuning of learning rate.
+Indeed they are very effective
+
+\cleardoublepage
+
+\subsection{Object detection}
+
+\paragraph{Problem definition}
+Understanding what are the weaknesses of a metric can help to exploit that to
+winning a competition but in a serious context, but understanding which
+metrics correlates, what creates to the value to the company it is super
+important, although is super difficult to do.
+
+\begin{itemize}
+    \item\textit{Input}: RGB image of size $W\times H$. 
+    \item\textit{Output}: a set of objects where each object $o_j$:
+        \begin{itemize}
+            \item category $c_j\in[1,\ldots,C]$
+            \item bounding box $BB_j=[x_i,y_i,w_j,h_j]$ both the coordinates
+                and the width and height are continuous
+                however it is not great since the area that contains an object
+                may contain other thing that we don't in reality want. It may
+                better to segment the object.
+
+            \item a confidence $\rho_j$ on the detection.
+        \end{itemize}
+\end{itemize}
+
+Machine learning models typically don't deal with outputs of variable length,
+it is definitely more challenging than image classification since we don't
+need only output a category a "what" (the full image, we need merge
+information) but also a spatial info (the "where") (where we need to put a
+bounding box as tight as possible to the pixels of the object, find the limits
+of the object). It is a sort of multi-task
+
+Typically also we need to deal with higher resolution input images than in
+image classification.
+
+
+\cleardoublepage
+
+\subsection{Depth Estimation}
+
+Depth Estimation is the task of determining the distance of each pixel from the
+camera from one or more images. As we have seen, to recover the $z$-coordinate
+of a 3D point, at least two images are required. 
+
+In a stereo setup, a 3D point $P$ is projected as two 2D points $p_L$ and
+$p_R$ in the left and right images, respectively. The depth $z$ can be
+calculated using the formula:
+
+$$z=\frac{bf}{d}$$
+
+Here:
+\begin{itemize}
+    \item $f$ is the focal length of the camera,
+    \item $b$ is the baseline, the distance between the two cameras.
+    \item $d=u_L-u_R$ is the disparity, defined a s the horizontal difference
+        between the coordinates of $p_L$ and $p_R$.
+\end{itemize}
+
+\begin{center}
+    \includegraphics[width=0.75\linewidth]{deep_depth_estimation_task}
+\end{center}
+
+For a calibrated stereo camera system, $f$ and $b$ are constants. In an ideal
+stereo setup with proper hardware alignment and/or image rectification, the
+depth estimation is simplified to searching for correspondences along
+scanlines. 
+
+\begin{center}
+    \includegraphics[width=0.6\linewidth]{deep_depth_estimation_correspondences}
+\end{center}
+
+While this is straightforward for easily recognizable pixels, it becomes
+challenging in uniform regions due to ambiguities.
+
+
+When we try to use deep learning, we suffer from a scarcity of labeled data.
+Using data driven methods, depth estimation is one of a field.
+Using deep learning we immediately suffer of data starvation, for labels, for
+some pixels we may know using the principles seen before the depth, other in
+uniform regions may be impossible to recover.
+One thing that could work is to use something that project energy in the scene
+and read it back like LIDAR. The most famous dataset is only 200 training
+images and 200 test images, we only end up using a neural network to overfit
+badly. What people did is to create a lot of synthetic data. The general
+reason is, if in your problem the real data is very hard to have annotation,
+to have something. What they did is to take something from 3d Movies or games
+just to pretrain the model
+
+
+Data-driven approaches just learn the setup we had during training, like a
+specific stereo setup with a specific baseline and it just works for specific
+3d setting
+
+
+Data-driven approaches are not competitive when we try to use on stereo or
+multiple images since we have already a mathematically background to battle
+this problems. They are useful when we want to estimate the depth from one
+image. From a mathematical perspective that is an ill-posed problem. However
+at the same time human can roughly reconstruct the 3D structure of a scene
+from a single image based on their experience of the 3D world (i.e. through
+learning). For sure we are not precise on a centimer or meter level. we are
+able to do relative depth placement and segment the image along with it.
+we exploit a lot of our knowledge, the prior, to perform a depth estimation.
+
+\paragraph{Supervised depth from mono.}
+
+Supervised approaches in depth estimation are limited to the domain they are trained on, as it is
+impractical to build a dataset large enough to ensure generalization across
+diverse scenarios.
+
+One potential solution is to use active methods, such as projecting energy
+into the scene and analyzing its reflection. However, the most widely known
+dataset for LIDAR contains only 200 training images and 200 test images.
+Training a neural network on such a small dataset often leads to severe
+overfitting.
+
+To address this, researchers have turned to synthetic data. In cases where
+collecting annotated real-world data is prohibitively difficult, synthetic
+data from sources like 3D movies or video games can be used for pretraining
+models. This approach helps mitigate the issue of data scarcity.
+
+For stereo or multi-view depth estimation, data-driven approaches are not as
+competitive because these problems are well-supported by established
+mathematical methods. However, when estimating depth from a single image,
+data-driven methods become invaluable. From a mathematical standpoint,
+single-image depth estimation is an ill-posed problem. Yet, humans can
+intuitively reconstruct the 3D structure of a scene from a single image,
+leveraging prior knowledge and experience of the 3D world. While this
+reconstruction is not precise at a centimeter or meter scale, humans are adept
+at understanding relative depth and segmenting scenes accordingly.
+
+Similarly, deep learning models exploit prior knowledge and learn patterns to
+perform depth estimation from single images. These models aim to mimic the
+human ability to infer depth, segment scenes, and provide relative depth
+placement, even in the absence of precise measurements.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{supervised_stereo_pipeline}
+\end{center}
+
+In a supervised stereo vision pipeline, a pair of input images is typically
+processed using a CNN. The network outputs a disparity map, and the training
+involves minimizing a loss function that compares the predicted disparities to
+ground truth values. While it is relatively easy to obtain synchronized image
+pairs (e.g. using a smartphone), generating accurate ground-truth disparity
+maps is costly and labor intensive. \hl{Without ground-truth disparities, can we
+still evaluate the quality of a predicted disparity map}?
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/self_supervised_stereo_pipeline.png}
+\end{center}
+
+We can use the predicted left disparity as a warping transformation to
+reconstruct the right image from the left image. If the predicted disparity is
+good, the reconstructed image should be very close to the right image. By
+doing this, we achieve supervision by allowing us to compute the loss between
+the reconstructed image and the real right image, all without requiring
+labeled data. Instead, the supervision is derived directly from the data
+itself, making this an example of \textbf{self-supervised learning}.
+
+The idea of \textbf{monodepth} can be summarized in the following steps:
+\begin{enumerate}
+    \item Starting with a left image, a NN outputs a corresponding disparity
+        map;
+    \item Using the left image and its disparity map, we apply a warping
+        function to shift pixels and reconstruct the right image
+        $\tilde{I}^R$.
+\end{enumerate}
+
+Forward mapping introduces holes in the reconstructed image. To address this,
+inverse mapping can be used instead. However, reconstructing the right image
+requires the right disparity map, not the left one. This is impossible at test
+time, as only one image is available, and the right disparity map cannot be
+obtained.
+
+\begin{center}
+    \includegraphics[width=0.95\linewidth]{images/monodepth_backward_mapping1.png}
+\end{center}
+
+I have to do the opposite, reconstruct the left image from the right image and
+the left disparity map
+
+if we reconstruct the right image, the estimated disparity (and depth) will be
+aligned with the right target image, unavailable at test time.
+
+I have a model that will be useless
+
+I have to do the opposite0
+
+Now that we have a loss between the two images, how do we compare them? What
+is a good distance function? We know that l2 norm is not very effective. as we
+have seen during kNN, using l2 distance pixel-wise we had the same l2 distance
+for very different image structures
+
+the mix of structural similarity index SSIM and l1 norm was found to be the
+most effective mix, that was found in the field of superresolution to be
+useful loss \footnote{Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P.
+Simoncelli. ``Image quality assessment: from error visibility to structural similarity." IEEE Transactions on Image Processing, 2004.}.
+\footnote{H. Zhao, O. Gallo, I. Frosio, and J. Kautz. ``Is L2 a good loss function for neural networks for image processing?" arXiv, 2015.}.
+
+The reason of why we use both is because we want to look the structure and
+also to look pixel-wise
+
+$$L^{\alpha p}(x^{(i,L)})=\frac{1}{N}\sum_{u,v}\alpha
+\frac{1-\text{SSIM}(x_{uv}^{(i,L)}, \hat{x}_{uv}^{(i,L)})}{2}+(1-\alpha)\lVert
+x_{uv}^{(i,L)}-\hat{x}_{uv}^{(i,L)}\rVert_1$$
+
+\begin{centering}
+    \includegraphics[width=0.95\linewidth]{images/monodepth_training.png}
+\end{centering}
+
+Disparity maps tend to be locally smooth (depth does not vary abruptly in
+nearby pixels) within the object boundaries, 
+
+We cannot tell the same across the edges that disparity maps should change
+too, since we can have textured objects.
+
+So we can add a term to the loss to penalize sudden variations in the
+disparity maps where there are no edges (i.e. small gradients) in the input
+image.
+
+$$L^{ds}(x^{(i,L)})=\frac{1}{N}\sum_{u,v}\left\lvert
+\delta_{u}d_{uv}^{(i,L)}\right\rvert e^{- \lVert
+\delta_{u}x_{uv}^{i,L}\rVert_1}+\left\lvert \delta_v d_{uv}^{(i,L)}\right\rvert$$
+
+\begin{center}
+    \includegraphics[width=0.95\linewidth]{images/2024-12-10-12-56-17.png}
+\end{center}
+
+the absolute value of the gradient in the depth times the negative exponent of
+the gradient in rgb 
+
+Whenever we have a big change in the RGB input the negative exponent of $e$ will
+penalize the loss, while we have 
+
+when the gradient in rgb is big $e^-{\text{big number}}$
+
+disparity 
+howefv
+
+We cannot tell the same
+
+
+The disparities tend to reflect edges in the input image, the structure from
+the input.
+
+
+Another variant of monodepth, also called "the LR one", also exploits the
+right image (ONLY AT TEST TIME), not on the input. the CNN it produces both the right disparity
+and the left one, and we supervised the pair of left and the right. Since the
+disparities are correlated we can put a loss (LR consistency) between the left
+one and the right disparity.
+
+\begin{center}
+    \includegraphics[width=0.8\linewidth]{images/monodepth_lr_variant.png}
+\end{center}
+
+What consistent one 
+
+Architecture is a UNet with a stride and without pooling(back than was UNet) now can be also a transformer.
+They didn't use Up convolutions like transposed convolutions but just bilinear
+upsampling + convolutions (after the Distill paper that highlighted
+checkerboard artifacts)
+
+\cleardoublepage
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{nn_rawpixels}
+    \caption{Nearest neighbors using raw pixel values.}
+    \includegraphics[width=\linewidth]{nn_embeddings.png}
+    \caption{Nearest neighbors using embeddings.}
+\end{figure}
+
+\subsection{Metric Learning}
+
+Using raw pixel values and $l_2$ distance as a similarity measure between
+images is not semantic at all. This approach only finds visually similar
+images but fails to consider their actual content. To improve, we can focus on
+obtaining \underline{better representations} or using \underline{better
+distance metrics}.
+
+If we extract the tensor just before the classification head of an image
+classification network, we obtain a \underline{compressed} vector referred to
+as an \textbf{embedding}. By performing a nearest neightbor search on these
+embeddings, we can find semantically similar images as neighbors.
+
+\begin{center}
+    \includegraphics[width=0.8\linewidth]{images/face_identification.png}
+\end{center}
+
+\paragraph{Face Recognition.}
+
+\textit{(one-to-many mapping)} The task of face recognition involves identifying an
+individual from a given face and a dataset of known identities. While it may
+initially appear similar to a standard classification problem, in practice,
+face recognition must address millions of potential identities, where the
+differences between classes (individuals) are often subtle and fine-grained.
+
+Additionally, face recognition differs significantly from conventional
+classification tasks. In typical classification, each class usually has many
+training examples. However, in face recognition, it is common to have only one
+or very few examples per identity, making the task more challenging.
+
+Another crucial distinction is that face recognition operates in an
+\textbf{open-world setting}. Unlike classification tasks with a fixed set of
+classes, face recognition systems need to handle the insertion or deletion of
+identities over time, such as when new employees join or leave a workplace.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/face_recognition_classification.png}
+\end{center}
+
+Instead of framing face recognition as a classification problem that requires
+discarding the head and retraining the entire network whenever an identity is
+added or removed, we can simplify the process using transfer learning.
+
+First, we train a neural network on a large dataset to learn good
+representations. Then, we remove the head and use the rest of the network as a
+feature extractor to map identities into an embedding space.
+
+For face recognition, a $k$-NN classification can be applied in the embedding
+space. Since $k$-NN doesn’t require retraining, adding a new identity is as
+simple as mapping it into the embedding space using the feature extractor.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/face_recognition_nn1.png}
+    \caption{Projection of all identities into the embedding space}
+    \includegraphics[width=0.95\linewidth]{images/face_recognition_nn2.png}
+    \caption{$k$-NN classification in the embedding space}
+    \includegraphics[width=0.95\linewidth]{images/face_recognition_nn3.png}
+\end{figure}
+
+For this to work, it is essential for the learned representations to form
+these cluster structures. If we modify the classification network to produce a
+two-dimensional output from the layer preceding the classification head and
+visualize the resulting embedding, as shown below, we observe an elongated
+structure in the clusters. This occurs because cross-entropy loss optimizes
+for linear separability, ensuring that instances belonging to the same class
+remain on the same side of a decision boundary. 
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/cross_entropy_clusters.png}
+\end{center}
+
+With a classification loss:
+\begin{itemize}
+    \item Distances between instances within the same class can become arbitrarily large.
+    \item Distances between instances of different classes can become arbitrarily small.
+\end{itemize}
+
+So \underline{pretrained networks for classification may not be optimal choice for this
+task}.
+
+In any recognition problem, there is an associated verification problem
+\textit{(one-to-one mapping)}. For example, given a face, we can either
+identify it as belonging to a specific individual (e.g., “This is the face of
+X”) or compare two images to determine whether they are similar or not. The
+shift towards face verification is motivated by the need to reason about
+distances 
+Just like in minibatches, the same network is called 2 or more times with
+different inputs, and then the loss is computed and backpropagated. Nothing
+unusual about it.
+
+\subsubsection{Losses}
+
+\paragraph{Contrastive loss.} The naive way to constructing the loss for
+metric learning is to directly map the definition of metric learning into the
+loss. Given $d=(x^{(i),x^{(j)}})=\lVert f(x^{(i)}-f(x^{(j)}))\rVert_2$, then
+the loss can be defined as:
+
+$$L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)}-
+f(x^{(j)})\rVert_2^2 & \text{if }y^{(i,j)}=+1 \\
+- \lVert f(x^{(i)}-f(x^{(j)})\rVert_2^2 &\text{if }y^{(i,j)}=0
+\end{cases}$$
+
+The first term is bounded, while the second is \underline{unbounded}, which is
+super bad since the model will try to push clusters far away, even when they
+are already far enough.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/l2_normalization.png}
+\end{center}
+
+Even with $l_2$ normalization and constraining representations on a
+hypersphere --an essential step to prevent arbitrary distance magnitudes-- the
+issue persists. To address this, we introduce a hyperparameter called the
+\textbf{margin} $m$. The margin defines a threshold beyond which no additional
+gain is achieved by increasing the distance between clusters of different
+classes. It tells the model: ``If the clusters are farther apart than this
+margin, stop pushing them.''
+$$
+    L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)}-
+        f(x^{(j)})\rVert_2^2 & \text{if }y^{(i,j)}=+1 \\
+        \max(0,m- \lVert f(x^{(i)}-f(x^{(j)})\rVert_2)^2 &\text{if }y^{(i,j)}=0
+    \end{cases}\\
+$$
+$$
+=y^{(i,j)}\lVert f(x^{(i)}-f(x^{(j)})\rVert_2^2+(1-y^{(i,j)})\max(0,m-\lVert f(x^{(i)}-f(x^{(j)})\rVert_2)^2
+$$
+Additionally, \textbf{a positive margin} $m^+$ can be introduces to the
+positive branch to prevent intra-class from collapsing to the same points.
+
+\textbf{indirectly} by reasoning over pairs of images. In contrast, the
+\paragraph{Triplet loss.} The contrastive loss achieves what we want triplet
+loss addresses this more \textbf{directly} by considering a triplet of
+images--an anchor, a positive and a negative-- better fulfilling both
+requirements simultaneously. While the contrastive loss can either pull
+positive pairs closer or push negative pairs farther apart, the triplet loss
+does both simultaneously, resulting in a more effective and easier-to-learn
+objective.
+
+$$\lVert f(P)-f(A)\rVert_2^2<\lVert f(N)-f(A)\rVert_2^2$$
+
+However, embeddings are not perfect, and some negative samples may fall within
+the region defined by the anchor. This can lead to less robust results.
+Moreover , this formulation is also prone to collapse. To address this, a
+margin is introduced to enforce a stronger separation:
+
+$$\lVert f(P)-f(A)\rVert_2^2+m<\lVert f(N)-f(A)\rVert_2^2$$
+$$\lVert f(P)-f(A)\rVert_2^2-\lVert f(N)-f(A)\rVert_2^2+m<0$$
+$$L(A,P,N)=\max(0,\lVert f(P)-f(A)\rVert_2^2-\lVert f(N)-f(A)\rVert_2^2+m)$$
+
+The margin $m$ ensures that negative samples are pushed far enough from the
+anchor by at least a minimum distance $m$. Once the condition is satisfied
+(i.e., the loss becomes 0), the triplet is considered ``inactive", and the
+optimization process focuses on other triplets.
+
+Unlike the contrastive loss, which requires two hyperparameters (one for
+positive and one for negative margins), the triplet loss achieves similar
+behavior with a single margin $m$.
+
+\begin{center}
+    \begin{minipage}{0.5\linewidth}
+        \begin{center}
+            \includegraphics[width=0.55\linewidth]{images/naive_triplet_loss.png}
+        \end{center}
+   \end{minipage}%
+   \begin{minipage}{0.5\linewidth}
+       \begin{center}
+            \includegraphics[width=\linewidth]{images/triplet_loss_margin.png}
+       \end{center}
+   \end{minipage}
+\end{center}
+
+\paragraph{Semi-hard Negative Mining.} Generating all possible triplets from
+the negative samples includes a large number of \textit{easy negatives}. These
+negatives lie far outside the hypersphere defined by the anchor-positive
+distance plus a margin. These samples do not contribute to the loss function,
+as their loss is zero. As a result, passing these negatives through the
+network and computing their gradients is inefficient, as they produce no
+useful gradients for learning, resulting in a slower convergence.
+
+To address this, training with triplet loss requires identifying
+\textit{meaningful negatives} while avoiding unhelpful ones. The goal is to
+compute the loss only on ``active triplets" — triplets that contribute to the
+learning process. Instead of random selection, we focus on negatives that
+satisfy the following condition:
+
+$$\lVert f(P)-f(A)\rVert_2^2<\lVert f(N)-f(A)\rVert_2^2<\lVert
+f(P)-f(A)\rVert_2^2+m$$
+
+Negatives satisfying this condition are referred to as \textbf{semi-hard
+negatives}. These negatives lie within the range defined by the
+positive-to-anchor distance and the positive-to-anchor distance plus the
+margin.
+
+Using \textit{hard negatives} for training might seem beneficial, however,
+empirical trials shows that including such examples often leads to unstable
+training. This can be because hard negatives might be mislabeled due to
+imperfections in the dataset or because the images are of such low quality
+that they become unrecognizable. Consequently, pursuing hard negatives proves
+to be counterproductive, making the training process unnecessarily hard and
+less effective.
+
+\begin{center}
+  \includegraphics[width=0.9\linewidth]{images/semihard_negative_mining.png}
+\end{center}
+
+Metric learning methods, unlike softmax loss in classification tasks, are very
+fragile and require ``babysitting'', particularly during the triplet creation
+process. Poor sampling can result in significantly different outcomes. 
+
+\paragraph{FaceNet.} Figure \ref{fig:facenet_architecture} shows the FaceNet
+architecture, which uses the Inception V1 backbone with two key changes.
+First, some pooling layers in the Inception modules are replaced with $l_2$
+pooling instead of max pooling. Second, the output embeddings are normalized
+by dividing them by their $l_2$ norm, making them lie on a unit hypersphere
+for better similarity comparisons. The architecture does not include a
+classification head; instead, the final fully connected layer reduces the
+embedding size for efficient representation.
+
+\begin{figure}
+    \center 
+    \label{fig:facenet_architecture}
+    \includegraphics[width=\linewidth]{images/facenet_architecture.png}
+    \caption{FaceNet architecture}
+\end{figure}
+
+Although the improvement may seem relatively small, it occurs within the
+highest accuracy region (above 99\%), as shown in Figure
+\ref{fig:facenet_results}, which includes the most challenging examples,
+making the improvement particularly significant. Furthermore, while DeepID2
+relies on a \underline{small} training dataset combined with extensive
+engineered post-processing, FaceNet achieves its results using only cropped
+face images but uses a significantly \underline{larger} training dataset with
+8M identities.
+
+However, it remains unclear whether FaceNet's improvement can be attributed to
+the introduction of the triplet loss or the utilization of a large training
+dataset. As shown in Figure \ref{fig:facenet_results}, while the size of the
+training dataset significantly impacts performance., the gains diminish as the
+dataset continues to grow.
+
+\begin{figure}
+    \center 
+    \label{fig:facenet_results}
+    \includegraphics[width=0.85\linewidth]{images/facenet_results.png}
+    \caption{FaceNet vs DeepID2}
+\end{figure}
+
+The errors observed from FaceNet on the LFW dataset, as depicted in Figure
+\ref{fig:facenet_errors}, highlight hard examples where faces are hardly
+distinguishable or due to noise, such as the presence of additional faces
+within the images. Furthermore, Figure \ref{fig:facenet_clustering}, which
+shows FaceNet’s clustering performance on a personal collection of Google
+employee photos, reveals invariance to occlusion, lighting, pose, and even
+age.
+
+\begin{figure}
+    \center
+    \label{fig:facenet_errors}
+    \includegraphics[width=\linewidth]{images/facenet_errors.png}
+    \caption{Errors on LFW Dataset}
+    \label{fig:facenet_clustering}
+    \includegraphics[width=\linewidth]{images/facenet_personalcollection.png}
+    \caption{FaceNet Clustering on Personal Collection}
+\end{figure}
+
+\paragraph{ArcFace loss.}
+
+Since the embeddings are $l_2$ normalized, denoted as $\tilde{f}(x)$, the lie
+on a hypersphere with a radius of 1. Another way to compare these embeddings
+is by computing the angle between them, using the cosine similarity, which
+simplifies to a dot product because of normalization.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/hypersphere_cosine.png}
+\end{center}
+
+\textit{Observation}: A linear classifier processes an input image $x$ by
+multiplying it with a weight matrix $W$, producing a set of scores. Each
+column of $W$ can be viewed as a ``template''. The matrix multiplication can
+then be interpreted as ``template matching'' computing correlations between
+the input $x$ and the templates in $W$ (these templates slides over the full
+image).
+
+If the columns of $W$ are also $l_2$-normalized, the templates are projected
+onto the hypersphere, as shown in the figure aside. Therefore, for an image
+belonging to a specific identity, its embedding will form a small angle with
+the template embedding for that identity.
+
+By keeping the last FC layer of a CNN and normalizing it column-wise, the
+layer computes angular distances between templates and embeddings. This allows
+for the use of cross-entropy loss, avoiding many of the pitfalls associated
+with contrastive and triplet losses.
+
+\begin{figure}
+    \center 
+    \includegraphics[width=0.9\linewidth]{images/arcface_linear1.png}
+    \includegraphics[width=0.9\linewidth]{images/arcface_linear2.png}
+    \includegraphics[width=0.9\linewidth]{images/arcface_linear3.png}
+\end{figure}
+
+To obtain well-separated clusters in the embedding space, ArcFace modifies the
+training process by introducing an adjustment to the highest-scoring class.
+Specifically, it increases the angle associated with the highest score,
+effectively pushing embeddings farther apart.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/arcface_training.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{images/softmax_arcface.png}
+\end{center}
+
+This adjustment is applied only during training. At test time, the
+classification head is again discarded, leaving only the input embeddings
+$\tilde{f}(x)$.
+
+\paragraph{N-pairs/InfoNCE/NT-Xent loss.}
+
+Triplet loss, traditionally defined based on $l_2$ distance, can be
+reformulated in its angular form as follows:
+
+$$L_{\text{angular\_triplet}(A,P,N)}=\max(0,\tilde{f}(A)^T\tilde{f}(N)-\tilde{f}(A)^T\tilde{f}(P))$$
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/angular_triplet1.png}
+\end{center}
+
+One problem in using triplet loss is the selection of negative samples, as it
+heavily depends on the choice of these negatives. Selecting negatives that are
+either too ``easy'' or too ``hard'' can result in suboptimal learning
+outcomes. Easy negatives contribute nothing to the gradient, while hard
+negatives can destabilize the training processing.
+
+To address this issue, the triplet loss can be extended by incorporating
+multiple negatives. Instead of sampling a single negative, a set of negatives
+can be considered, reducing the likelihood of encountering such extreme cases.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/npair_loss.png}
+\end{center}
+
+We could think of using the $\max$ operator to include multiple negatives as
+follows:
+
+$$L_{n+1-\text{tuples}}(A,P,N_1,\ldots,N_n)=\max(0,\tilde{f}(A)^T\tilde{f}(N_1),\ldots,\tilde{f}(A)^T\tilde{f}(N_n)-\tilde{f}(A)^T\tilde{f}(P))$$
+
+However, if we extend the triplet loss in this way, the gradient focuses
+solely on the hardest negative-- the maximally violating pair; thereby
+neglecting the benefit of considering multiple negatives.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/cross_entropy_loss.png}
+\end{center}
+
+As seen above, the $logsumexp$ can be used as a smooth, differentiable, and
+numerically stabled approximation of the maximum operator. By switching the
+$\max$ operator with $logsumexp$, we ensure that the gradient propagates to
+all the negatives.
+
+\begin{figure}
+   \center 
+   \includegraphics[width=\linewidth]{images/soft_maximum.png}
+   \caption{Soft Maximum}
+\end{figure}
+
+Using the $logsumexp$ formulation, we derive the negative log of the softmax,
+which corresponds to the cross-entropy loss. However, this is not the same
+cross-entropy loss as used in ArcFace (which operates over identity scores).
+Instead, this formulation computes the cross-entropy loss based on the
+similarities between the anchor and both the positive and negative samples.
+Consequently, the resulting loss function can effectively handle a variable
+number of negative samples.
+
+Since we have a softmax operation, we showed that softmax inherently
+sparsifies, focusing on most influential terms. However, if we want to
+effectively backpropagate across a larger number of negatives, we need to
+adjust the softmax behavior by using a \textbf{temperature} parameter $\tau$.
+This parameter scales the differences between the dot products.
+
+$$L_{NT-Xent}(A, P, N_1, \ldots, N_n) =
+-\log\left(\frac{e^{\frac{\tilde{f}(A)^T
+\tilde{f}(P)}{\tau}}}{e^{\frac{\tilde{f}(A)^T \tilde{f}(P)}{\tau}} +
+\sum_{i=1}^n e^{\frac{\tilde{f}(A)^T \tilde{f}(N_i)}{\tau}}}\right)$$
+
+This loss benefits from having large batch sizes.
+
+\paragraph{A metric learning reality check.} There are many papers about
+metric learning, each proposing different loss functions. However, it's often
+unclear whether the improvements come from the loss function itself or other
+factors such as the backbone architecture, training recipe, or
+hyperparameters.
+
+A recent study sought to address this by controlling many variables to isolate
+the effects of different loss functions. The results indicate that using
+metric learning as an objective is more effective than pretraining with
+standard cross-entropy loss. Interestingly, the choice of a specific metric
+learning loss appears not to matter significantly. However, this does not
+imply that all loss functions are equivalent. In fact, the effectiveness of a
+loss function can depend on factors such as the training recipe or the
+backbone architecture. For example, it is known that NT-Xent performs better
+with larger minibatch sizes.
+
+Generally, for those with the resources to run large batches, such as those
+with 32k entries, NT-Xent is a preferred option. Its simplicity lies in being
+hyperparameter-free, as its temperature parameter is backpropagatable and can
+be learned during training. On the other hand, those with limited
+computational resources may find ArcFace to be a good alternative. With some
+margin tuning, it delivers competitive performance.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/metric_learning_realitycheck.png}
+\end{center}
+
+Metric learning, particularly valuable for \textbf{open-world problems} where
+the gallery evolves dynamically, has diverse applications. These include
+fine-grained content-based image retrieval (CBIR), re-identification in
+tracking systems by computing embeddings to match individuals across cameras,
+and zero-shot or few-shot learning. One of the most well-known applications of
+metric learning is CLIP.
+
+\subsubsection{CLIP}
+
+Natural language supervision, where models are trained using text-based
+instructions, is more scalable than traditional image classification that rely
+on fixed, labeled datasets. By using text, we can flexibly control the level
+of granularity in supervision, from general categories (e.g., ``cat'') to
+specific ones (e.g., ``Scottish Fold''). This approach also allows us to
+leverage vast amounts of text data available online, such as alt-text
+descriptions in HTML. Furthermore, images retrieved from search engines for
+specific concepts provide free data augmentation. While this method delivers
+high-quality supervision, it also introduces a significant amount of noise.
+
+In fact, to build the model we will explore. OpenAI used a dataset called
+WebImageText (WIT), though it was never publicly released, to train CLIP. They
+identified words appearing at least 10 times in Wikipedia, selected Wikipedia
+titles with sufficient search volume, and included words not yet considered as
+synsets in WordNet. For each of these words, they queried search engines to
+retrieve images associated with the terms. Using these queries, they
+constructed a dataset of 400M (image, text) pairs. As an open alternative,
+LAION provided publicly available datasets created using similar procedures to
+train OpenCLIP.
+
+The idea behind CLIP is to create a shared embedding space for images and
+text, where the embeddings of an image (e.g., of a cat) aligns closely with
+the embedding of its corresponding textual descriptions. The architecture
+consists of:
+\begin{itemize}
+    \item \textbf{Text encoder}: a transformer processes the input sentence,
+        and the activation from the deepest layer of the $[\mathbb{EOS}]$
+        token is used as embedding for the entire sentence.
+    \item \textbf{Image encoder}: either ResNet or ViT is used as the encoder.
+        ResNet uses global average pooling for representation, while ViT uses
+        the activation of the $[\mathbb{CLS}]$ token in its deepest layer.
+    \item To ensure compatibility between these embeddings, a linear
+        projection layer is added at end of each encoder to adjust
+        dimensionality.
+\end{itemize}
+
+The training process for a minibatch of text-image pairs proceeds as follows:
+\begin{enumerate}
+    \item Compute $n$ text embeddings and $n$ image embeddings. 
+    \item Construct a similarity matrix using the cosine similarity.
+    \item Optimize for high similarity (1) for diagonal entries (correct
+        pairs) and low similarity (-1) for off-diagonal entries (incorrect
+        pairs), using normalized temperature-scaled cross-entropy (NT-Xent)
+        loss across both rows and columns of the similarity matrix.
+\end{enumerate}
+
+The total loss is computed by summing the losses across both dimensions of the matrix.
+
+\begin{figure}
+    \centering
+    % First image (cropped)
+    \begin{minipage}[t]{0.5\linewidth}
+        \includegraphics[width=\linewidth, clip, trim=0cm 0cm 16cm 0cm]{images/clip_contrastive_pretraining.png}
+    \end{minipage}
+    \hfill
+    % Second image
+    \begin{minipage}[t]{0.45\linewidth}
+        \includegraphics[width=\linewidth]{images/clip_pseudocode.png}
+    \end{minipage}
+    \caption{Left: Contrastive pretraining for CLIP. Right: Pseudocode for CLIP.}
+\end{figure}
+
+We now have a model that creates a link between modalities. This technique can
+be expanded to include additional modalities, such as audio.
+
+\begin{itemize}
+    \item For training, a very large minibatch size  of 32.768 is used. Without sampling
+        a sufficient number of negative examples, the training doesn't work well.
+    \item The default architecture for CLIP is ViT-L/14, which performs the best.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/clip_vision_language_common_embedding_space.png}
+\end{center}
+
+\paragraph{Some limitations.} Initially, CLIP was trained by conditioning text
+descriptions on images and predicting the next token in an autoregressive
+manner. However, this approach was very slow.
+
+To address this, the training method was adjusted to scale. Instead of
+predicting tokens sequentially, the model shifted to predicting the
+\underline{bag-of-words} encoding of the text.  This adjustment allowed for
+faster training but introduced some limitations. Specifically, CLIP focuses on
+overall embedding of the text \textit{without considering the precise word
+order}. Additionally, if we input long text into CLIP, it mostly ignores it.
+In fact, CLIP is trained with sentences averaging around 20 words in length.
+
+\paragraph{Zero-shot Classification} refers to the task of categorizing data
+into a predefined set of categories that have not been seen during training.
+The goal is to perform well on the test set of a dataset without having seen
+its training set during training time.
+
+Using CLIP and metric learning, we can do zero-shot classification by creating
+a textual description for each class name of interest, embedding these
+descriptions and the image to be classified. By calculating the cosine
+similarity between these text embeddings (representing class templates) and
+the image embedding, we identify the most similar class and tag the image
+accordingly.
+
+Similarly, in \textbf{Simpleshot} for few-shot learning, we use a small subset
+of images for each class. All these images are embedded, and a centroid is
+computed in the embedding space for each class. The classification is done by
+calculating the cosine similarity between the query embedding and each class
+centroid, assigning the query to the closest centroid.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/clip_zeroshot.png}
+\end{center}
+
+\paragraph{Robustness to distribution shifts.} While supervised training is
+highly effective when the test data closely resembles the training data, its
+performance degrades significantly when faced with even slight variations in
+data distribution. This phenomenon, known as \textbf{shortcut learning}, where
+models exploit whatever shortcuts in the data to make predictions.
+
+In contrast, CLIP, trained on millions of images with natural language
+supervision, is far less prone to such shortcuts. This robustness is
+demonstrated through experiments on variants of ImageNet, as shown in the
+figure below. Furthermore, improvements in CLIP’s performance on ImageNet are
+consistently reflected in better results across other datasets.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/clip_robustness.png}
+\end{center}
+
+Indeed, there has been a lot of follow-up work inspired by CLIP, such as
+\textbf{SigLIP}, which replaces the cross-entropy loss with an alternative
+loss function to explore new ways of improving performance.
+
+\begin{figure}
+    \center   
+    \includegraphics[width=\linewidth]{images/clip_followup.png}
+    \caption{CLIP evolution}
+\end{figure}
+
+\begin{figure}
+    \includegraphics[width=\linewidth]{images/clip_generator.png}
+    \caption{Text-guided generation with CLIP}
+    \includegraphics[width=\linewidth]{images/bioCLIP.png}
+    \caption{BioCLIP: Best Paper Award, CVPR 2024}
+\end{figure}
+
+\cleardoublepage
+
+\section{Extra}
+\subsection{Quantization and Pruning}
+
+There are two primary approaches to computationally reduction in neural
+networks: \textbf{quantization} and \textbf{pruning}.
+
+Quantization involves reducing the numerical precision used to represent
+activations and weights within a neural network. This reduces the number of
+bits required, which in turn lowers the memory footprint and accelerates
+inference time.
+
+Pruning, on the other hand, sets a large portion of weights and activations to
+zero. This not only reduces memory usage but also decreases the amount of
+computation, as operations involving zero can be skipped.
+    
+
+In the older GPUs we had only two floating point formats, while in new GPUs we
+got a various number of floating point formats as well integer numbers
+formats. This is a very active topic, especially the mixed precision, where
+we don't have only a format but we can have multiple uses of different formats
+for some layers.
+
+moving in the diagonals that means we are using constant power/speed
+efficiency, 1000Tops/W is top notch, and almost none can reach it. Binary
+representations are the fastest and better memory efficient while they have
+least precision. So it is a tradeoff, how much it can be reduced the precision
+and how much lightweight it can be.
+:P
+\paragraph{Numeric Data Types.} The simplest way to represent a floating-point
+number in binary is akin to binary integer representation. The integer part is
+multiplied by a positive power of two, while the fractional part is multiplied
+by a negative power of two. 
+
+in the floating-point numbers we have a non-uniform sampling, while in the
+integer numbers we have a uniform one. Since the neural networks tend to do a
+lot of multiplications and sums by the matrix multiplication, thus the range
+can be very very large and that's why floating-point numbers are more suitable
+for neural network computation. However there is a catch, doing calculation
+with floating-point are more expensive. Can we use a "fixed-point"
+representation for NNs?
+At training time, gradients do not have a predictable range, while at
+inference time tensors have a predictable range. The weights are fixed after
+training, and activation tensors depend on input and can be evaluated
+statistically (calibration).
+
+One technique called quantization-aware training, where we train a neural
+network the numbers used for the weights and activations are chosen among the
+ones we can represent. so not whatever it want but only that can be
+represented
+
+
 \end{document}
