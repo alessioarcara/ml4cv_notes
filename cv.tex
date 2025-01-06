@@ -3047,9 +3047,50 @@ of the object). It is a sort of multi-task
 Typically also we need to deal with higher resolution input images than in
 image classification.
 
+\paragraph{RoI Pool layer.} his purpose is to make a fixed spatial
+representation out of variable input size 
+
+convert activations inside region of interest int oactivation with fixed
+spatial dimensions
+we get dimensionality reductions to get into corner coordinates of the
+activation. since these coordinates are floating-point numbers, we make it
+integers by rounding them. even if it may seem an innocent operation, if we
+move in the activations just by a fraction of pixel there is a lot of stride
+between this activations and input image, so by moving by a pixel instead we
+are moving by 20 pixels and it necessarily evil
+
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/roi_pooling_layer.png}
+\end{center}
+
+\paragraph{Faster R-CNN.} We once again run the backbone once on the full
+image, we get an activation, we don't run proposal search, but we run another
+neural network which goes under the name of \textbf{Region proposal network}
+runs once
+whose purpose is to generate proposals from an input of activations of the
+backbone but also the output of RPN is in the activations 
+
+\subsubsection{Object Detection as Set prediction}
+
+convolutional approaches don't reason on the output as a set, they don't have
+any mechanism, other than NMS, to try to avoid to output multiple bounding
+boxes for an object since they don't have any sort of communication in them,
+and the predictions don't have a way to influence each other 
+
+Object detection is as its core a set prediction problem
+
+the idea was to exploit transformers since the self attention of tranformers
+ on boxes could take care of duplicates without using NMS 
+
+they had to use a loss to inforce this
+
+
 \cleardoublepage
 
 \subsection{Segmentation}
+
+\subsubsection{Semantic segmentation}
 
 \begin{center}
     \includegraphics[width=0.7\linewidth]{images/semantic_segmentation.png}
@@ -3298,13 +3339,19 @@ this purpose.
 One downside of transposed convolution is that in image transformation tasks,
 other than segmentation, it can create visible checkerboard artifacts. These
 artifacts our due to the nature of how transposed convolutions work: some
-pixels are directly the result by the of one stride kernel, others are interpolated
-by the summation of two kernels. For image transformation tasks where
-checkerboard artifacts are undesirable, a simple non-learned upsampling method
-is typically used.
+pixels are directly the result by the of one stride kernel, others are
+interpolated by the summation of two kernels. For image transformation tasks
+where checkerboard artifacts are undesirable, a simple non-learned upsampling
+method is typically used, followed by a standard convolution (also known as a
+\textbf{resize
+convolution})\footnote{\url{https://distill.pub/2016/deconv-checkerboard/}}.
 
 \begin{center}
   \includegraphics[width=0.7\linewidth]{images/transposed_convolution_checkerboard_artifacts.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/transposed_convolution_vs_resize_convolution.png}
 \end{center}
 
 \paragraph{U-Net.} The U-Net architecture popularized the use of transposed
@@ -3436,6 +3483,10 @@ convolutions with increasing dilation rates to capture spatial context at
 different scales. The outputs from these atrous convolutions are concatenated,
 and a scoring layer processes the combined features.
 
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deeplab_aspp.png}
+\end{center}
+
 Both output strides 16 and 8 are utilized in training. The training begins
 with stride 16, allowing for faster training and larger batch sizes. Once this
 phase is complete, fine-tuning is performed using stride 8 to produce more
@@ -3469,8 +3520,318 @@ bilinear upsampling by a factor of 4.
   \includegraphics[width=\linewidth]{images/deeplabv3+.png}
 \end{center}
 
+\subsubsection{Instance segmentation.}
 
-\subsubsection{Instance segmentation}
+\begin{center}
+  \includegraphics[width=\linewidth]{images/instance_segmentation.png}
+\end{center}
+
+Semantic segmentation does not differentiate between different instances of
+the same class. On the other hand, object detection identified distinct
+instances of classes but represents their shapes only roughly using bounding
+boxes. The overlap between these tasks, instance detection, is the need to
+find and separate individual objects (as in object detection) while also
+providing segmentation masks for their silhouettes (as in semantic
+segmentation).
+
+To achieve instance segmentation, there are two main approaches:
+\begin{enumerate}
+    \item \textit{Top-down}: improving object detectors by adding a
+        segmentation mask prediction.
+    \item \textit{Bottom-up}: improving segmentation methods by using an
+        object detector to separate blobs into distinct instances.
+\end{enumerate}
+
+Historically, most early methods followed the bottom-up approach. However, the
+introduction of \textbf{Mask R-CNN} demonstrated that a top-down approach
+could be highly effective for instance detection.
+
+\begin{mdframed}
+    When bounding boxes fail to accurately represent the shapes of objects,
+    top-down approaches become less effective. For instance, in X-ray imaging for
+    catheter detection, bottom-up approaches often yield significantly better
+    results.
+\end{mdframed}
+
+\paragraph{Mask R-CNN.}
+The following is a recap of how Faster R-CNN operates:
+\begin{enumerate}
+    \item A backbone feature extractor processes the full image, producing a
+        feature pyramid with activations at multiple levels.
+    \item A Region Proposal Network (RPN) operates on each level of the
+        pyramid to generate proposal, associating proposals with the
+        appropriate pyramid level based on their size.
+    \item For each proposal, a fixed-size representation is extracted using
+        the Region of Interest (RoI) pooling layer, which crops and wraps
+        convolutional features in the proposal.
+    \item These features are then processed by a per-region network to
+        compute:
+        \begin{itemize}
+            \item The output class of the object.
+            \item Bounding box corrections.
+        \end{itemize}
+\end{enumerate}
+Mask R-CNN extends Faster R-CNN with two modifications:
+\begin{enumerate}
+   \item It introduces a new branch for predicting segmentation masks for each
+       proposals. This branch is implemented as a small FCN.
+   \item It replaces the RoI Pooling layer with the \textbf{RoI Align layer}.
+\end{enumerate}
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/mask_rcnn.png}
+    \caption{Mask R-CNN}
+\end{figure}
+
+The RoI Pooling layer is responsible for taking the proposed regions and
+converting them into fixed-size representations. These proposals come from the
+activations outputs of the CNN. Since the proposals may not align perfectly
+with the grid of pixels at the resolution of the activations, RoI Pooling
+snaps the bounding boxes to match the grid. Afterward, each RoI is divided
+into a grid of sub-regions, the number of which corresponds to the desired
+fixed-size. Within each sub-region, the max pooling operation is applied to
+have a single value per sub-region.
+
+Spatially speaking, RoI Pooling introduces a lot of noise. One main issue is
+the snapping operation. While the snapping might seem small—just half a pixel
+in the activations—the activations have large strides, typically 16. As a
+result, the snapping error can translate to an offset up to 16 pixels in the
+input image. 
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/roi_pooling_layer2.png}
+    \caption{RoI Pooling layer}
+\end{figure}
+
+This kind of error might not affect bounding boxes much, but it's a big
+problem for tasks like segmentation that need to be precise at the pixel
+level. An error of 16 pixels can make the mask completely off. Furthermore,
+the way RoI pooling handles different areas within the sub-regions isn't ideal as well for
+pixel-level accuracy.
+
+The \textbf{RoI Align} avoids snapping coordinates to integer, instead
+maintaining floating-point coordinates. To compute a fixed-size output, the
+proposal region is divided into \underline{regular} sub-regions that align
+with the output grid. For each sub-region, a predefined number of sampling
+points are defined,  arranged in a grid pattern. At each sampling point,
+values are computed using bilinear interpolation based on the values of the
+neighboring pixels, effectively emulating a continuous spatial representation.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/roi_align2.png}
+    \includegraphics[width=\linewidth]{images/roi_align3.png}
+    \includegraphics[width=\linewidth,clip,trim=0 2px 0 0]{images/roi_align4.png}
+    \caption{RoI Align}
+\end{figure}
+
+Starting with a fixed-size representation, a small FCN is used to predict a
+binary mask for each class, with a resolution of $28\times28$. In this case,
+proposals ideally corresponds to one object. This means we only need to
+determine whether each pixel belongs to the object (foreground) or not
+(background), rather than assigning a class to every pixel. This is done using
+a sigmoid function to turn scores into probabilities, followed by
+thresholding.
+
+The authors of the paper demonstrated empirically that this approach produces
+significantly better results compared to treating it as multilabel problem
+with softmax.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/mask_rcnn_sigmoid_vs_softmax.png}
+\end{center}
+
+\begin{itemize}
+    \item At \underline{test time}, the class predicted by the classification
+        head is used to select the corresponding channel in the scoring
+        tensor.
+    \item At \underline{training time}, the ground-truth class is used to
+        supervise only the channel corresponding to that class. In other
+        words, only the predicted mask $\hat{m}^{c_{GT}}$ corresponding to the
+        correct class $c_{GT}$ contributes to the loss.
+        $$L_{mask}(\theta;c^{GT},m^{GT})=\frac{1}{28\times28}\sum_{u=0}^{27}\sum_{v=0}^{27}BCE(\hat{m}^{c^{GT}}_{u,v},m_{u,v}^{GT})$$
+        Here, Binary cross-entropy is used, as this is a binary classification
+        problem.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/mask_rcnn_fcn.png}
+\end{center}
+
+Since the size of the object in the input image can vary, we use the bounding
+box predicted by the bounding box correction head to warp the mask. This
+ensures that the mask aligns correctly with the object in the image.
+
+\begin{figure}[hb!]
+    \center
+    \includegraphics[width=\linewidth]{images/mask_rcnn_keypoint_detection.png}
+    \caption{Human pose estimation}
+\end{figure}
+
+This flexible design was taken as inspiration to solve many other problems.
+For example, this approach can be easily extended to tasks such as human pose
+estimation. A new head can be added to output $K$ one-hot $m \times m$ binary
+masks, each corresponding to a keypoint. In each mask, a single pixel is
+labeled as the foreground, indicating the precise position of that keypoint.
+
+\subsubsection{Panoptic segmentation}
+
+In panoptic segmentation, every pixel in an image belongs to a class, which
+can be either \textbf{things} or \textbf{stuff}. Semantic segmentation treats
+things as stuff.
+
+\begin{itemize}
+    \item Things are \textit{countable} objects like cars or people
+        that need to be separated into individual instances.
+    \item Stuff refers to \textit{uncountable} areas like trees or roads,
+        where separating individual parts is not needed.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/panoptic_segmentation.png}
+\end{center}
+
+The first attempt was to extend Mask R-CNN by adding the ability to predict
+classes for pixels not associated with ``things''. Mask R-CNN already handles
+``things'' through its mask head for each proposal. For all other pixels, we
+utilize the FPN. All feature maps are resized to the same resolution—typically
+an intermediate one—and then concatenated. This combined representation is fed
+into a "Stuff FCN," which is a larger FCN than the mask FCN since it processes
+the entire image at once. This network acts as a segmentation network,
+producing predictions for all remaining pixels. 
+
+\begin{figure}
+   \center 
+   \includegraphics[width=\linewidth]{images/panoptic_feature_pyramid_network.png}
+   \caption{Panoptic Feature Pyramid Network}
+\end{figure}
+
+This is just an example--we won't cover panoptic methods in the context of
+CNNs. Instead, we'll explore how transformers are used to solve this task of
+segmentation.
+
+\paragraph{Per-Pixel Classification is Not All You Need for Semantic
+Segmentation.}
+
+Semantic segmentation is commonly solved using CNNs by taking an input image,
+predicting $K$ logits for each pixel, and supervising these logits using
+pixel-level cross-entropy. In contrast, instance/panoptic segmentation
+partitions the image into $N$ masks which are classified.
+
+A similar mechanism can be applied to semantic segmentation. Instead of
+directly predicting $K$ logits for each pixel, we generate $K+1$ (including
+background) binary masks, each as large as the input image. For each binary
+mask, we predict a corresponding class label. By merging these binary masks,
+the full segmentation of the image is obtained. In this case, a binary mask
+loss is applied to each mask, and a classification loss is used for each
+prediction.
+
+With this \textbf{mask classification} method, we achieve a unified approach
+to handle all kinds of segmentation.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/mask_segmentation.png}
+\end{center}
+
+Mask classification is particularly well-suited for transformers. In DETR, the
+features extracted by the backbone from the input image are reframed into a
+sequence of shape $N\times d$, where $N$ is a hyperparameter that determines
+the maximum number of objects that can be detected in an image. These features
+are used as keys and values for cross-attention, alongside $N$ queries.
+
+The decoder processes these $N$ queries in parallel, producing $N$ outputs
+simultaneously. For DETR, these outputs represent object categories and
+bounding boxes. In contrast, \textbf{MaskFormer} produces outputs object
+classes and corresponding binary masks. Queries that do no correspond to any
+object are assigned a ``no object'' label by the model.
+
+\let\thefootnote\relax\footnotetext{Unlike DETR, which computes assignment
+    costs using bounding boxes, MaskFormer uses masks for assignments.
+    Furthermore, MaskFormer does not enforce mutual exclusivity among mask
+    predictions, as this has been found to be empirically beneficial. The
+$L_{mask}$ component of the loss is a combination of focal loss and dice loss.
+For more details, see \url{https://arxiv.org/pdf/2107.06278}}
+
+To achieve this: (1) a fully connected layer outputs $N\times(C+1)$
+probabilities for all the queries (where $C+1$ includes the ``no object''
+class $\emptyset$); (2) An \sout{MLP} outputs $H\times W$ binary
+probabilities, which are reshaped into masks the size of the input image,
+indicating whether the pixel belongs to the foreground or background for a
+given mask.
+
+However, this relies on spatially coarse features to predict pixel-precise
+binary masks, as the decoder does not alter the resolution. This makes precise
+predictions unlikely to succeed. To address this, a \textbf{pixel decoder} is
+added to upsample the extracted features back to the spatial resolution of the
+input image (or close to it, depending on the chosen stride). The pixel
+decoder outputs \textbf{pixel embeddings}, represented by $E$-channel features
+that describe each pixel.
+
+The decoder outputs $N\times E$ \textbf{mask embeddings} through an MLP,
+describing the masks. The mask embeddings are matched with the pixels
+embeddings via a \textbf{dot} product along the $E$-dimension. This outputs a
+tensor of shape $N\times \frac{H}{S_{out}}\times \frac{W}{S_{out}}$, where
+$S_{out}$ is the stride at the output resolution. This dot product result is
+then passed through a sigmoid function to produce binary masks.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/mask_former1.png}
+    \includegraphics[width=\linewidth]{images/mask_former2.png}
+    \caption{MaskFormer architecture}
+\end{figure}
+
+At \textit{inference time}, MaskFormer outputs $N$ logit vectors and $N$
+binary masks. To determine the class assignment for each pixel, classes are
+first assigned to masks by applying an $argmax$ operation on each logit
+vector, yielding $N$ classes with their associated probabilities. For each
+pixel, the probability of the most likely class, $p_i(c_i)$, is multiplied by
+the corresponding binary mask probability, $m_i(u,v)$. The pixel is then
+assigned to the query that maximizes this product across all queries. If there
+are two different queries predicting the same class, they are treated as
+distinct instances, with the final assignment depending on which query won
+(this problem does not occur in semantic segmentation, where we have one query
+for each class).
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/mask_former_inference.png}
+\end{center}
+
+MaskFormer showed that a single architecture could handle all segmentation
+tasks. However, it lags behind when compared to specialized architectures
+tailored for specific tasks, especially in scenarios involving in small
+objects where its performance is weaker. Training it is also hard and requires
+costly hardware, such as a minimum of 32 GB of VRAM to process a single image.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/mask_former_not_sota.png}
+\end{center}
+
+\paragraph{Mask2Former.} Mask2Former, the second iteration of MaskFormer,
+addressed its predecessor limitations and gets significantly improved
+performances. Its key changes include: 
+\begin{itemize}
+    \item It improves small object detection by attending to features at
+        different resolutions within the pixel decoder, rather than relying
+        solely on the coarse features extracted by the CNN.
+    \item The cross-attention mechanism in MaskFormer required extended
+        training to determine which pixels to attend to. Mask2Former resolves
+        this by incorporating masks into cross-attention, which accelerates
+        convergence and improves performance.
+\end{itemize}
+
+\begin{figure}
+    \center
+    \includegraphics[width=0.8\linewidth]{images/mask2former.png}
+    \caption{Mask2Former Architecture}
+\end{figure}
+
+Despite its unified approach, Mask2Former still relies on task-specific
+supervision to achieve SOTA results. Ideally, we aim for a model that, when
+trained, performs well across all segmentation tasks. A follow-up model,
+\textbf{OneFormer}, is based precisely on this idea.
 
 \cleardoublepage
 
