@@ -3148,6 +3148,137 @@ context varies from 50 to 80.
 
 \paragraph{Kinect.}
 
+\begin{center}
+  \includegraphics[width=\linewidth]{images/what_kinect_sees.png}
+\end{center}
+
+One of the most successful segmentation algorithms was developed for the
+Kinect controller, used with the Xbox gaming console. The goal of this device
+was to compute a skeleton to interpret user interactions with the game.
+
+The segmentation algorithm was applied to depth data, which was easier to
+segment compared to RGB data. Depth data was generated using an infrared
+projector and infrared camera, which analyzed the distribution of infrared
+patterns to compute depth information.
+
+The skeleton is identified by determining the positions of the joints. Once
+the depth map of a person is obtained, it is segmented into body parts. The
+joints are then located using a mass-center algorithm, such as the mean shift
+method.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_pipeline.png}
+\end{center}
+
+Developing a solution for a commercial product like the Kinect is very
+different from downloading a dataset and trying to outperform a benchmark. A
+problem for such applications is the lack of pre-existing datasets. Where do
+you get the data, and how do you collect it for a task like this?
+
+RGB images were not a viable option due to the vast variability in color and
+texture caused by factors such as clothing, hair, and skin. By using depth
+data, the problem was simplified as it reduced these variations; however,
+variations in body shapes still remained.
+
+To tackle this problem, they used motion capture (mo-cap) systems, widely used
+in the film industry. These systems employed high-frame-rate cameras to
+estimate 3D joint position by tracking bright markers on costumes. Using
+mo-cap systems, they simulated diverse scenarios of user interaction with the
+Kinect, such as driving, dancing, kicking, running, and navigating menus.
+These sequences were recorded, generating a dataset of 100K diverse poses.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_data_collection.png}
+\end{center}
+
+However, The 100k poses dataset does not cover the full range of possible
+poses. To achieve invariance to camera pose, body shape, and size, the
+researchers simulated data by creating synthetic models with diverse shapes,
+genders, and ages. By creating these synthetic bodies, they constructed an
+augmented dataset with free labels, as synthetic models allow for the
+assignment of arbitrary joint annotations.
+
+A key insight from their approach is that acquiring the right data is
+essential for success. They treated the data acquisition process as an active
+part of the improvement loop rather than a fixed step. For example, during
+their initial iteration, they observed that many poses were missing from their
+mocap database. Instead of modifying the model to handle these gaps, they
+focused on collecting additional data to cover the missing poses.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_synthetic_annotated_data.png}
+\end{center}
+
+To extract geometric information about objects in a scene, depth-based
+features can be computed using simple comparisons on a depth map. At a given
+position $x$, two offsets are defined, each pointing to specific relative
+locations around $x$. The depth values at these offset positions are read, and
+the difference between these depth values is used as a feature.
+
+To make these features invariant to the object distance from the camera, the
+offsets are normalized with respect to the depth at $x$. Without this
+normalization, the same object (e.g., a face) positioned at different
+distances in two depth images ($D$ and $D'$) would produce inconsistent
+feature values.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_depth_comparison_features.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_depth_invariant_offsets.png}
+\end{center}
+
+\paragraph{Random forests.} Decision trees and random forests were used to
+segment the depth map in Kinect. While decision trees good due to their
+ability to handle non-linear data and lack of requirement for normalization,
+they are inherently unstable classifiers. Small perturbations in the training
+data can lead to significantly different trees.
+
+To reduce this variance, ensemble methods like random forests are used. A
+random forest trains $N$ decision trees on \underline{different randomized
+subsets} of the dataset and aggregates their predictions. As shown in Figure
+\ref{fig:bagging_reduce_variance}, this concept can be visualized with
+individual decision tree predictions represented as orange dots. When these
+predictions are averaged (represented by the red dot), and if they are
+uncorrelated—that is, they make different types of errors—the overall error of
+the ensemble approaches zero as more trees are added. Since decision trees are
+inherently unstable, the resulting trees are likely to differ significantly,
+with the well-place hope that their errors will be uncorrelated.
+
+\begin{figure}
+    \center
+    \label{fig:bagging_reduce_variance}
+    \includegraphics[width=\linewidth]{images/bagging_reduce_variance.png}
+\end{figure}
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/2025-01-10-22-32-10.png}
+    \includegraphics[width=\linewidth]{images/random_forests2.png}
+    \caption{Random forests}
+\end{figure}
+
+However, if the dataset contains a strongly predictive feature, all the trees
+are likely to focus on it, resulting in similar split. This reduces the
+diversity among the trees. To address this, random forests introduce an
+additional source of randomness by selecting a \underline{random subset of
+features at each split}. By dropping a certain percentage of features, the
+trees are forced to explore different patterns in the data, promoting
+diversity and reducing correlation among them.    
+
+Random forests are considered a robust baseline, especially for tabular data,
+due to their following properties: 
+
+\begin{itemize}
+    \item \textbf{Fast}: The individual trees can be trained and evaluated in
+        parallel.
+    \item \textbf{Ease of hyperparameter tuning}: they are robust to
+        hyperparameter choices, making them easy to optimize.
+    \item \textbf{Interpretability}: they proving insights into the data
+        through feature importance and contributions across all trees.
+\end{itemize}
+
 There is the idea to use simulators to generate extensive labeled data, and
 one of the best resources for photorealistic simulations, where significant
 investments have been made, is modern video games. Through reverse engineering
@@ -4636,6 +4767,10 @@ loss function to explore new ways of improving performance.
     \includegraphics[width=\linewidth]{images/bioCLIP.png}
     \caption{BioCLIP: Best Paper Award, CVPR 2024}
 \end{figure}
+
+\cleardoublepage
+
+\subsection{Generative models}
 
 \cleardoublepage
 
