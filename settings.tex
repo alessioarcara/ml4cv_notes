@@ -1,15 +1,10 @@
-
+% --- Layout ---
 \usepackage[a4paper, landscape, twocolumn, margin=1.5cm, columnsep=1cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 
 % --- Matematica ---
-\usepackage{amsthm}
-\usepackage{amsmath}
-\usepackage{amsfonts}
-\usepackage{amssymb}
-\usepackage{xcolor}
-\usepackage{color}
-\usepackage{soul}
+\usepackage{amsthm, amsmath, amsfonts, amssymb}
+\usepackage{xcolor, color, soul}
 \usepackage{simplebnf}
 \numberwithin{equation}{section}
 \usepackage{tcolorbox}
@@ -17,7 +12,12 @@
 \usepackage{ebproof}
 \usepackage{ulem}
 
-% --- Teoremi, definizioni e ambienti ---
+% --- Grafica e disegni ---
+\usepackage{graphicx}
+\graphicspath{{./images/}}
+\usepackage{wrapfig, tikz, mdframed}
+
+% --- Teoremi, Definizioni e Ambienti ---
 \newenvironment{example}{
     \begin{tcolorbox}[colback=blue!5!white,colframe=blue!75!black,title=\bfseries Example]
 }{
@@ -29,17 +29,16 @@
 }{
     \end{tcolorbox}
 }
-\newtcbtheorem{Definition}{Definition}%
-{colback=red!5!white,colframe=red!75!black,fonttitle=\bfseries}{}
 \newtcbtheorem{Theorem}{Theorem}%
 {colback=green!5!white,colframe=green!75!black,fonttitle=\bfseries}{}
 
-% --- Grafica e disegni ---
-\usepackage{graphicx}
-\graphicspath{ {./images/} }
-\usepackage{wrapfig}
-\usepackage{tikz}
-\usepackage{mdframed}
+\mdfdefinestyle{theoremstyle}{%
+linecolor=red,linewidth=2pt,%
+frametitlerule=true,%
+frametitlebackgroundcolor=gray!20,
+innertopmargin=\topskip,
+}
+\mdtheorem[style=theoremstyle]{definition}{Definition}
 
 % --- Codice ---
 \usepackage{listings}

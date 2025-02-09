@@ -3047,6 +3047,127 @@ of the object). It is a sort of multi-task
 Typically also we need to deal with higher resolution input images than in
 image classification.
 
+\subsubsection{Metrics} 
+To evaluate how well a predicted bounding box overlaps with the ground truth,
+we use \textbf{Intersection over Union (IoU)} metric:
+$$
+\begin{aligned}
+    IoU(BB_i,BB_j)&=\frac{\text{area of intersection}}{\text{area of union}}
+    \\
+                  &= \frac{\left\lvert BB_i\cap BB_j\right\rvert}{\left\lvert
+                  BB_i\right\rvert+ \left\lvert BB_j\right\rvert- \left\lvert
+              BB_i\cap BB_j\right\rvert}
+\end{aligned}
+$$
+
+\begin{center}
+  \includegraphics[width=0.4\linewidth]{images/iou_bbox.png}
+\end{center}
+
+\begin{itemize}
+    \item 0.55 corresponds to partial overlap 
+    \item 0.75 corresponds to good overlap
+    \item 0.90 corresponds to perfect overlap
+\end{itemize}
+
+In practice, aiming for 100\% IoU is unrealistic.
+
+To determine whether a detection is correct, we set a threshold $p_{IoU}$
+(e.g. 0.5). A predicted bounding box $BB_i$ is a \textbf{True Positive (TP)}
+if its IoU with ground-truth bounding box $BB_j^{GT}$ exceeds $p_{IoU}$ (and,
+in the case of multi-class detection, if the predicted class is correct):
+$$
+IoU(BB_i, BB_j^{GT})>p_{IoU}(\text{and }c_i==c_j^{GT})
+$$
+If this condition is not met, the detection is considered a \textbf{False
+Positive (FP)}. The threshold $p_{IoU}$ can be set based on the sensitivity
+required by the task.
+
+\paragraph{Mean Average Precision.} Two metrics can be derived from TPs and
+FPs, and they inherently conflict with one another:
+
+\begin{itemize}
+    \item To detect all object of interest, we aim for a high recall:
+        $$\text{Recall}=\frac{TP}{\#GT\ boxes}$$
+    \item To avoid detecting ``false" objects, we aim for a high precision:
+        $$\text{Precision}=\frac{TP}{\# detections}$$
+\end{itemize}
+
+Each metric is trivial on its own. If we focus solely on one, it's easy to
+exploit: we could output a huge number of boxes to maximize recall, or
+outputting nothing to maximize the precision (since a 0/0 case is defined as
+1). Our goal is to have a detector that maximizes both metrics simultaneously.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/precision_recall_tradeoff.png}
+\end{center}
+
+Each predicted bounding box comes with a confidence value. By setting a
+threshold to this score, we decide which detections to keep, directly
+affecting the number of TPs and FPs. Now, if we sort all predictions by
+confidence (from highest to lowest) and progressively consider only those
+boxes with scores above a given threshold, we can compute the corresponding
+recall and precision for each subset. When we plot these values, we get the
+\textbf{precision-recall curve}.
+\footnote{Recall  either increases or stays the same as the confidence
+threshold is lowered. Since the denominator--the total number of ground-truth
+objects-- is fixed, adding more detection can only increase or maintain the
+recall value.}
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/true_false_positives2.png}
+\end{center}
+
+Even though this curve gives a picture of how well a detector works, we
+usually want a single number to compare different detectors. This number is
+the \textbf{Average Precision (AP)}, which is the area under the PR curve.
+Ideally, a perfect detector would have its PR curve coincide with a square of
+side length 1 (i.e., both precision and recall equal to 1), and AP quantifies
+how close a detector performance come to this utopia.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/aupr.png}
+\end{center}
+
+For \underline{multiple classes}, we compute the AP for each class and average
+them, resulting in the \textbf{Mean Average Precision (mAP)}.
+
+\begin{align*}
+    \left\{ \begin{array}{l}
+        \text{Dog AP} = 0.713\\
+        \text{Cat AP} = 0.684\\
+        \text{Faces AP} = 0.387
+    \end{array} \right. &\Rightarrow \text{mAP} = 0.595
+\end{align*}
+
+The COCO dataset proposed an alternative way of computing mAP to better
+evaluate detector localization accuracy. Instead of using a fixed IoU
+threshold (e.g. 0.5 as in PASCAL VOC), COCO computes mAP by averaging AP over
+multiple IoU thresholds $p_{IoU}$ (from 0.5 to 0.95 in increments of 0.05).
+This rewards detectors that perform well in both object detection and
+\underline{localization}.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/coco_map.png}
+\end{center}
+
+\begin{align*}
+    \left\{ \begin{array}{l}
+        \text{Dog AP@0.5} = 0.713\\
+        \text{Dog AP@0.7} = 0.503\\
+        \text{Dog AP@0.9} = 0.257
+    \end{array} \right. &\Rightarrow \text{(COCO) Dog AP} = 0.491
+\end{align*}
+
+Because COCO mAP involves multiple averages (over IoU, classes and confidence
+thresholds), even small differences in mAP can correspond to significant
+qualitative differences in how the bounding boxes look like, so it's also
+important to visually inspect the results.
+
+In real-world applications, precision constraints may be imposed. For example,
+a system may require a minimum precision of 0.8, meaning that only the region
+of the PR curve where precision exceeds this threshold is considered.
+
 \paragraph{RoI Pool layer.} his purpose is to make a fixed spatial
 representation out of variable input size 
 
@@ -3829,9 +3950,9 @@ classes for pixels not associated with ``things''. Mask R-CNN already handles
 ``things'' through its mask head for each proposal. For all other pixels, we
 utilize the FPN. All feature maps are resized to the same resolution—typically
 an intermediate one—and then concatenated. This combined representation is fed
-into a "Stuff FCN," which is a larger FCN than the mask FCN since it processes
-the entire image at once. This network acts as a segmentation network,
-producing predictions for all remaining pixels. 
+into a ``Stuff FCN'', which is a larger FCN than the mask FCN since it
+processes the entire image at once. This network acts as a segmentation
+network, producing predictions for all remaining pixels. 
 
 \begin{figure}
    \center 
@@ -4771,6 +4892,182 @@ loss function to explore new ways of improving performance.
 \cleardoublepage
 
 \subsection{Generative models}
+
+So far, we have mainly worked on function approximation, a task at which
+neural networks excel. In this setting, we learn
+$\hat{y}^{(i)}=f_{\theta}(x^{(i)})$ from a dataset of input-label pairs $\{
+x^{(i)},y^{(i)}\}$. The goal is to minimize a loss such that the predicted
+label $\hat{y}^{i}$ is as close as possible to the true label $y^{i}$. This is
+a \emph{discriminative} task because the output space differs from the input
+space.
+
+In contrast, the goal of a \emph{generative} model is to produce new samples
+that resemble those seen in the training set. Formally, a generative model
+aims to \emph{learn a distribution} $\tilde{p}_{gen}(x;\theta)$ that
+approximates the true data-generating process. Given a dataset of samples
+${x^{(i)}}$, the task is to find the parameters $\theta$ such that the learned
+distribution $p_{gen}$ generates synthetic data that is \underline{identically
+distributed} to the training set.
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/learn_generative_models.png}
+\end{center}
+
+If we randomly sample RGB values for every pixel in an image, the probability
+of producing a natural image is nearly zero. We would never be able to sample
+a meaningful image this way. This means that real-world images contain a lot
+of hidden structure, which the generator must learn in order to generate
+realistic outputs, making the task hard.
+
+Although images are high-dimensional data structures, they are generated by
+physical processes and thus they live in a low dimensional space. For example,
+facial expressions are controlled by only 42 muscle, which span a low
+dimensional space. A given face in neutral position, combined with a vector of
+42 numbers representing the position of those muscles, can fully model the
+corresponding facial expression. In this case, the vector $z$ of muscle
+positions is the \textbf{latent vector} that models the underlying structure
+of the face ($x$) in a \underline{low dimensional space}.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/images_manifold.png}
+    \caption{Real-world images are a tiny subset of the images that can be
+    created by sampling random RGB values for every pixel}
+\end{figure}
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{images/face_42muscles.png}
+\end{center}
+
+Those low-dimensional latent variables are designed to have a simple
+probability distribution, such as gaussian or uniform distribution. This means
+we can easily sample examples from this distribution and use a
+deep-learning-based function approximator to map these samples to the input
+space. By doing this, we return to function approximation\footnote{Some models
+    , like GANs, do not have an underlying probability distribution. As a
+    result, these models cannot provide the probability of a given sample.}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/generative_model_structure.png}
+\end{center}
+
+\paragraph{What makes a good generative model?}
+Generative models based on latent variables should have the following properties:
+\begin{itemize}
+    \item \textbf{Efficient sampling}: Generating samples from the model
+        should be computationally inexpensive and take advantage of the
+        parallelism of modern hardware.
+    \item \textbf{High-quality sampling}: The samples should be
+        indistinguishable from the real data with which the model was trained.
+    \item \textbf{Coverage/diversity}: Samples should represent the entire
+        training distribution. It is not enough to generate samples that all
+        look like a subset of the training examples.
+    \item \textbf{Well-behaved latent space}: Every latent variable $z$
+        corresponds to a plausible data example $x$. Smooth changes in $z$
+        correspond to smooth changes in $x$.
+    \item \textbf{Disentangled latent space}: Manipulating each dimension of
+        $z$ should correspond to changing an interpretable property of the
+        data. For example, in a generative model for faces, it might change
+        gender, age, color of hair, etc.
+    \item \textbf{Efficient and accurate likelihood computation}: If the model
+        is probabilistic, we would like to be able to calculate the
+        probability of new examples efficiently and accurately.
+\end{itemize}
+
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/well_behaved_latent_space.png}
+\end{center}
+
+\subsubsection{Metrics}
+Evaluating generative models is not straightforward. The simplest approach is
+to use human annotators, but we can't rely on them to determine whether a
+generated image is good or not--it's cumbersome and prone to subjectivity.
+Human evaluation is generally reserved for the final stage of assessment.
+During the development process, however, it is essential to rely on
+automatically computable metrics to evaluate the models effectively.
+
+\mbox{}
+
+Before discussion the metrics, it is essential to delve into some theory that
+help measure the distance between two distributions: the real images and
+generated ones.
+
+\begin{definition*}[Expectation]
+    Expectations or expected values are a generalization of the
+    \textbf{weighted average}. In the expectation of a function according to
+    the distribution $p$, we compute a weighted average where the weights are
+    probabilities. Essentially, we assign more importance to events that occur
+    more frequently.
+    $$
+    \begin{aligned}
+        \mathbb{E}_{x \sim p}[f(\cdot)] &= \sum_{x \in \mathbb{X}} p(x) f(x) \\
+                        &= \int_{x \in \mathbb{X}} p(x) f(x) \, dx
+    \end{aligned}
+    $$
+\end{definition*}
+
+\begin{definition*}[Monte Carlo Approximation]
+    The Monte Carlo approximation is used when the event space is very large
+    or potentially infinite. Instead of summing or integrating over all
+    possible events, we approximate the expectation by sampling:
+    $$
+    \mathbb{E}_{x \sim p}[f(\cdot)] \approx \frac{1}{N} \sum_{i=1}^N f(x_i)
+    $$
+The intuition is that a weight can be simulated by sampling more a more
+frequent event.
+
+    This approximation works for both PDFs  and PMFs. As the number of samples
+    $N$ increases ($N\to\infty$), the approximation converges to the true
+    expectation.
+\end{definition*}
+
+\clearpage
+
+\begin{definition*}[Self-information]
+    $$
+    I(x)=-\log_bP(x)=\log_b \frac{1}{P(x)}
+    $$
+    It quantifies the \underline{level of surprise} associated with a
+    particular outcome of a random variable. It is inversely proportional to
+    the probability of the outcome--less likely outcomes carry more
+    information. 
+
+    The choice of base of the logarithm $b$ defines the \emph{the unit of
+    measurement for information}:
+    \begin{itemize}
+        \item If $b=2$, information is measured in \textit{bits}.
+        \item If $b=e$, information is measured in \textit{nats}.
+    \end{itemize}
+\end{definition*}
+
+\begin{definition*}[Entropy]
+    Entropy generalizes self-information to the distribution by considering
+    the average information conveyed across all possible outcomes.
+    %$$
+    %H(p(\cdot))=\mathbb{E}_{x\sim p}\[-\log p(\cdot)\]=-\sum_{x\in\mathbb{X}}p(x)\log p(x)
+    %$$
+    \begin{itemize}
+        \item If all outcomes are equally likely, entropy is maximized.
+        \item If one outcome is highly probable, entropy is lower.
+    \end{itemize}
+\end{definition*}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/entropy.png}
+\end{center}
+
+
+%\begin{definition*}[Kullback-Leibler divergence]
+%    $$
+%    D_{KL}(p\lVert q)=\mathbb{E}_{x\sim p(x)}\[\log p(x)-\log
+%        q(x)\]=\mathbb{E}_{x\sim p(x)}\[\log
+%    \frac{p(x)}{q(x)}\]=\sum_{x\in\mathbb{X}p(x)\log\frac{p(x)}{q(x)}}
+%    $$
+%    
+%    What are going to do is to introduce distances between 
+%    
+%\end{definition*}
 
 \cleardoublepage
 
