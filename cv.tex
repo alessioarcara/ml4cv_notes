@@ -4974,7 +4974,6 @@ Generative models based on latent variables should have the following properties
         probability of new examples efficiently and accurately.
 \end{itemize}
 
-
 \begin{center}
   \includegraphics[width=\linewidth]{images/well_behaved_latent_space.png}
 \end{center}
@@ -4989,7 +4988,7 @@ automatically computable metrics to evaluate the models effectively.
 
 \mbox{}
 
-Before discussion the metrics, it is essential to delve into some theory that
+Before discussing the metrics, it is essential to delve into some theory that
 help measure the distance between two distributions: the real images and
 generated ones.
 
@@ -5039,14 +5038,18 @@ frequent event.
         \item If $b=2$, information is measured in \textit{bits}.
         \item If $b=e$, information is measured in \textit{nats}.
     \end{itemize}
+    This is used in information theory: if we know that an event is likely to
+    happen frequently, we can assign shorter codes, while less likely events
+    would be assigned longer codes.
 \end{definition*}
 
 \begin{definition*}[Entropy]
-    Entropy generalizes self-information to the distribution by considering
-    the average information conveyed across all possible outcomes.
-    %$$
-    %H(p(\cdot))=\mathbb{E}_{x\sim p}\[-\log p(\cdot)\]=-\sum_{x\in\mathbb{X}}p(x)\log p(x)
-    %$$
+    Entropy generalizes self-information to the distribution. It calculates
+    the expected value of self-information, which is the average information
+    conveyed across all possible outcomes.
+    $$
+    H(p(\cdot)) = \mathbb{E}_{x \sim p}[-\log p(x)] = -\sum_{x \in \mathbb{X}} p(x) \log p(x)
+    $$
     \begin{itemize}
         \item If all outcomes are equally likely, entropy is maximized.
         \item If one outcome is highly probable, entropy is lower.
@@ -5057,18 +5060,368 @@ frequent event.
     \includegraphics[width=\linewidth]{images/entropy.png}
 \end{center}
 
+When training neural networks to generate images, we're essentially trying to
+approximate the probability distribution of real images. The network produces
+its own probability distribution $q$, which we want to match as closely as
+possible to the real distribution $p$. To evaluate how good this approximation
+is, we need a method to measure the distance between these two probability
+distributions.
 
-%\begin{definition*}[Kullback-Leibler divergence]
-%    $$
-%    D_{KL}(p\lVert q)=\mathbb{E}_{x\sim p(x)}\[\log p(x)-\log
-%        q(x)\]=\mathbb{E}_{x\sim p(x)}\[\log
-%    \frac{p(x)}{q(x)}\]=\sum_{x\in\mathbb{X}p(x)\log\frac{p(x)}{q(x)}}
-%    $$
-%    
-%    What are going to do is to introduce distances between 
-%    
-%\end{definition*}
+\begin{definition*}[Kullback-Leibler divergence]
+    The Kullback-Leibler (KL) divergence is the expected value of the
+    logarithmic difference between two distributions, $p(x)$ and $q(x)$, where
+    we sample from $p(x)$.
 
+    { \small $$ D_{KL}(p \parallel q) = \mathbb{E}_{x \sim p(x)}\left[\log
+        p(x) - \log q(x)\right] = \mathbb{E}_{x \sim p(x)}\left[\log
+        \frac{p(x)}{q(x)}\right] = \sum_{x \in \mathbb{X}} p(x) \log \frac{p(x)}{q(x)}
+    $$ }
+
+    Note that the KL divergence is \textbf{asymmetric}: $D_{KL}(p \parallel q)
+    \neq D_{KL}(q \parallel p)$ due to sampling from $p(x)$ and then comparing
+    it to $q(x)$. Thus, switching $p$ and $q$ leads to different results.
+    Therefore, the KL divergence does not satisfy the conditions of a metric,
+    including the triangle inequality.
+
+    It is also not very nice numerically speaking. When $q(x)=0$ but $p(x)\neq
+    0$, we get a division by zero. This is problematic since in the early
+    stages of training, the model's distribution $q$ is likely to assign zero
+    probabilities to many real images.
+
+    \begin{center}
+        \includegraphics[width=\linewidth]{images/kl_div.png}
+    \end{center}
+
+\end{definition*}
+
+\clearpage
+
+\begin{definition*}[Jensen-Shannon divergence]
+    The Jensen-Shannon divergence addresses the asymmetry issue of KL
+    divergence by sampling both distributions against the mixture:
+    $$
+    D_{JS}(p \parallel q) =\frac{1}{2} D_{KL}(p \parallel \frac{p+q}{2})+
+    \frac{1}{2}D_{KL}(q \parallel \frac{p+q}{2})
+    $$
+    Key properties of JS divergence:
+    \begin{itemize}
+        \item \textit{Symmetric}.
+        \item \textit{Non-negative and bounded}: $0\leq D_{JS}\leq \log_{b}2$.
+        \item Reaches its maximum value when distributions $p$ and $q$ are
+            disjoint (when $p(x)>0,q(x)=0$ and viceversa)
+        \item \textit{Satisfies the triangle inequality}.
+    \end{itemize}
+\end{definition*}
+
+\paragraph{Inception score (IS).} 
+First widely-adopted automated metric for assessing the quality of image
+generators. It builds upon two principles:
+
+\begin{enumerate}
+    \item A good generator should produce realistic images that can be
+        confidently classified by a pretrained image classifier. For each
+        generated image $x$:
+        \begin{itemize}
+            \item Realistic images $\rightarrow$ low entropy $p_{cls}(y\mid x)$ (classifier has high confidence)
+            \item Unrealistic images $\rightarrow$ high entropy $p_{cls}(y\mid x)$ (classifier is uncertain)
+        \end{itemize}
+        \begin{center}
+          \includegraphics[width=\linewidth]{images/inception_high_entropy.png}
+        \end{center}
+
+        \begin{center}
+          \includegraphics[width=\linewidth]{images/inception_low_entropy.png}
+        \end{center}
+    \item A good generator should produce diverse images spanning multiple
+        classes, not just examples of a single class:
+        \begin{itemize}
+            \item By sampling multiple latent vectors $z$ and classifying the
+                resulting images, we can estimate $p_{cls}(y)$ -- the overall
+                distribution of classes produced by the generator.
+            \item Diverse generator $\rightarrow$ high entropy $p_{cls}(y)$
+                (many different classes represented)
+        \end{itemize}
+
+        \begin{center}
+            \includegraphics[width=\linewidth]{images/inception_py.png}
+        \end{center}
+\end{enumerate}
+
+To compute these two things in one number, we compute the $D_{KL}$ divergence
+between $p_{cls}(y\mid x)$ (which should have low entropy) and $p_{cls}(y)$
+(which should have high entropy). These two should be very different and then
+the $D_{KL}$ should be big.
+
+$$
+IS = \exp\left( \mathbb{E}_{x_i \sim p_{\text{gen}}(x)} \left[ D_{\text{KL}}(p_{\text{cls}}(y \mid x_i) \parallel p_{\text{cls}}(y)) \right] \right)
+$$
+which is equivalent to
+$$
+IS = \exp\left( H(p_{\text{cls}}(y)) - \mathbb{E}_{x_i \sim p_{\text{gen}}(x)} \left[ H(p_{\text{cls}}(y \mid x_i)) \right] \right)
+$$
+
+What is the range of this metric? If the generator is very bad and produces
+only synthetic images of the same class, it doesn't matter what it is, 
+
+what is the range of that metric? if the generator is very bad and produce
+only synthetic images of the same class it doesn't matter what it is, the
+thing is always the same and tthen it cancels out (minimum value)
+
+
+
+%$\exp$ is just to make the numbers a bit nicier. This is equivalent
+%between the entropy of the labels and subtracting the expected value of the
+%entropy of the conditional probability.
+%
+%If the images are perfectly classified by the classifiers and the generator
+%produces the same number $\frac{N}{C}$ of images for each of the $C$ classes,
+%then $IS=\exp{(\log C-0)}=\log C$ Moreover if the classifier given an image
+%is sure  100% than the entropy of that is equal to deterministic coin, such
+%as 0. Thus $\exp(\log C - 0)=C$a
+
+Problems of that score:
+\begin{itemize}
+    \item To have a reliable estimation $p(y)$ through Monte Carlo we must
+        sample a lot of images (like 50k images). This is problematic
+         when generator is painful
+    \item The score relies on a classifier that we are assuming to be perfect.
+        In practice, the classifier is sensitive on how it is trained and its
+        own performance, introducing variability in the score.
+    \item It does not measure diversity within a class. 
+\end{itemize}
+
+
+We want to have examples of all the classes in equal share but it does not
+look within a class. We are sampling for example the same cat and the same dog
+and however IS score is maximum even if we have only the same image generated
+for each class. So it does not measure diversity within a class
+
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/inception_intraclass.png}
+\end{center}
+
+\paragraph{Earth mover's distance (EMD).} KL divergence has a fundamental
+limitation: it blows up when the denominator $q$ is zero but $p$ is not. The
+JS divergence addresses this limitation by remaining bounded. However, JS
+divergence has its own shortcoming: when two distributions are completely
+disjoint, it is always equals $\log 2$. In such cases, JS divergence provides
+no signal to measure the distance between non-overlapping distributions. The
+\textbf{Earth Mover's Distrance (EMD)} defines the distance between
+distributions the minimum amount of ``work" required to transform one
+distribution into another, where the amount of work depends on how much mass
+we have to move and how far we have to bring it, i.e. the distance between
+bins. It is also known as the \textbf{Wasserstein distance}.
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/earth_movers_distance.png}
+\end{center}
+
+The EMD is computationally more expensive since it requires solving an
+optimization problem through linear programming. The quantity of mass moved
+from each bin of distribution $p(i)$ to each bin of distribution $q(j)$ is
+stored in a matrix $P$, known as the \textit{transport plan}. While multiple
+transport plans can transform $p$ into $q$, we seek the one that minimizes the
+total transportation cost.
+
+$$D_{EMD}(p\parallel q) = \min_{P}\left[\sum_{i,j}P_{ij}|i-j|\right]$$
+
+subject to
+
+$$\begin{aligned}
+\sum_{j}P_{ij} &= p(i) \quad \text{(initial distribution of $p(x)$)}\\
+\sum_{i}P_{ij} &= q(j) \quad \text{(initial distribution of $q(x)$)}\\
+P_{ij} &\geq 0 \quad \text{(non-negative masses)}
+\end{aligned}$$
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/earth_movers_distance_optimization.png}
+\end{center}
+
+\paragraph{Fréchet Inception Distance (FID).} Used in the continuous case. can
+be used to score generative models by  comparing the distributions of
+generated samples and real examples. However if it was just cumbersome to
+setup the discrete case, the continuous case assume a solution only when we
+are talking by specific distributions (gaussians) by known an analytical form
+of them. But however if we just known the analytical form we aren't just doing
+that approximation with a generative model. So we don't have an analytical
+form and also we know from metric learning discussion with KNN distance,
+distance in pixel space is not effective.
+
+By these reasons, we use the \textbf{Fréchet Inception Distance}
+
+\begin{itemize}
+   \item we reason not on images but with a pre-trained network (Inception v3)
+       without the classification head to have the embeddings of the images
+    \item now that we are in the embedding space, the distribution of the
+       synthetic and real images are gaussians
+\end{itemize}
+
+These are two assumptions that we are making to have a closed formula to compute this
+score
+
+$$D_{Fr}^2\left[N(x;\mu_r,\Sigma_r)\parallel N(x;\mu_g,\Sigma_g)\right]=\lVert \mu_g-\mu_r\rVert^2+\text{Tr}(\Sigma_r+\Sigma_g-2\sqrt{\Sigma_r\Sigma_g})$$
+
+the difference between the means and the difference of spreadout (sigma)
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{images/frechet_distance.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/fid_examples.png}
+\end{center}
+
+If we see in the last bottom right picture, FID also accounts for diversity
+compared to IS, in fact it is monothonically increasing. So it accounts for
+both realism and diversity across and within classes. But we don't know if the
+FID is high value what is the one that is contributing from realism or
+diversity. So it does not distinguish betweeen these factors
+
+It is sensitive to the performance of classifier, but less than IS since we
+are not using the classifier head, which is error prone, while embeddings tend
+to generalize better, while classifer tend to be more specific to the data.
+However it is retained by the features in the inception network; any
+information discard by the network does not contribuite to the result. Some of
+discarded information may still be important to generate realistic samples
+
+It is the reference measure to compare generative models.
+
+\paragraph{Manifold precision/recall.} To disentangle these factors, we
+consider the overlap between the data manifold (i.e., the subset of the data
+where real examples lie) and the model manifold (i.e. where the generated
+samples lie).
+
+\begin{itemize}
+    \item The \textit{precision} is the fraction of model samples that fall
+        into the data manifold. It measures realism.
+    \item The \textit{recall} is the fraction of real examples that fall
+        within the model manifold. It measures diversity.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/manifold_precisionrecall1.png}
+\end{center}
+
+To compute in practice these metrics we approximate the manifold with
+hyperspheres centered on the embeddings of real(precision)/generated (recall)
+data. And we count how much of real/generated samples falls into that
+hyperspheres. The  radius to these hyperspheres to make it an hyperparameter
+free the radius is the distance from the $k$-th nearest neighbor we choose. In
+sense very dense sections we are very strict in the requirement while more
+loose in more sparse areas.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/manifold_precisionrecall2.png}
+\end{center}
+
+\subsubsection{Generative Adversarial Networks (GANs)}
+
+According to what we want from a good generative model above, no kind of a
+model that is in the god-tier. In fact neither of them have the full
+desiderable properties.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/nogod_generativemodel.png}
+\end{center}
+
+GANs stand out for their efficiency and quality in generating realistic
+samples. However, they typically suffer from poor coverage of the data
+distribution. Despite this, GANs possess an interpolatable latent space.
+
+
+GANs stand out for their efficiency and quality in generating realistic
+samples. 
+
+GAN the main advantage is that they are very very efficient with very good quality
+but they suffer from not have very good coverage and they have a latent space
+that can be interpolated
+
+GANs have the structure discusses so far where we sample latent vector/codes
+are distributed in a distribution which is easy to sample from, usually a
+gaussian. We pass to a generator parametrized by parameters $\theta$. And
+then we are using real images and synthetic images in our loss.
+
+Instead, GANs introduce a second neural network called the
+\textbf{discriminator}, $D(x;\phi)$, parametrized by $\phi$, which outputs the
+probability that a given image is real (from the data) rather than generated
+(from $G$). 
+
+The objective of the generator $G$ is to produce samples that can "fool" the
+discriminator $D$ into classifying them as real. Both networks are trained
+alternatively in an adversarial setup, alternating updates. The goal is for
+the generator’s distribution $p_{\text{gen}}$ to steer toward the real data
+distribution $p_{\text{real}}$.
+
+
+
+There are two different distributions
+How can we compare real images $x_i\sim p_{real}(x)$  to the generated images
+$\hat{x}=G(z_j;\theta)\sim p_{gen}(x)$ to steer $p_{gen}(x)$ to become similar to
+$p_{real}(x)$.
+
+Compared to VAE with MAE where we reconstruct images, they will look very
+blurry, comparing pixel pixel-wise and manifest that compare images in pixel
+space is not very meaningful. 
+
+So GANS instead of comparing images in input space, they introduce another
+neural network, the \textbf{discriminator} $D(x;\phi)$ which take another set of
+parameters $\phi$ , which return the probability that an image is real or not.
+
+The role of the generator $G$is to fool the discriminator $D$. We train both
+$G$ and $D$ simultaneously (alternate) and hope that $p_{gen}$ will converge
+to $p_{real}$
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/2025-04-07-19-21-24.png}
+\end{center}
+
+The discriminator is a binary classifier, than it can be trained using the
+usual binary Cross Entropy los
+$$BCE(\hat{y}, y)=-y\log\hat{y}-(1-y)\log(1-\hat{y})$$
+Where the label is always 1 for real images, and always 0 for fake images,
+hence the optimal parameters $\phi^*$ for $D$ are choosen
+
+hence the optimal parameters $\phi^*$ for $D$ can be found by minimizing the
+BCE for xi when the label is 1 and BCE for xhatj when the label is 0
+minimize the BCE when the label is 1
+
+and here there is no generator at all, and I can train this thing only with
+this loss
+
+but this generated images are nonetheless from the generator itself so I can
+write the equation inserting the generator 
+
+so the objective of the generator is to maximize the value function  that the
+discriminator is trying to reduce
+
+
+$$\theta^{*}=\text{argmax}_{\theta}\{ \min_{\phi} \{ -\frac{1}{I}\sum_{i=1}^{I}\log
+D(x_i;{\color{blue}\phi})-\frac{1}{J}\sum_{j=1}^J\log(1-D(G(z_j;{\color{red}\theta});{\color{blue}\phi}))\}\}$$
+
+$L_D(\phi)=-\sum_{i=1}^I\log{\color{blue}D}(x_i;\phi)-\sum{j=1}^J\log(1-{\color{blue}D}(\hat{x}_j;\phi))$
+$L_G(\theta)=\sum_{j=1}^J\log(1-{\color{blue}D}{(\color{red}G(z_j\theta);\phi)})$
+How to train it? since we have to jointly train $G$ and $D$ in a minimax game?
+How can we do t
+
+It will converge by alternating this minimization to  converge? Is there some
+result that it will confirm that it will converge? We will analyze the loss of
+discriminator 
+
+If we fix $G$, the two sums can be seen as MC approximation of expectations
+(weighted average),
+i.e.
+%$$
+%\begin{align}
+%    L_D&\approx-\mathbb{E}_{x_i\sim p_{real}(x)}\left\[\log
+%    D(x_i;\phi)\right\]-\mathbb{E}_{\hat{x}_j\sim
+%    p_{gen}(x)}\left\[\log(1-D(\hat{x}_j;\phi))\right\]\\ 
+%    &=-\int p_{real}
+%\end{align}
+%$$
+
+
+\subsubsection{Stable Diffusion}
 \cleardoublepage
 
 \section{Extra}
@@ -5098,7 +5451,7 @@ efficiency, 1000Tops/W is top notch, and almost none can reach it. Binary
 representations are the fastest and better memory efficient while they have
 least precision. So it is a tradeoff, how much it can be reduced the precision
 and how much lightweight it can be.
-:P
+
 \paragraph{Numeric Data Types.} The simplest way to represent a floating-point
 number in binary is akin to binary integer representation. The integer part is
 multiplied by a positive power of two, while the fractional part is multiplied
