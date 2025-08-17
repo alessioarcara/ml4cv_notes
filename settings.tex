@@ -1,8 +1,8 @@
-% --- Layout ---
+% === Layout ===
 \usepackage[a4paper, landscape, twocolumn, margin=1.5cm, columnsep=1cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 
-% --- Matematica ---
+% === Matematica === 
 \usepackage{amsthm, amsmath, amsfonts, amssymb}
 \usepackage{xcolor, color, soul}
 \usepackage{simplebnf}
@@ -12,35 +12,49 @@
 \usepackage{ebproof}
 \usepackage{ulem}
 
-% --- Grafica e disegni ---
+% === Grafica e disegni === 
 \usepackage{graphicx}
 \graphicspath{{./images/}}
 \usepackage{wrapfig, tikz, mdframed}
 
-% --- Teoremi, Definizioni e Ambienti ---
-\newenvironment{example}{
-    \begin{tcolorbox}[colback=blue!5!white,colframe=blue!75!black,title=\bfseries Example]
-}{
-    \end{tcolorbox}
+% === Teoremi, Definizioni e Ambienti === 
+\mdfdefinestyle{baseboxstyle}{%
+  linewidth=2pt,
+  frametitlerule=true,
+  frametitlebackgroundcolor=gray!20,
+  innertopmargin=\topskip,
 }
-\newenvironment{exam}{
-    \begin{tcolorbox}[colback=gray!5!white,colframe=gray!75!black,title=\bfseries
-        Exam]
-}{
-    \end{tcolorbox}
-}
-\newtcbtheorem{Theorem}{Theorem}%
-{colback=green!5!white,colframe=green!75!black,fonttitle=\bfseries}{}
 
-\mdfdefinestyle{theoremstyle}{%
-linecolor=red,linewidth=2pt,%
-frametitlerule=true,%
-frametitlebackgroundcolor=gray!20,
-innertopmargin=\topskip,
+% Stile per le definizioni (bordo rosso)
+\mdfdefinestyle{definitionstyle}{%
+  style=baseboxstyle,
+  linecolor=red,
 }
-\mdtheorem[style=theoremstyle]{definition}{Definition}
 
-% --- Codice ---
+% Stile per gli esempi (bordo blu)
+\mdfdefinestyle{examplestyle}{%
+  style=baseboxstyle,
+  linecolor=blue,
+}
+
+% Stile per le notazioni
+\global\mdfdefinestyle{notationstyle}{%
+linecolor=lightgray,linewidth=1pt,%
+leftmargin=1cm,rightmargin=1cm,
+}
+
+% Ambienti
+\newenvironment{notation}{% 
+    \mdfsetup{% 
+frametitle={\colorbox{white}{\,Notation\,}}, 
+frametitleaboveskip=-\ht\strutbox, 
+frametitlealignment=\raggedright }% 
+\begin{mdframed}[style=notationstyle] 
+}{\end{mdframed}}
+\mdtheorem[style=definitionstyle]{definition}{Definition}
+\mdtheorem[style=examplestyle]{example}{Example}
+
+% === Codice === 
 \usepackage{listings}
 \definecolor{codegreen}{rgb}{0,0.6,0}
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}

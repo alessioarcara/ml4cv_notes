@@ -5716,15 +5716,318 @@ at the moment -- it is worth mentioning \textit{GigaGAN}, presented at CVPR
 of the concepts discussed so far while borrowing certain ideas from diffusion
 models, and managing to rival them in terms of realism. The main advantage of
 GANs lies in their significantly faster inference compared to diffusion
-models, although mode coverage remains a persistent challenge.
+models, although mode coverage remains a persistent challenge, and the results
+may not always be as visually polished as production-grade models such as
+DALL-E 2. 
 
 \begin{figure}[ht]
   \includegraphics[width=\linewidth]{images/gigagan.png}
   \caption{Random outputs of GigaGAN, Latent Diffusion Model, Stable Diffusion
-  and DALL-E 2 using prompt ``A zebra in the grass who is cleaning himself''}
+  and DALL-E 2 using prompt ``A zebra in the grass who is cleaning himself''.}
 \end{figure}
 
-\subsubsection{Stable Diffusion}
+\clearpage
+
+\subsubsection{Diffusion models}
+
+Other than GANs, generative models attempt to explicitly model and approximate
+$p_{real}$. Diffusion models surpass GANs in both realism and coverage,
+although they come with several cons. For reasons of scope, we will not
+consider VAEs and normalizing flows, even though they offer a well-behaved
+latent space and valuable properties that make them important models not to be
+overlooked.
+
+In GANs or VAEs, image generation happens in a single step from a latent
+vector that is easy to sample. However, this direct mapping from latent
+variables to pixel values can be limiting. Diffusion models take a different
+approach. Instead of a one-step mapping, generation is framed as an
+\textbf{iterative denoising process}: starting from a latent (often noise),
+the model progressively denoises it through many small steps until a realistic
+image emerges. Unlike the low-dimensional latent in GANs or VAEs, where each
+dimension can often be associated with semantically meaningful attributes
+(e.g., hair color), the latent in diffusion models has the same shape as the
+output image itself.
+
+A drawback of this approach is the slow inference: diffusion models typically
+require many denoising steps. Nevertheless, this iterative procedure makes
+training easier, since the \textbf{model only needs to solve the relatively
+    simple task} of denoising at each step, rather than learning a direct
+    mapping from latent variables to images in a single pass.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/iterative_denoise.png}
+\end{center}
+
+In terms of probability distributions, diffusion models start from an
+easy-to-sample distribution, typically Gaussian noise. However, unlike GANs or
+VAEs that operate in a compact latent space, here we consider a Gaussian
+distribution defined over every pixel. Through the denoising process, this
+noise is gradually transformed into samples that lie in regions of high
+probability under the unknown and complex real data distribution.
+
+A diffusion model is built around two processes. The \textbf{forward process}
+(green arrows in the figure, applied during training) progressively adds
+noise, step by step, to transform the complex data distribution into a simple
+Gaussian. The model then learns to \textbf{revert the process} (blue arrows,
+in the figure, applied at generation time).
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_models.png}
+  \includegraphics[width=\linewidth]{images/forward_reverse_processes.png}
+\end{center}
+
+\begin{notation}
+    \begin{itemize}
+        \item $x_0$: an image, either real or generated
+        \item $x_1,\ldots,x_T$: the sequence of noisy versions of $x_0$ (i.e.
+            ``latent'' vectors) that we traverse
+        \item The \textbf{forward} (i.e. from 0 to $T$) \textbf{process}
+            progressively \textbf{add stochastic noise} to $x_0$ to create
+            $x_1,\ldots,x_T$
+        \item The \textbf{reverse process} progressively \textbf{denoises}
+            $x_T$ to go back to the space of images $x_0$
+    \end{itemize}
+\end{notation}
+
+\paragraph{Forward process.} It is stochastic, not deterministic. It has
+\textbf{no learnable parameters}, only hyperparameters.
+
+At each time step $t$, we sample Gaussian Noise $\epsilon_t\sim N(0;I).$
+
+We then update the latent by blending the previous latent $x_{t-1}$ with the
+samples noise. The ratio between keeping information from the old latent and
+injecting new noise is controlled by a hyperparameter $\beta_t$:
+\begin{equation}
+   x_t = \sqrt{1-\beta_t}\,x_{t-1} + \sqrt{\beta_t}\,\epsilon_t,
+   \qquad \epsilon_t \sim N(0, I)
+   \label{eq:forward_process}
+\end{equation}
+Sampling a vector $x$ from a Gaussian distribution with mean $\mu$ and
+covariance matrix $\Sigma$ can be realized by first sampling
+$$
+y \sim N(0, I)
+$$
+from a standard Gaussian, and then setting
+$$
+x = \mu + \Sigma^{1/2} y.
+$$
+If $\Sigma = \sigma^2 I$, then $\Sigma^{1/2} = \sigma I$, so the formula reduces to
+$$
+x = \mu + \sigma y.
+$$
+Hence, from a probabilistic point of view, the latent vector at each time step
+follows a \textbf{multivariate Gaussian distribution}. Specifically, in the
+diffusion forward process we have
+$$
+x_t = \sqrt{1 - \beta_t}\, x_{t-1} + \sqrt{\beta_t}\, \epsilon_t, 
+\quad \epsilon_t \sim N(0, I).
+$$
+Therefore,
+$$
+x_t \;\sim\; q(x_t \mid x_{t-1}) 
+= N\!\Big(\sqrt{1 - \beta_t}\, x_{t-1}, \; \beta_t I\Big).
+$$
+So: each latent $x_t$ is sampled from a Gaussian whose mean is a scaled
+version of the previous latent, and whose variance is controlled by $\beta_t$.
+
+The hyperparameters $\beta_1,\ldots,\beta_T\in[0,1)$ are the \textbf{noise
+schedule}.
+
+We can think that, in order to obtain the latent at timestep $t$, we would need
+to repeatedly apply the forward process equation~\ref{eq:forward_process}.
+However, it is also possible to directly generate a latent vector at an
+arbitrary timestep $t$ given the initial input $x_0$.
+$$
+\begin{aligned}
+x_1 &= \sqrt{1-\beta_1}\, x_0 + \sqrt{\beta_1}\,\epsilon_1,
+& \quad \epsilon_1 \sim N(0, I) \\
+x_2 &= \sqrt{1-\beta_2}\, x_1 + \sqrt{\beta_2}\,\epsilon_2,
+& \quad \epsilon_2 \sim N(0, I) \\
+&= \sqrt{1-\beta_2}\left(\sqrt{1-\beta_1}\,x_0 + \sqrt{\beta_1}\,\epsilon_1\right)
+   + \sqrt{\beta_2}\,\epsilon_2 \\
+&= \sqrt{1-\beta_2}\sqrt{1-\beta_1}\,x_0
+   + \boxed{\sqrt{(1-\beta_2)\beta_1}\,\epsilon_1
+   + \sqrt{\beta_2}\,\epsilon_2}
+\end{aligned}
+$$
+The boxed term is the sum of two independent Gaussian samples with zero mean
+and variances $(1-\beta_2)\beta_1$ and $\beta_2$. Since the sum of independent
+Gaussians is also Gaussian, we obtain
+$$
+\begin{aligned}
+x_2 &= \sqrt{1-\beta_2}\sqrt{1-\beta_1}\,x_0 
+   + \sqrt{(1-\beta_2)\beta_1 + \beta_2}\,\epsilon 
+    & \quad \epsilon \sim N(0, I) \\
+&= \sqrt{(1-\beta_2)(1-\beta_1)}\,x_0 
+   + \sqrt{1 - (1-\beta_1)(1-\beta_2)}\,\epsilon
+\end{aligned}
+$$
+Generalizing this argument, we obtain
+$$
+x_t = \sqrt{\prod_{i=1}^{t}(1-\beta_i)}\,x_0
+    + \sqrt{1 - \prod_{i=1}^{t}(1-\beta_i)}\,\epsilon,
+\qquad \epsilon \sim N(0, I).
+$$
+This closed-form expression is known as the \textbf{diffusion kernel}.
+
+For readability, we introduce the notation
+$$
+\alpha_t=\prod_{i=1}^t(1-\beta_i)
+$$
+which allows us to write
+$$
+x_t = \sqrt{\alpha_t}\,x_0 + \sqrt{1-\alpha_t}\,\epsilon,
+\qquad \epsilon \sim N(0, I).
+$$
+$x_t$ is distributed when I see x0, with a mean an 
+
+Since $\beta_t<1$, $\lim_{t\to+\infty}\alpha_t=0$  only noise remains in the
+latent vectors. In other words the mean of this gaussian goes to 0 and the
+standard deviation goes to 1. Of course we don't go to infinity but with
+sufficient large number of steps all traces of the original data $x_0$ are removed
+and 
+$$q(x_T\mid x_0)=q(x_T)=N(0;I)$$
+
+So the forward process transforms an arbitrary complex distribution $q(x_0)$
+into a standard gaussian
+
+\begin{example*}
+    imaging 1d as temperature or some other 1d time series or otherwise as
+    one pixel in the image and its distribution
+
+    We use a standard linear scheduling of $\beta_t$, which results in the
+    depicted evolution of $\alpha_t$
+
+    To compute the diffusion kernel we need a sample (in this case a value for
+    the pixel) from the true distribution, in this example, we use $x_0=1$ as
+    the real image pixel
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_1d_example1.png}
+  \includegraphics[width=\linewidth]{images/diffusion_1d_example2.png}
+\end{center}
+\end{example*}
+
+Every step in the forward process is stochastic, even if we start from the
+same image/pixel, and this means we und up with different random images/
+pixels, a different trajectory in the latent space
+
+The dashed lines exnclose the area $\mu_t\pm3\sigma$ of $q(x_t\mid x_{t-1})$
+at each timestep $t$
+
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/trajectories.png}
+\end{center}
+
+\paragraph{Reverse process.}
+
+We are interested in the reverse process distribution:
+$$
+q(x_{t-1} \mid x_t).
+$$
+By Bayes’ rule:
+$$
+q(x_{t-1} \mid x_t) = q(x_t \mid x_{t-1}) \,\frac{q(x_{t-1})}{q(x_t)}.
+$$
+The forward process $q(x_t \mid x_{t-1})$ is known, but the priors
+$q(x_{t-1})$, $q(x_t)$ are intractable because they depend on the unknown data distribution.
+
+To make this tractable, we use the fact that during training we also know $x_0$.
+
+Conditioning on $x_0$:
+$$
+q(x_{t-1} \mid x_t, x_0) = q(x_t \mid x_{t-1},x_0) \,\frac{q(x_{t-1} \mid x_0)}{q(x_t \mid x_0)}.
+$$
+Since the forward process is a Markov chain, each step depends only on the previous step. Therefore:
+$$
+q(x_{t-1} \mid x_t, x_0) = q(x_t \mid x_{t-1}) \,\frac{q(x_{t-1} \mid x_0)}{q(x_t \mid x_0)}.
+$$
+Here:
+\begin{itemize}
+    \item $q(x_t \mid x_{t-1})$: diffusion kernel (Gaussian, known
+        mean/variance), e.g.
+        $$
+        q(x_t \mid x_{t-1}) = N\!\big(\sqrt{1-\beta_t}\,x_{t-1},\;\beta_t I\big),
+        $$
+    \item $q(x_t \mid x_0)$, $q(x_{t-1} \mid x_0)$: also diffusion kernels,
+        (Gaussians with known means and variances) e.g.
+        $$
+        q(x_t \mid x_0) = N\!\big(\sqrt{\alpha_t}\,x_0,\; (1-\alpha_t)I\big).
+        $$
+\end{itemize}
+
+After some algebra, we obtain:
+$$
+q(x_{t-1} \mid x_t, x_0) = 
+N\!\Bigg( 
+\frac{\sqrt{1-\beta_t}\,(1-\alpha_{t-1})}{1-\alpha_t} \,x_t \;+\;
+\frac{\beta_t\sqrt{\alpha_{t-1}}}{1-\alpha_t} \,x_0,\;
+\frac{\beta_t(1-\alpha_{t-1})}{1-\alpha_t)} I
+\Bigg)
+$$
+At generation time, however, the original image is unknown. In this case, when
+we cannot compute something directly, we instead learn it from data.
+
+$$p(x_{t-1}\mid x_t)$$ will not, in general be Gaussian. However, the authors
+of the original diffusion paper showed that in the limit $\beta_t\to0$, the
+reverse process can be approximated by a Gaussian distribution. Thus, if the
+noise schedule $\{ \beta_t\}$ is sufficiently small and the number of steps
+$T$ is large, we can approximate the reverse process using Gaussians.
+
+We then define:
+$$
+p(x_T) :=^{def} N(0, I) = q(x_T),
+$$
+$$
+p(x_{t-1} \mid x_t) :=^{def} N \big(\mu_t(x_t; \theta_t), \, \sigma_t^2 I \big), 
+\quad \forall t = T, \ldots, 1.
+$$
+Here:
+\begin{itemize}
+    \item The neural network, parametrized by $\theta_t$, is used to predict
+        the mean $\mu_t(x_t;\theta_t)$ of the reverse distribution;
+    \item The variance term $\sigma_t$ can be fixed or alternatively learned
+        jointly with the mean.
+\end{itemize}
+
+\paragraph{Training.}
+At each timestep $t$, the neural network is parametrized by $\theta_t$, so in
+theory each step of the process can have its own set parameters.
+
+Training is performed by maximizing the log-likelihood of the probability
+density function over the set of real images $\{ x_{0}^{(i)}\}_{i=1}^I$:
+
+$$\theta_{1}^{*},\ldots,\theta_{T}^{*}=\text{argmax}_{\theta_1,\ldots,\theta_T}\sum_{i=1}^I\log
+p(x_{0}^{(i)}\mid \theta_1,\ldots,\theta_T$$
+
+For each training sample, the joint distribution of the observed image $x_0$
+and the latent variables $x_1,\ldots,x_T$ is
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_training1.png}
+\end{center}
+
+To maximize likelihood, we need the probability of the observed data $x_0$.
+This requires marginalizing (integrating out) all the latent variables:
+$$
+p(x_{0}^{(i)}\mid\theta_1,\ldots,\theta_T)=\infty p(x_0,x_1,\ldots,x_T\mid
+\theta_1,\ldots,\theta_T)dx_1\ \ldots\ dx_{T}
+$$
+But this integral is intractable:
+\begin{itemize}
+    \item there are many latents ($T$ timesteps);
+    \item each latent is as high-dimensional as the image itself
+    \item and the conditionals have no closed-form solution
+\end{itemize}
+
+\footnote{\begin{itemize}
+        \item \textit{Chain rule of probability}: any joint probability
+            distribution over random variables can be factorized into a
+            conditional and a marginal.
+        \item \textit{Markov chain}: each latent variable $x_t$ depends only
+            on its immediate predecessor $x_{t-1}$, not on earlier states.
+\end{itemize}}
 
 \cleardoublepage
 
