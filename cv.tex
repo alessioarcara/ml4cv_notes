@@ -2938,8 +2938,8 @@ The initial SGD introduces several hyperparameters:
 \begin{itemize}
     \item How do we initialize the weights? 
 
-        From modern networks we tend to
-        start from pretrain weights, so Nowadays it is less important to see.
+        From modern networks we tend to start from pretrain weights, so
+        Nowadays it is less important to see.
     \item How long should we train for? We normally tend to stop early that will
         provide regularization effect, so we don't overlyfit the training set.
     \item What should be  the size of the step we take, i.e. the learning rate?
@@ -4418,12 +4418,12 @@ unusual about it.
 
 \paragraph{Contrastive loss.} The naive way to constructing the loss for
 metric learning is to directly map the definition of metric learning into the
-loss. Given $d=(x^{(i),x^{(j)}})=\lVert f(x^{(i)}-f(x^{(j)}))\rVert_2$, then
+loss. Given $d=(x^{(i)},x^{(j)})=\lVert f(x^{(i)})-f(x^{(j)}))\rVert_2$, then
 the loss can be defined as:
 
-$$L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)}-
+$$L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)})-
 f(x^{(j)})\rVert_2^2 & \text{if }y^{(i,j)}=+1 \\
-- \lVert f(x^{(i)}-f(x^{(j)})\rVert_2^2 &\text{if }y^{(i,j)}=0
+- \lVert f(x^{(i)})-f(x^{(j)})\rVert_2^2 &\text{if }y^{(i,j)}=0
 \end{cases}$$
 
 The first term is bounded, while the second is \underline{unbounded}, which is
@@ -4442,13 +4442,14 @@ gain is achieved by increasing the distance between clusters of different
 classes. It tells the model: ``If the clusters are farther apart than this
 margin, stop pushing them.''
 $$
-    L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)}-
+    L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)})-
         f(x^{(j)})\rVert_2^2 & \text{if }y^{(i,j)}=+1 \\
-        \max(0,m- \lVert f(x^{(i)}-f(x^{(j)})\rVert_2)^2 &\text{if }y^{(i,j)}=0
+        \max(0,m- \lVert f(x^{(i)})-f(x^{(j)})\rVert_2)^2 &\text{if }y^{(i,j)}=0
     \end{cases}\\
 $$
 $$
-=y^{(i,j)}\lVert f(x^{(i)}-f(x^{(j)})\rVert_2^2+(1-y^{(i,j)})\max(0,m-\lVert f(x^{(i)}-f(x^{(j)})\rVert_2)^2
+=y^{(i,j)}\lVert f(x^{(i)})-f(x^{(j)})\rVert_2^2+(1-y^{(i,j)})\max(0,m-\lVert
+f(x^{(i)})-f(x^{(j)})\rVert_2)^2
 $$
 Additionally, \textbf{a positive margin} $m^+$ can be introduces to the
 positive branch to prevent intra-class from collapsing to the same points.
@@ -5870,7 +5871,7 @@ x_t = \sqrt{\prod_{i=1}^{t}(1-\beta_i)}\,x_0
 $$
 This closed-form expression is known as the \textbf{diffusion kernel}.
 
-For readability, we introduce the notation
+For readability, we introduce the notation 
 $$
 \alpha_t=\prod_{i=1}^t(1-\beta_i)
 $$
@@ -5879,46 +5880,39 @@ $$
 x_t = \sqrt{\alpha_t}\,x_0 + \sqrt{1-\alpha_t}\,\epsilon,
 \qquad \epsilon \sim N(0, I).
 $$
-$x_t$ is distributed when I see x0, with a mean an 
-
-Since $\beta_t<1$, $\lim_{t\to+\infty}\alpha_t=0$  only noise remains in the
-latent vectors. In other words the mean of this gaussian goes to 0 and the
-standard deviation goes to 1. Of course we don't go to infinity but with
-sufficient large number of steps all traces of the original data $x_0$ are removed
-and 
+Since $\beta_t<1$, $\lim_{t\to+\infty}\alpha_{t}=0$ (which schedules ensures
+for a sufficiently large $T$), the mean goes to 0 and the covariance goes to
+$I$. Thus, after enough steps the original signal is removed and 
 $$q(x_T\mid x_0)=q(x_T)=N(0;I)$$
 
-So the forward process transforms an arbitrary complex distribution $q(x_0)$
-into a standard gaussian
+So the forward process transforms an arbitrary (possible complex) distribution
+$q(x_0)$ into a standard Gaussian.
 
 \begin{example*}
-    imaging 1d as temperature or some other 1d time series or otherwise as
-    one pixel in the image and its distribution
+    Consider a one-dimensional signal as the distribution of a single pixel’s
+    intensity across the dataset.
 
-    We use a standard linear scheduling of $\beta_t$, which results in the
-    depicted evolution of $\alpha_t$
+    Using a linear schedule for $\beta_t$ yields the evolution of $\alpha_t$ shown below.
 
-    To compute the diffusion kernel we need a sample (in this case a value for
-    the pixel) from the true distribution, in this example, we use $x_0=1$ as
-    the real image pixel
+    To compute the diffusion kernel, we draw a sample from the data
+    distribution; in this toy example, we set the true pixel value to $x_0 =
+    1$.
 
-\begin{center}
-  \includegraphics[width=\linewidth]{images/diffusion_1d_example1.png}
-  \includegraphics[width=\linewidth]{images/diffusion_1d_example2.png}
-\end{center}
+    \begin{center}
+        \includegraphics[width=\linewidth]{images/diffusion_1d_example1.png}
+        \includegraphics[width=\linewidth]{images/diffusion_1d_example2.png}
+    \end{center}
 \end{example*}
 
-Every step in the forward process is stochastic, even if we start from the
-same image/pixel, and this means we und up with different random images/
-pixels, a different trajectory in the latent space
+Each step of the forward process is \textbf{stochastic}; therefore, even when
+starting from the same image $x_0$, we obtain different noisy
+images/pixels--i.e., distinct trajectories in latent space.
 
-The dashed lines exnclose the area $\mu_t\pm3\sigma$ of $q(x_t\mid x_{t-1})$
-at each timestep $t$
-
-
-\begin{center}
+\begin{figure}[!ht]
   \includegraphics[width=\linewidth]{images/trajectories.png}
-\end{center}
+  \caption{The dashed bands enclose the region $\mu_t \pm 3\sigma_t$ of $q(x_t \mid
+  x_{t-1})$ at each time step $t$.}
+\end{figure}
 
 \paragraph{Reverse process.}
 
@@ -5992,7 +5986,7 @@ Here:
 \end{itemize}
 
 \paragraph{Training.}
-At each timestep $t$, the neural network is parametrized by $\theta_t$, so in
+At timestep $t$, the neural network is parametrized by $\theta_t$, so in
 theory each step of the process can have its own set parameters.
 
 Training is performed by maximizing the log-likelihood of the probability
@@ -6001,23 +5995,29 @@ density function over the set of real images $\{ x_{0}^{(i)}\}_{i=1}^I$:
 $$\theta_{1}^{*},\ldots,\theta_{T}^{*}=\text{argmax}_{\theta_1,\ldots,\theta_T}\sum_{i=1}^I\log
 p(x_{0}^{(i)}\mid \theta_1,\ldots,\theta_T$$
 
-For each training sample, the joint distribution of the observed image $x_0$
-and the latent variables $x_1,\ldots,x_T$ is
+That is: we want the model to assign high probability to the real training
+data.
+
+For a given sample $x_0$, the model also involves latent variabiles
+$(x_1,\ldots,x_T)$ that represent the progressively noisier versions of the
+image.
+
+So the model defines a joint distribution:
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/diffusion_training1.png}
 \end{center}
 
-To maximize likelihood, we need the probability of the observed data $x_0$.
-This requires marginalizing (integrating out) all the latent variables:
+To compute the probability of the observed data $x_0$, we must
+\textbf{marginalize over all latent variables};
 $$
-p(x_{0}^{(i)}\mid\theta_1,\ldots,\theta_T)=\infty p(x_0,x_1,\ldots,x_T\mid
+p(x_{0}^{(i)}\mid\theta_1,\ldots,\theta_T)=\int p(x_0,x_1,\ldots,x_T\mid
 \theta_1,\ldots,\theta_T)dx_1\ \ldots\ dx_{T}
 $$
 But this integral is intractable:
 \begin{itemize}
     \item there are many latents ($T$ timesteps);
-    \item each latent is as high-dimensional as the image itself
+    \item each latent $x_t$ is as high-dimensional as the image itself
     \item and the conditionals have no closed-form solution
 \end{itemize}
 
@@ -6028,6 +6028,51 @@ But this integral is intractable:
         \item \textit{Markov chain}: each latent variable $x_t$ depends only
             on its immediate predecessor $x_{t-1}$, not on earlier states.
 \end{itemize}}
+
+The log-likelihood is also called \textbf{evidence}. The \textbf{Evidence
+Lower Bound (ELBO)} is a lower bound on this log-likelihood. If we push the
+lower bound higher, then the likelihood itself is also forced higher. So by
+maximizing the ELBO, we indirectly maximize the likelihood.
+
+We start from the intractable form:
+$$
+\log p(x_0 \mid \theta_1, \ldots, \theta_T) 
+= \log \int p(x_0, x_1, \ldots, x_T \mid \theta_1, \ldots, \theta_T) \, dx_1 \ldots dx_T
+$$
+We multiply and divide by $q(x_1,\ldots,x_T\mid x_0)$ (the forward process):
+$$
+= \log \int q(x_1, \ldots, x_T \mid x_0) \, 
+   \frac{p(x_0, x_1, \ldots, x_T \mid \theta_1, \ldots, \theta_T)}
+        {q(x_1, \ldots, x_T \mid x_0)} 
+   \, dx_1 \ldots dx_T
+$$
+We recognize the integral as an expectation under $q$:
+$$
+= \log \, \mathbb{E}_{q(x_1, \ldots, x_T \mid x_0)} 
+   \left[ \frac{p(x_0, x_1, \ldots, x_T \mid \theta_1, \ldots, \theta_T)}
+              {q(x_1, \ldots, x_T \mid x_0)} \right]
+$$
+Since the logarithm is a \textbf{concave function}, we can apply
+\textbf{Jensen’s inequality}. In general, if $f(\cdot)$ is concave, Jensen’s
+inequality states:
+$$
+f\big(\mathbb{E}[Z]\big) \;\;\geq\;\; \mathbb{E}[f(Z)].
+$$
+In other words, the function applied to the expectation is always greater than
+or equal to the expectation of the function.
+
+This allows us to move the logarithm inside the expectation:
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/jensen_inequality.png}
+  \caption{Now, remember that an expectation is just a weighted average, where
+      the weights come from a probability distribution and sum to 1. In other
+      words, an expectation is a convex combination of values. So if I take
+      two (or more) points and average them \emph{before} applying the
+  function, I get a point on that straight line. If instead I apply the
+concave function \emph{first} and then average, I stay on or above the curve.
+This illustrates Jensen's inequality.}
+\end{figure}
 
 \cleardoublepage
 
