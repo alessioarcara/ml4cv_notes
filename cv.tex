@@ -2923,94 +2923,646 @@ THE LAST LAYERS ARE not optimal way to distribute the number of parameters
 
 \end{comment}
 
+\cleardoublepage
+
 \section{Data-Driven Approaches for Computer Vision}
 \subsection{Optimizers}
 
-The basic optimization algorithm we've encountered so far is Stochastic
-Gradient Descent (SGD) with mini-batches. In this approach, instead of
-computing the gradient over the entire dataset, we compute it over a subset
-(or mini-batch) of the data. This gives us a noisy approximation of the true
-gradient. If the subset consists of a single data point (e.g., a single
-image), we refer to this as online SGD. When using a batch of data, it becomes
-mini-batch SGD.
+A key difference between deep learning and traditional (shallow) machine
+learning lies in optimization. In machine learning, optimization is more like
+a black box you can trust -- the problem is usually convex, there is one
+global minimum, and well-known procedures can reliably reach it. As a results,
+optimization tends to produce stable results with little variance.
 
-The initial SGD introduces several hyperparameters:
+In contrast, in deep learning, the optimization process itself can
+significantly affect the results achieved.
+
+The basic optimization algorithm we've encountered so far is \textbf{Gradient
+Descent}. In gradient descent we compute the gradient of the loss function
+with respect to the model parameters. The gradient points in the direction of
+the steepest ascent of the loss function. To minimize the loss, we move in the
+\textbf{opposite direction} of the gradient. While the gradient indicated
+\textit{which way} to move, it does not specify \textit{how far} to move; this
+step size is controlled by a hyperparameter called the \textbf{learning rate}.
+
+In \textbf{batch gradient descent}, the gradient is computed using the entire
+training dataset, which can be computationally prohibitive for large datasets.
+To address this, \textbf{stochastic gradient descent (SGD)} is used. In
+\textbf{mini-batch SGD}, the gradient is computed over a small, randomly
+selected subset (min-batch) of the training data rather than the full dataset.
+This yields a noisy approximation of the true gradient. When the mini-batch
+consists of a single data point (e.g., one image) the method is referred as
+\textbf{online SGD}.
+
+The SGD introduces several hyperparameters:
 \begin{itemize}
     \item How do we initialize the weights? 
 
-        From modern networks we tend to start from pretrain weights, so
-        Nowadays it is less important to see.
-    \item How long should we train for? We normally tend to stop early that will
-        provide regularization effect, so we don't overlyfit the training set.
+        In modern neural networks, pretrained weights are often used as
+        initialization, thereby reducing the importance of the weights
+        initialization.
+
+    \item How long should we train for? 
+        
+        We typically use \textbf{early stopping} to prevent overfitting.
+        Training is halted once performance on a validation set stops
+        improving, which also serves as a form of regularization.
+
     \item What should be  the size of the step we take, i.e. the learning rate?
-    \item What is optimal mini-batch size? A common approach is to fit the
-        largest batch size that can fit on the GPU (usually a power of 2).
-        While larger batches reduce noise, smaller batches introduce more
-        noise in the gradient, which can act as a form of regularization and
-        improve generalization.
+
+    \item What is the optimal mini-batch size?
+
+        A good rule of thumb is to use the largest batch size that fits into
+        the GPU memory (usually a power of 2). While larger batches reduce
+        noise in the gradient estimation, smaller batches introduce more noise
+        in the gradient, which can act as a form of regularization and improve
+        generalization.
+
 \end{itemize}
 
-Although SGD is effective, it has its limitations. One of the key challenges
-is that SGD works well in "spherical" landscapes. What does this mean? In the
-context of a convex loss function, where the curvature of the landscape is
-like a paraboloid, SGD performs well. Regardless of where we begin or which
-direction we take, the rate we see the decrease it is the same. However, it is
-kinda slow to approach the minimum, but we can set the learning rate to
-approach more fast to the minimum.
+Although SGD is effective, it also has its limitations. One of the key
+challenges is that SGD performs well in "spherical" landscapes. But what does
+this mean? 
 
-\begin{center}
+In the context of a convex loss function, where the curvature of the landscape
+is like a paraboloid, SGD performs well. In this case, no matter where we
+start or which direction we move, the rate at which the loss decreases is the
+same. However, it may be slow to converge toward the minimum. We can tune the
+learning rate to make it converge faster.
+
+\begin{figure}[!ht]
     \includegraphics[width=0.5\linewidth]{sgd_spherelandscape}
-\end{center}
+    \centering
+    \caption{a 2D visualization of a loss landscape, either using two
+        parameters or after dimensionality reduction for visualization
+        purposes. Each point corresponds to a different set of model
+        parameters, while the color intensity represents the loss value -- the
+        darker the region, the lower the loss.}
+\end{figure}
 
-In the case of a canyon-like loss landscape, where the loss grows more quickly
-in some directions, SGD can start overshooting, leading to oscillations as it
-approaches the minimum. These oscillations occur in the directions where the
-loss is steep, but despite this, the model is still moving towards the
-minimum.
-
-We don’t see the full loss landscape. Instead, we observe the loss value over
-time, which generally shows a decreasing trend. In practice, we only have
-access to a simplified, one-dimensional summary of a complex optimization
-process, which can obscure certain issues. For example, in the training curve,
-we often notice a sharp initial decrease in the loss followed by a very slow
-improvement. This might prompt the idea of increasing the learning rate to
-speed up convergence, but doing so would be detrimental since will cause divergence.
+In the case of a canyon-shaped loss landscape, where the loss increases much
+more steeply in some directions than in others, SGD can begin to overshoot,
+causing oscillations. These oscillations occur along the directions where the
+loss is steep, but despite this, while the model is still moving towards the
+minimum, its progress becomes much slower. 
 
 \begin{center}
     \includegraphics[width=\linewidth]{sgd_canyonlandscape}
 \end{center}
 
-The main problem so, isn't just oscillations, but that they force us to use a
-small learning rate to avoid divergence, which in turn lengthens training
-time.
-
-The problem, though, is that oscillations force us to use a smaller learning
-rate to prevent divergence. Even though the overall loss may be decreasing,
-some parameters might be converging to good values while others are
-significantly off. The real issue, therefore, isn’t the oscillatory behavior
-itself, but that it necessitates smaller learning rates, leading to longer
-training times.
+However, we never observe the full multidimensional loss landscape directly.
+In practice, we only see the loss value over time--a one-dimensional summary
+of a highly complex optimization process, which can obscure underlying issues.
+For instance, in the training curve, we often notice a sharp initial drop in
+loss followed by a very long period of slow improvement. This might prompt the
+idea of increasing the learning rate to speed up convergence, but doing so
+would be detrimental since will cause the model to diverge.
 
 \begin{center}
     \includegraphics[width=0.5\linewidth]{sgd_divergence}
 \end{center}
 
+The real problem isn't simply the oscillations, but the fact that they force
+us to use a smaller learning rate to prevent divergence, thereby increasing
+training time.
 
-a solution could be the use second order methods, like Newton's method
-that iteratively take steps of the form $-\frac{f'(x_t)}{f''(x_t)}$. Why it is
-that? there is no learning rate 
-one intuition is taylor expansion at point $x_t\to f(x_t+\Delta x)\approx
-f(x_t)+f'(x_t)\Delta x+\frac{1}{2}f''(x_t)\Delta x^2$
-if we stop at second order expansion is a parabola that is governed by first
-derivative, second derivative and a constant
-but taylor's is doing around the point is pitting a parabola to approximate a
-function locally, the approximation is worse when we move away from that
-point, but locally.
-but basically what Netwon's is doing, is looking what parabola is fitting and
-adjusting the step by looking how broad the parabula it is and adjusting the
-step in low curvatures and high curvatures 
-and this is like automatically tuning of learning rate.
-Indeed they are very effective
+A possible solution is to use \textbf{second-order methods}, such as
+\textbf{Netwon's optimization method}, which is derived from the root-finding
+Netwon method. Like gradient descent, it uses the first derivative to
+understand the direction of steepest descent, but it also incorporates the
+\textbf{second derivative}, which captures the function curvature.
+
+The parameters are updated iteratively according to the rule:
+
+$$x_{t+1}=x_t-\frac{f'(x_t)}{f''(x_t)}$$
+
+Notice that there is \textbf{no explicit learning rate} in this update rule.
+
+The intuition behind this comes from the \textbf{Taylor expansion of $f(x)$} around
+the point $x_t$:
+
+$$f(x_t+\Delta x)\approx f(x_t)+f'(x_t)\Delta x + \frac{1}{2} f''(x_t)\Delta
+x(\Delta x)^2$$
+
+Here, the Taylor expansion locally approximates $f(x)$ with a
+\textbf{parabola} around $x_t$. Instead of directly minimizing the original
+function, Netwon's method find the \textbf{minimum of this parabola}, which
+yields the update rule above when setting the derivative of the approximation
+to zero.
+
+The term $\frac{1}{f''(x)}$ acts as an \textbf{adaptive learning rate},
+\textbf{rescaling} the step size based on the curvature of the function.
+\begin{itemize}
+    \item In regions of \textbf{high curvature} (steep areas), $f''(x_t)$ is
+        large, leading to smaller updates.
+    \item In regions of \textbf{low curvature} (flatter areas), $f''(x_t)$ is
+        small, resulting in larger updates.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/netwon_method.png}
+\end{center}
+
+\begin{figure}[!ht]
+  \includegraphics[width=0.5\linewidth]{images/2025-10-25-15-01-51.png}
+  \centering
+  \caption{For quadratic functions, second-order methods converge in one step,
+  without requiring the learning rate at all}
+\end{figure}
+
+We still need to introduce the learning rate for non-quadratic functions. In
+this case, the update rule for the multivariate, non quadratic case becomes:
+
+$$-lr H_{f}^{-1}(x_t)\nabla f(x_t)$$
+
+The problem with using second-order methods is that, in the multivariate case
+, we need to divide by the second derivative -- that is, multiply by the
+inverse of the Hessian matrix $H_f$, which contains all possible second-order
+derivatives of a multivariate function:
+$$
+H_f(\mathbf{x}) = 
+\begin{bmatrix}
+\frac{\partial^2 f}{\partial x_1^2}(\mathbf{x}) & 
+\frac{\partial^2 f}{\partial x_1 \partial x_2}(\mathbf{x}) & 
+\cdots & 
+\frac{\partial^2 f}{\partial x_1 \partial x_k}(\mathbf{x}) \\[1em]
+\vdots & \ddots & \vdots & \vdots \\[1em]
+\frac{\partial^2 f}{\partial x_k \partial x_1}(\mathbf{x}) & 
+\frac{\partial^2 f}{\partial x_k \partial x_2}(\mathbf{x}) & 
+\cdots & 
+\frac{\partial^2 f}{\partial x_k^2}(\mathbf{x})
+\end{bmatrix}
+$$
+For example, consider ResNet-50, which has approximately 22 million
+parameters. In this case, the Hessian would be a $22M\times22M$ matrix,
+requiring $O(k^2)$ memory to store and $O(k^3)$ operations to invert -- even
+with the most efficient algorithms. Since optimization is iterative, this
+inversion would need to be performed for every mini-batch, making it
+unfeasible.
+
+More efficient algorithms, such as \textbf{L-BFGS}, can reduce both memory and
+computation requirements by approximating the Hessian. However, even these
+methods become impractical for modern deep networks trained with mini-batches.
+Moreover, L-BFGS works well in batch optimization, but is highly sensitive to
+the noise introduced when computing stochastic gradients.
+
+However, these second-order methods give us an important hint: if we can
+somehow approximate or emulate the \textit{precondition} effect of the Hessian
+-- that is, make the gradient more ``well-behaved'' -- in a cheaper and more
+efficient way, we can obtain some of the benefits of second-order methods
+without paying their full computationally cost.
+
+\paragraph{Critical points} are points where the gradient is zero, but they
+are not necessarily global minima -- they can also be saddle points or local
+minima that attract the optimization process and cause it to stall.
+
+For a long time, it was believed that this was the main reason why training
+neural networks is difficult. In high-dimensional space, saddle points are
+much more common in the loss landscape than minima. Intuitively, when we pick
+directions at random, it's much more likely that some directions will increase
+the function's value while others will decrease it, rather than all directions
+leading to a decrease -- which makes finding true minima increasingly unlikely
+as dimensionality grows. After AlexNet, however, it's still not entirely clear
+whether saddle points actually pose a significant problem in practice or not.
+
+\subsubsection{Momentum} 
+
+What we want to avoid are oscillations during optimization -- they force us to
+use very small learning rates, which in turn slow down convergence.
+
+We can think of the optimization trajectory as the path of a ball rolling down
+a surface after initialization. A real ball has \textbf{mass}, so it also has
+\textbf{inertia} -- meaning it tends to keep moving in the same direction
+instead of instantly changing course. If the surface suddenly tilts in a
+slightly different direction, the ball won’t immediately follow the new slope;
+instead, it will gradually turn as its existing momentum slows and the new
+forces act on it.
+
+If we can emulate this behavior in our optimization process, we can give the
+parameter updates some form of ``resistance'' of sudden directional changes,
+while still allowing them to accelerate along consistent, steep directions.
+
+This physical intuition -- giving the optimization some inertia -- is exactly
+what leads to the concept of \textbf{momentum}, where we \textbf{memorize} a
+``velocity'' term to SGD. Update rule becomes:
+$$v^{(t+1)}=\mu v^{(t)}-lr\nabla L(\theta^{(t)})$$
+$$\theta^{(t+1)}=\theta^{(t)}+v^{(t+1)}$$
+
+The parameter $\mu\in[0,1)$ is the momentum coefficient:
+\begin{itemize}
+    \item When $\mu=0$, the velocity term $v^{(t+1)}$ equals the current
+        update step, and we recover standard SGD.
+    \item For $\mu > 0$, $v^{(t+1)}$ contains a weighted average of the
+        previous steps 
+
+        $\{-lr\nabla L(\theta^{(0)})\},\ldots,-lr\nabla
+        L(\theta^{(t-1)})$.
+\end{itemize}
+
+Intuitively, if in two consecutive gradients, one is pointing to the left and
+one to the right, they partially cancel out, reducing oscillations. At the
+same same time, if the gradient direction is consistent, the update doesn't
+depend only on the current gradient but also on the accumulated previous ones,
+so the motion accelerates. This means we move faster toward the minimum while
+dampening oscillations. Moreover, momentum also mitigate the impact of noise
+in stochastic gradient estimates by keeping a more consistent direction across
+mini-batches.
+
+Each optimizer defines its own update dynamics, and thus the same
+hyperparameters cannot be directly transferred between optimizers. In
+particular, the learning rate is optimizer-specific: for example, when using
+momentum compared to vanilla SGD, a smaller learning rate is typically
+required to compensate for the accumulating effect of past gradients.
+
+Finally, momentum helps in cases of poor conditioning of the Hessian matrix --
+that is, when the loss landscape has elongated valleys or “canyons”.
+
+\let\thefootnote\relax\footnotetext{This was the algorithm used to train
+\textit{AlexNet}}
+
+\let\thefootnote\relax\footnotetext{\url{https://distill.pub/2017/momentum/}}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/momentum.png}
+\end{center}
+
+\paragraph{Nesterov Momentum}
+
+$$v^{(t+1)}=\mu v^{(t)}-lr\nabla L(\theta^{(t)}{\color{red}+\mu v^{(t)}})$$
+$$\theta^{(t+1)}=\theta^{(t)}+v^{(t+1)}$$
+
+Unlike momentum, Nesterov momentum computes the gradient not at the current
+parameters, but at a \textbf{lookahead position} -- a point slightly ahead in
+the direction of the accumulated momentum, $\theta^{(t)}+\mu v^{(t)}$.
+
+This \textit{lookahead} step allows the optimizer to adjust more responsively
+if it is moving toward a suboptimal direction. As a result, Nesterov momentum
+reacts better to changes in the gradients and tends to overshoot less compared
+to the standard momentum.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/nesterov_method.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/nesterov_momentum.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/nesterov_ex.png}
+\end{center}
+
+\subsubsection{Adaptive learning rates}
+
+A different paradigm from momentum to improve plain vanilla SGD is to define
+\textbf{per-parameter adaptive learning rates}, where each parameter has its
+own learning rate that adapts during training.
+
+Although it’s often said that adaptive methods have no learning rate, this is
+not true -- they do have a \textbf{base learning rate}. What these methods
+actually do is adjust this base rate independently for each parameter during
+training.
+
+The main issue with plain SGD is that it doesn't handle differences in
+curvatures across parameters -- some directions in the loss landscape may
+steep, while other are relatively flat. Ideally, we'd like to take small steps
+along steep directions and larger steps along flat ones. If we could see the
+loss surface (like in the below figure showing axes aligned with curvature),
+the solution would be trivial: just use different learning rates across
+dimensions.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/adaptive_lr.png}
+\end{center}
+
+In practice, however, we approximate this curvature information from the
+gradients themselves. The magnitude of each gradient component provides an
+indication of how steep the loss is along that dimension. When we
+\underline{consistently} observe large gradients for certain parameters, their
+learning rates are decreases; when gradients remain small, the learning rates
+can be increased.
+
+\paragraph{AdaGrad.} AdaGrad is the first method to introduce that idea. Like
+in momentum, we maintain an additional buffer during the iterations, but
+instead of storing a moving average of the gradients, we accumulate the
+\textbf{squared magnitudes} of the gradients over time.
+
+Formally, for each iteration we update:
+$$
+\begin{array}{l}
+\text{where all quantities are \(N \times 1\) vectors} \\[1em]
+\begin{aligned}
+\mathbf{s}^{(t+1)} &= \mathbf{s}^{(t)} + \nabla L(\boldsymbol{\theta}^{(t)}) \odot \nabla L(\boldsymbol{\theta}^{(t)}) \\[0.5em]
+\boldsymbol{\theta}^{(t+1)} &= \boldsymbol{\theta}^{(t)} - 
+\frac{lr}{\sqrt{\mathbf{s}^{(t+1)} + \epsilon}} \odot \nabla L(\boldsymbol{\theta}^{(t)})
+\end{aligned}
+\end{array}
+$$
+Here, all operations are \textbf{element-wise} (no matrix multiplications).
+
+This can be interpreted as a kind of diagonal approximation of the Hessian
+matrix: instead of keeping full curvature information, AdaGrad keeps track of
+how large each component of the gradient has been historically.
+
+Intuitively, taking the \textbf{Root Mean Square (RMS)} over a set of values
+puts more importance on those with larger magnitude.
+
+The \textbf{square} step amplifies large values, giving them greater weight.
+However, if we only summed the squared elements, the denominator would grow
+too fast, causing the effective learning rate to drop too quickly.
+The \textbf{square root} slows this effect, slowing the growth and keeping the
+scale under control.
+
+Unfortunately, AdaGrad suffers from a critical fault: since $s$ is an
+\textbf{accumulation of positive values}, it grows \textbf{monotonically over
+time}. Consequently, the denominator keeps increasing, the effective learning
+keep shrinking, and eventually the optimizer ``dies'' -- it stops making
+progress, even if the parameters are still far from the optimum.
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{images/adagrad.png}
+\end{center}
+
+\paragraph{RMSProp.} 
+We can fix AdaGrad problem by \textbf{discounting the history} -- gradually
+forgetting older gradient values that are less relevant to the current
+dynamics.
+
+After all, if some components had large gradients a thousand iterations ago,
+that information may no longer be useful; what really matters is the
+\textbf{recent behavior} of the gradients.
+
+RMSProp introduces a parameter $\beta\in[0,1]$ that controls the
+\textbf{decay rate} of $s^{(t)}$ through an \textbf{Exponential Moving
+Average (EMA)}:
+$$
+s^{(t+1)} 
+= 
+\underbrace{\beta\, s^{(t)}}_{\text{past}}
++ 
+(1-\beta)\,
+\underbrace{\nabla L(\theta^{(t)}) \odot \nabla L(\theta^{(t)})}_{\text{current}}
+$$
+$$
+\theta^{(t+1)}=\theta^{(t)}-\frac{lr}{\sqrt{s^{(t+1)}+\epsilon}}\odot\nabla
+L(\theta^{(t)})
+$$
+This way, the optimizer stays \textbf{responsive} to recent gradient
+information.
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{images/rmsprop.png}
+\end{center}
+
+Although RMSProp moves smoothly through the canyons of the loss landscape, it
+behave like plain SGD near the bottom. This happens because, in regions where
+the gradient is small but consistent, the method lacks a mechanism to overcome
+such flat areas. Momentum provides exactly that mechanism.
+
+We are considering only the magnitudes of the gradients, not their directions.
+When we introduce the gradient direction, momentum becomes valuable because
+valuable because when successive gradients disagree, they partially cancel
+out, dampening oscillations; when they agree, they reinforce each other,
+accelerating convergence.
+
+This behavior is completely lost in our current formulation. Our focus is on
+controlling steepness and improving numerical conditioning of the Hessian
+matrix. Nevertheless, the beneficial acceleration effect that comes from
+accumulating consistent gradients is lost -- and there's no reason we couldn't
+add it back in.
+
+\paragraph{ADAM (ADAptive Moments).}
+
+Adam extends RMSProp by also maintaining a running average of the gradients
+(a momentum like term) and trying so to get the best of both worlds:
+
+We define two moving averages:
+$$g^{(t+1)}=\beta_{1}g^{(t)}+(1-\beta_1)\nabla L(\theta^{(t)})$$
+(momentum like term $\to$ running average of the gradients)
+$$s^{(t+1)}=\beta_2s^{(t)}+(1-\beta_2)\nabla L(\theta^{(t)})\odot\nabla
+L(\theta^{(t)})$$
+(RMSProp like term $\to$ running average of squared gradients)
+
+Then the parameter update is:
+$$\theta^{(t+1)}=\theta^{(t)}-\frac{lr}{\sqrt{s_{debiased}^{(t)}+\epsilon}}\odot
+g_{debiased}^{(t)}$$
+
+Since we initialize the accumulators as $g^{(0)}=s^{(0)}=0$, at the first
+iteration:
+$$
+\begin{aligned}
+    g^{(1)}&=\beta_1g^{(0)}+(1-\beta_1)\nabla L(\theta^{(0)})\\
+           &=\beta_10+(1-\beta_1)\nabla L(\theta^{(0)})
+           &=(1-\beta_1)\nabla L(\theta^{(0)})
+\end{aligned}
+$$
+Since $\beta_1,\beta_2$ are lose to 1 (e.g. 0.9 and 0.999), the factors
+$1-\beta_1$ and $1-\beta_2$ are small. So in the very first steps, both
+$g^{(t)}$ and $s^{(t)}$ are very small, even if the gradient is large.
+
+This means Adam takes \textbf{tiny steps at the beginning}, because it thinks
+the running averages are near zero -- we are \textit{dampening} the gradient
+with no real benefit, since there's no history yet.
+
+To fix this, Adam introduces a \textbf{bias correction} for both moving
+averages:
+
+$$g_{debiased}^{(t)}=\frac{g^{(t+1)}}{1-\beta_1^{t+1}},\quad
+s_{debiased}^{(t)}=\frac{s^{(t+1)}}{1-\beta_2^{t+1}}$$
+
+Notice that the exponent is $t+1$ -- it's a power, not an index.
+
+For example, for $t=0$:
+$$
+\begin{aligned}
+    g^{(0)}_{debiased}&=\frac{g^{(1)}}{1-\beta_1^1}\\ 
+                      &=\frac{(1-\beta_1)\nabla L(\theta^{(0)})}{1-\beta_1}\\
+                      &=\nabla L(\theta^{(0)})
+\end{aligned}
+$$
+So at the very first step, the debias correctly recovers the gradient, fixing
+the initialization bias.
+
+When $t$ increases, since $\beta<1$, the term $\beta^t$ becomes very small.
+Thus, for large $t$, it gets canceled out due to floating-point operations.
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/adam_2.png}
+  \centering
+  \caption{Adam tends to oscillate a bit more compared to RMSProp, but it's
+  faster.}
+\end{figure}
+
+When comparing Adam to other optimizers, we often find that even without
+extensive hyperparameter tuning, the default values of $\beta_1$ and $\beta_2$
+from the original paper already work well. This \textbf{robustness to
+hyperparameters} is one of the main reasons why Adam is so widely used.
+However, it's a misconception to call Adam hyperparameter-free: we still need
+to tune the learning rate.
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/optimizers_versus.png}
+  \centering
+  \caption{Comparison of optimizers. Proper hyperparameter tuning, especially
+      of the learning rate, is crucial. Optimizers without momentum often
+      converge to narrow minima, whereas momentum helps reach wider minima,
+      which are generally associated with better generalization.}
+\end{figure}
+
+Moreover, it can be shown that, according to Adam update equations, the step
+size in parameter space is always bounded. This prevents very large, unstable
+updates -- avoid the ``nervous'' behavior as seen with plain SGD in the above
+figure.
+
+Adaptive learning rate methods assume axis-aligned effects, meaning they do
+not account for covariance or interactions between different parameters. As a
+result, these methods may perform poorly when strong parameter correlations
+are present. However, in high-dimensional settings, it is often the case that
+many parameters are nearly independent, making this assumption approximately
+valid. The following is a synthetic example illustrating this behavior.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/adaptive_methods_not_axisaligned.png}
+\end{center}
+
+\begin{figure}[!ht]
+    \includegraphics[width=\linewidth]{images/high_dimensional_space_tricky.png}
+    \centering
+    \caption{\textit{In high-dimensional spaces, intuition from 2D or 3D breaks
+        down.}\\
+        \textit{Left} -- As dimensionality increases, the volume of a hypersphere shrink
+      rapidly compared to its enclosing hypercube. By 20 dimension, the
+      hypersphere volume is about $10^{-8}$ that of that cube, even though it
+      still touches all sides.\\
+      \textit{Right} -- The geometric construction start in 2D with a square of side 4, dived
+      into four smaller squares. In each smaller square, draw a blue circle of
+      diameter 2, tangent to the sides. These four circles leave a small gap at the
+      center. A yellow circle is then placed in the middle, tangent to all four blue
+      circles.\\
+      As dimensionality increases, this inner hypersphere grows: in 4D it matches
+      the outer ones, in 9D it reaches the hypercube sides, and in higher
+      dimensions it event extends beyond the hypercube. This construction reveals
+      how distances and volumes behave unexpectedly in high dimensions.}
+\end{figure}
+
+\paragraph{AdamW.}
+
+$l_2$ regularization, also known as ridge regression, is a technique used to
+prevent model parameters from taking excessively large values. It does so by
+adding a penalty term that constrains the parameters within a hypersphere:
+$$
+L(\theta;D_{train})=L_{task}(\theta;D_{train})+\frac{\lambda}{2}\lVert
+\theta\rVert_{2}^{2}
+$$
+In deep learning, it goes under the name of \textit{weight decay}. In plain
+SGD, after some algebraic manipulation, \textit{regularization turns out to be
+equivalent to subtracting a small fraction of the weights at each step --
+hence the name decay}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/sgd_weight_decay.png}
+\end{center}
+
+However, this equivalence between $l_2$ regularization and weight decay holds
+only for plain SGD.
+
+In Adam, when we include $l_2$ regularization directly in the loss, the
+regularization is also \textbf{effected} by Adam internal mechanisms -- such
+as the exponential moving averages of the first and second moments -- meaning
+that it no longer behaves as true weight decay. So, there is no guarantee that
+the regularization will have the intended effect, as it becomes entangled with
+Adam update process.
+
+The AdamW optimizer addresses this problem by \textit{decoupling} weight decay
+from the adaptive update. Instead of adding the regularization term to the
+loss, AdamW first performs the standard Adam step using only the task loss
+$L_{task}$. Then, after the parameter update, it subtracts a portion of the
+weights. In this way, it effectively restoring the intended behavior of weight
+decay.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/adamw.png}
+\end{center}
+
+\paragraph{Muon.}
+a recent optimizer that combines \textbf{momentum} with a form of
+\textbf{gradient preconditioning}, but without using adaptive learning rates. 
+
+It employs the \textit{Newton--Schulz 5-step iteration} to approximate the
+nearest orthogonalized update matrix, thereby making the gradient components
+more independent and decorrelating the update directions.
+
+In Transformer models, gradients often exhibit a \textbf{high condition
+number}, meaning that the gradient matrix is nearly \textbf{low-rank}. 
+
+A high condition number corresponds to a \textit{canyon-shaped} loss
+landscape, where optimization is dominated by a few strong directions while
+many others receive almost no update, effectively becoming degenerate. 
+
+As a result, some features or neurons remain inactive, reducing the model's
+ability to learn subtle patterns and to generalize effectively. 
+
+Orthogonalization in Muon helps by reweighting and reactivating these
+underrepresented directions in the gradient.
+
+It amplifies directions associated with small but important singular values,
+providing a form of preconditioning that balances the learning process and
+improves stability.
+
+Empirically, it is also important to optimize the \textbf{input and output
+parameters} using AdamW in order to achieve the best performance. 
+
+Another empirical finding is that using \textbf{Nesterov-style momentum} in
+Muon performs slightly better than standard SGD momentum in every case tested. 
+
+\begin{algorithm}[H]
+\caption{Muon}
+\begin{algorithmic}[1]
+\Require Learning rate $\eta$, momentum $\mu$
+\State Initialize $B_0 \gets 0$
+\For{$t = 1, \ldots$}
+    \State Compute gradient $G_t \gets \nabla_\theta \mathcal{L}_t(\theta_{t-1})$
+    \State $B_t \gets \mu B_{t-1} + G_t$
+    \State $O_t \gets \text{NewtonSchulz5}(B_t)$
+    \State Update parameters $\theta_t \gets \theta_{t-1} - \eta O_t$
+\EndFor
+\State \Return $\theta_t$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{An active area of research.}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/optimizers_active_area_research.png}
+\end{center}
+
+Optimization remains an active of research in deep learning.
+
+When aiming for SOTA performance on benchmarks such as ImageNet, the
+literature shows that the best results with CNNs are typically obtained using
+SGD with momentum, provided it is \textbf{heavily tuned}. 
+
+On the other hand, Adam is the optimizer of choice when one wants to quickly
+test ideas or verify whether a model works, without spending too much time on
+tuning.
+
+For large-scale training with extremely large mini-batches, LAMB has proven to
+be very important.
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/learned_optimizer.png}
+  \caption{Another fascinating direction is that of \textbf{learned
+      optimizers} -- a meta-learning approach where a neural network is
+      trained to approximate an optimizer. In this setup, the networks learns
+      how to update model parameters through two loops: an \textit{inner
+      loop}, where it optimizes a model, and an \textit{outer loop}, where the
+      optimizer is trained. The optimizer learns from data generated during
+  training.}
+\end{figure}
+
+\cleardoublepage
+
+\subsection{Classification}
 
 \cleardoublepage
 
