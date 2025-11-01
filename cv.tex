@@ -3562,7 +3562,340 @@ be very important.
 
 \cleardoublepage
 
-\subsection{Classification}
+\subsection{Architectures}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/imagenet.png}
+\end{center}
+
+\subsubsection{Convolutional Neural Networks (CNNs)}
+
+On the ImageNet-1K dataset, the error rate is typically reported using the
+top-5 metric -- meaning the image is considered correctly if the correct label
+appears among the model's five highest-confidence predictions.
+
+These error rates can be difficult to reproduce precisely, since researcher
+often employ extensive techniques such as running the model mulitple times on
+the same image and averaging the results, or using ensembles of models to
+achieve best accuracy.
+
+\paragraph{Inception-V1 (GoogLeNet)}
+Inception-V1 is a carefully crafted architecture designed with efficiency and
+computational budget in mind.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/inception_v1.png}
+\end{center}
+
+The model can be divided into three main components:
+
+\begin{itemize}
+    \item \textbf{Stem:} Responsible for quickly reducing the spatial
+        resolution of the input to bring the computational cost (FLOPs) under
+        control.
+    \item \textbf{Body:} Composed of a stack of Inception modules.
+    \item \textbf{Head:} Included a \textit{Global Average Pooling} that
+        averages each feature map spatially, producing a single scalar per
+        channel. The resulting vector (one value per channel) is then passed
+        through a fully connected layer to produce the final class logits.
+\end{itemize}
+
+This general architecture pattern is still widely used today, with later
+models mainly differing in how the body is structured.
+
+The \textbf{Inception module} processes an input activation through multiple
+parallel paths. All branches outputs produce outputs of the same spatial
+dimensions, which are concatenated along the depth dimension. This
+multi-branch design gives SGD more flexibility to learn features of different
+scale simultaneously, without having to commit to one kernel size.
+
+To control the computational cost, Inception makes extensive use of $1\times1$
+convolutions -- both before larger convolutions and after pooling layers.
+These act as dimensionality reduction layers, decreasing the number of
+channels and therefore reducing the complexity of subsequent operations, much
+like applying a learned form of PCA.
+
+In the Inception architecture, there are many hyperparameters, each
+representing a design choice. The Google researchers tuned these parameters to
+achieve the best results, which led to multiple possible configurations of the
+model.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/inception_module.png}
+\end{center}
+
+\paragraph{Residual Networks}
+Instead, in ResNet the authors tried to keep the architecture regular, similar
+to VGG, where the model name indicates the number of trainable layers.
+
+\begin{itemize}
+    \item The networks uses the same modules with fixed hyperparameters
+    \item It uses stem layers and global average pooling as in GoogleLeNet.
+\end{itemize}
+
+The main body consists of a series of residual blocks, organized in \textbf{four
+stages}:
+\begin{itemize}
+    \item At the start of each stage, the spatial resolution is halved, and
+        the number of channels is double in the first layer of that stage.
+    \item Each block repeats the same basic structure:
+        \begin{itemize}
+            \item \texttt{Conv3x3} $\to$ \texttt{BN} $\to$ \texttt{Relu}
+            \item \texttt{Conv3x3} $\to$ \texttt{BN} $\to$ \texttt{Skip
+                connection}\footnote{Skip connections are applied before the activation function;
+otherwise, the operation would become $y = \mathrm{ReLU}(x + F(x))$ instead of
+$y = x + F(x)$, preventing the block from preserving the identity mapping ($y
+= x$).}
+            \item \texttt{Relu}
+        \end{itemize}
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/resnet.png}
+\end{center}
+
+This design leaves almost no hyperparameter decisions to be made.
+
+There are several variants of the network in different depths. The shallow
+versions use the standard block described above, while deeper ones use a
+modified version known as the \textbf{bottleneck block}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/resnet_variants.png}
+\end{center}
+
+What does the bottleneck block look like? 
+\begin{itemize}
+    \item \texttt{Conv1x1} $\to$ \texttt{BN} $\to$ \texttt{Relu}
+    \item \texttt{Conv3x3} $\to$ \texttt{BN} $\to$ \texttt{Relu}
+    \item \texttt{Conv1x1} $\to$ \texttt{BN} $\to$ \texttt{Skip connection}
+    \item \texttt{Relu}
+\end{itemize}
+
+The first \texttt{Conv1x1} layer \textbf{reduces} the number of channels by a
+factor of 4, while the last \texttt{Conv1x1} layer \textbf{expands} them back
+to the original dimension. By doing so, we can stack three conv layers instead
+of two, increasing the network depth without increasing the number of
+parameters. 
+
+Even though the overall computational budget (in FLOPs) remains approximately
+the same, using bottleneck blocks still increases the actual runtime, since
+they introduce more sequential operations in the forward pass.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/resnet_bottleneck_block.png}
+\end{center}
+
+\paragraph{Inception-v4}
+In Inception-v4 -- the last iteration of the Inception architecture --
+researchers integrated the ResNet concept directly into the Inception modules,
+creating \textbf{Inception-ResNet}.
+
+Starting from an activation, the module applies as usual several parallel
+(multi-branch) processing paths. To allow the residual connection, a
+\texttt{conv1x1} is used to align the number of channels between the input and
+the stacked outputs of the branches.
+
+This hybrid design, combining \textbf{multi-branch} with \textbf{residual
+connections}, proved to be more effective than the plain Inception and ResNet
+architectures.
+
+Inspired by this, researchers examined the structure of these operations -- a
+\texttt{conv1x1} before, some spatial convs in between, and another
+\texttt{conv1x1} after -- resembling a bottleneck residual block, but with
+multiple parallel branches instead of a single path.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/2025-10-27-20-33-59.png}
+\end{center}
+
+\paragraph{ResNeXt}
+
+We aim to design a \textbf{multi-branch architecture} while maintaining a
+\textbf{regular structure}. This regularity allows us to better assess whether
+increasing the number of branches leads to performance improvements.
+
+Each branch uses the bottleneck structure
+(\texttt{conv1x1},\texttt{conv3x3},\texttt{conv1x1}) used in ResNet blocks,
+and the outputs of all branches are summed together. This can be seen as a
+\textbf{split–transform–merge paradigm}.
+
+The number of parallel branches is specified by $G$, also referred to as the
+\textbf{cardinality} of the network.
+Within each branch, the spatial convolution operates on the same number of
+channels, denoted by $d$ -- in contrast to the Inception architecture, where
+each branch can have a different configuration.
+
+This results in a regular design that depends only on two hyperparameters: $G$
+and $d$.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/resnext_block.png}
+\end{center}
+
+Although $G$ and $d$ can, in principle, be freely chosen, we constrain them to
+keep the computational cost (FLOPs) comparable to that of the original ResNet
+block. To do this, we fix one parameter (e.g., $G$) and solve for the other
+($d$) so that the total FLOPs of both blocks match.
+
+ResNeXt achieves this by using \textbf{group convolutions}. In a standard
+conv, we have an input activation where each kernel processes all input
+channels. In contrast, \textbf{group convolutions} divide the input activation
+in group, and each kernel operates only on a \textbf{subset} of the input
+channels.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/grouped_convs.png}
+\end{center}
+
+Although both standard and group convolutions have the same input and output
+shapes -- and can therefore be easily substituted for one another -- group
+convolutions decrease the number of parameters and FLOPs by a factor of $G$
+(where $G$ is the number of groups).
+
+However, this efficiency comes at a cost: group convolutions are \textbf{less
+expressive}. The model's hypothesis space becomes smaller because certain
+interactions between channels are no longer possible. For example, if the
+network needs to combine information from the first and last input channels,
+this cannot be done anymore due to the restricted connectivity.
+
+Despite this limitation, the key insight behind group convolutions is that
+full connectivity across all channels is often \textbf{unnecessary}. Early CNN
+layers extract simple features such as edges and corners, and higher layers
+rarely need to combine all of them simultaneously.
+
+\paragraph{Equivalent formulation}
+
+Given that each ResNeXt block can be reformulated as follows:
+
+\begin{itemize}
+    \item \textbf{Last} \texttt{conv1x1}:
+
+        If there's no \texttt{Relu} applied before the final summation, then the
+        operation is \underline{linear}. This means that a single \texttt{conv1x1}
+        with $Gd$ input channels can produce the same output as summing over $G$
+        individual \texttt{conv1x1}.
+
+        Here's why:
+
+        Consider the case with two branches
+        $$
+        y_k = y_k^{(1)} + y_k^{(2)} + x_k, 
+        \quad k = 1, \ldots, 4C
+        $$
+        Each branch applies a \texttt{conv1x1}, which for a given spatial location $(j,i)$ and output channel $k$ is simply a dot product:
+        $$
+        y_k^{(1)}(j,i)
+        = [w^{(1)} * a^{(1)}]_k(j,i)
+        = \mathbf{w}^{(1,k)} \cdot \mathbf{a}^{(1)}(j,i)
+        = \sum_{d=1}^{D} w_d^{(1,k)}\, a_d^{(1)}(j,i)
+        $$
+        and similarly for the second branch:
+        $$
+        y_k^{(2)}(j,i)
+        = \mathbf{w}^{(2,k)} \cdot \mathbf{a}^{(2)}(j,i)
+        $$
+        Because the summation is linear, the total output can be written as:
+        $$
+        \begin{aligned}
+            y_k(j,i) 
+&= \mathbf{w}^{(1,k)} \cdot \mathbf{a}^{(1)}(j,i)
++ \mathbf{w}^{(2,k)} \cdot \mathbf{a}^{(2)}(j,i)
++ x_k \\[5pt]
+&= 
+\begin{bmatrix}
+    \mathbf{w}^{(1,k)} & \mathbf{w}^{(2,k)}
+\end{bmatrix}
+\cdot
+\begin{bmatrix}
+    \mathbf{a}^{(1)}(j,i) \\[3pt]
+    \mathbf{a}^{(2)}(j,i)
+\end{bmatrix}
++ x_k
+        \end{aligned}
+        $$
+        This shows that the two-branch structure is equivalent to a
+        \textbf{single} \texttt{conv1x1} where:
+        \begin{itemize}
+            \item the input activations are concatenated along the depth dimension, giving an input with $2d$ channels:
+                $$
+                \mathbf{a}(j,i) = 
+                \begin{bmatrix}
+                    \mathbf{a}^{(1)}(j,i) \\[3pt]
+                    \mathbf{a}^{(2)}(j,i)
+                \end{bmatrix}
+                $$
+            \item the convolutional weights are concatenated accordingly:
+                $$
+                \mathbf{w}^{(k)} = 
+                \begin{bmatrix}
+                    \mathbf{w}^{(1,k)} & \mathbf{w}^{(2,k)}
+                \end{bmatrix}
+                $$
+        \end{itemize}
+
+        \textbf{This demonstrates that a ResNeXt block can be viewed as a
+        regularized and simplified variant of an Inception block}, where all
+        branches share an identical structure.
+
+        \begin{center}
+            \includegraphics[width=\linewidth]{images/resnext_block_equals_inception_block.png}
+        \end{center}
+    \item \textbf{First} \texttt{conv1x1}:
+
+        These are \texttt{conv1x1} applied to the same activation. This can be
+        viewed as a single \texttt{conv1x1} that produces $G$ times more
+        output channels, which can then be splitted afterward.
+    
+        \begin{center}
+            \includegraphics[width=\linewidth]{images/res_next_eq_formulation2_1.png}
+        \end{center}
+
+        \begin{center}
+            \includegraphics[width=\linewidth]{images/res_next_eq_formulation2_2.png}
+        \end{center}
+
+    \item \texttt{Conv3x3}:
+
+        By putting together the previous two equivalences, the middle layer
+        has the exact definition of a grouped convolution with $G$ groups.
+        Therefore, it can be seen as a single group convolution with $Gd$
+        input and output channels.
+
+        \begin{center}
+            \includegraphics[width=\linewidth]{images/res_next_eq_formulation3_1.png}
+        \end{center}
+\end{itemize}
+
+ResNeXt blocks introduce a way to increase network width by adding more
+branches. Instead of connecting all features, they compute a larger number of
+features that interact within smaller, independent groups. For the same number
+of FLOPs, this achieves better performance, as increasing the number of groups
+effectively widens the activations.
+
+The key takeaway from ResNeXt is that it’s more effective to compute a larger
+number of features--even if they interact less—than to compute fewer.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/resnext_results.png}
+\end{center}
+
+\paragraph{Squeeze-and-Excitation Net}
+
+\paragraph{MobileNet-v2}
+
+\paragraph{EfficientNet}
+
+\paragraph{RegNet}
+
+
+
+
+
+
+
+
+\subsubsection{Transformers}
 
 \cleardoublepage
 
