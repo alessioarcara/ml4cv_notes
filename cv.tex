@@ -3873,14 +3873,47 @@ features that interact within smaller, independent groups. For the same number
 of FLOPs, this achieves better performance, as increasing the number of groups
 effectively widens the activations.
 
-The key takeaway from ResNeXt is that it’s more effective to compute a larger
-number of features--even if they interact less—than to compute fewer.
+The key takeaway from ResNeXt is that it’s \textbf{more effective to compute a
+larger number of features--even if they interact less—than to compute fewer}.
 
 \begin{center}
-  \includegraphics[width=\linewidth]{images/resnext_results.png}
+  \includegraphics[width=0.5\linewidth]{images/resnext_results.png}
 \end{center}
 
 \paragraph{Squeeze-and-Excitation Net}
+
+Won ILSVRC 2017 with a Squeeze-and-Excitation (SE) module on top of a ResNeXt
+architecture.
+
+Instead of simply ending the residual block and performing the summation as in
+standard ResNet/ResNeXt, this module introduces a sort of
+\textit{introspection} mechanism: it looks at its own intermediate results and
+reweights the channels within each block.
+It computes scaling factors for the input activations -- one for each channel.
+
+It consists of two main operations:
+\begin{itemize}
+    \item \textbf{Global average pooling} to obtain a channel-wise vector.
+    \item A \textbf{2-layer MLP} with a non-linearity (\texttt{Relu}) that:
+        \begin{itemize}
+            \item first \textbf{compresses} the channels by a ratio $r$
+                (usually a $r=16$),
+            \item then \textbf{expands} them back to the original size.
+        \end{itemize}
+    \item A \textbf{sigmoid} activation that outputs channel-wise scaling
+        factors in the range $[0,1]$.
+\end{itemize}
+
+The idea is that not all channels are equally important -- the SE block
+provides a more effective way to extract the most relevant set of features.
+
+It's almost always a good idea to add -- It's orthogonal to convolutional
+layers and can be plugged into many architectures to gain a few extra
+performance points.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/squeeze_excitation_block.png}
+\end{center}
 
 \paragraph{MobileNet-v2}
 
