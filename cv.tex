@@ -1080,10 +1080,283 @@ blocks. It follows the usual structure but introduces some differences:
 
 \subsubsection{Wide ResNet}
 
+Model scaling can also be performed by increasing the \textbf{width} -- that
+is, the number of features or channels -- at each layer.
+
+To explore this, we can take a standard ResNet and make it \textit{wider} to
+see how it performs. In practice, this is done by taking a ResNet-50 and
+multiplying the number of channels in each layer by a \textbf{widening factor}
+$k$.
+
+The results show that a \textbf{Wide ResNet-50} with a factor of $k=2$
+actually outperforms much deeper models, including \textbf{ResNet-152}.
+Interestingly, the wider model is not only more accurate but also slightly
+faster, since it has fewer sequential layers and uses better GPU
+parallelization. (so even if the same flops, a shallower network is faster)
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/wide_resnet.png}
+\end{center}
+
 \subsubsection{EfficientNet}
 
-\paragraph{RegNet}
+Given a baseline network -- with a fixed number of features, a defined number
+of blocks per stage, and a specific input image resolution -- how should we
+scale the network in order to increase performance?
 
+Should we make it \textbf{deeper} (more layers), \textbf{wider} (more
+channels), or process \textbf{higher-resolution} images?
+
+Or, as suggested by the authors of \textbf{EfficientNet}, should we scale
+\textbf{all three dimensions together}?
+
+How can we optimally \textbf{balance and compound} these dimensions to
+maximize performance?
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/model_scaling.png}
+\end{center}
+
+Increasing any of dimensions in isolation the accuracy gain scaling quickly
+plateau around 80\%, as shown below.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/single_dimension_scaling.png}
+\end{center}
+
+\begin{figure}[!ht]
+  \includegraphics[width=0.75\linewidth]{images/compound_scaling.png}
+  \centering 
+  \caption{The {\color{blue}curve} represents scaling only the width. When we
+      scale both width and depth, we get the {\color{green}curve}; when we
+      scale width and resolution together, we get the {\color{yellow}curve};
+      and when we scale all three dimensions together, we obtain the
+  {\color{red}curve} -- the best one.}
+\end{figure}
+
+Rather than scaling any single dimension independently, the EfficientNet
+authors propose scaling all three dimensions together using a single
+\textbf{compound coefficient} $\phi$.  
+
+This coefficient $\phi$ sets the amount of computation budget (in terms of
+FLOPS). We scale it as follows:
+$$
+d = \alpha^{\phi}, \quad
+w = \beta^{\phi}, \quad
+r = \gamma^{\phi}
+$$
+Empirically, the effect of each factor on FLOPs can be summarized as:
+\begin{center}
+    \begin{tabular}{c|c}
+        \textbf{Factor} & \textbf{Effect on FLOPs} \\
+        \hline
+        Depth & Linear (\(\times d\)) \\
+        Width & Quadratic (\(\times w^2\)) \\
+        Resolution & Quadratic (\(\times r^2\)) \\
+    \end{tabular}
+\end{center}
+
+This happens because:
+\begin{itemize}
+    \item Increasing \textbf{depth} adds more layers $\to$ FLOPs scale
+        linearly with $d$.
+    \item Increasing \textbf{width} doubles both input and output channels
+        $\to$ FLOPs scale quadratically with $w$.
+    \item Increasing \textbf{resolution} doubles both height and width $\to$
+        FLOPs scale quadratically with \(r\).
+\end{itemize}
+
+Therefore, the total computational cost is approximately:
+$$
+\text{FLOPs} \propto d \cdot w^2 \cdot r^2
+$$
+When $\phi=0$ this corresponds to the \textbf{baseline} model. Increasing
+$\phi$ by 1 (that is, we allocate one ``unit'' of extra resources), we want
+the total FLOPs to approximately \textbf{double}.
+
+Hence, we impose the constraint:
+$$
+\alpha \cdot \beta^2 \cdot \gamma^2 \approx 2
+$$
+Here, $\alpha,\beta,\gamma \geq 1$ because we are scaling up.
+
+The values of these constants are found by running a \textbf{grid search} when
+$\phi=1$.
+
+Once these factors are found, they can be reused for larger $\phi$ values vto
+continue scaling efficiently.
+
+\begin{figure}[!ht]
+  \includegraphics[width=0.75\linewidth]{images/scaling_resnets_and_mobilenets.png}
+  \centering 
+  \caption{These factors can be applied to any existing model, such as ResNet,
+  MobileNet, or others, yielding better performance for the same computational
+budget.}
+\end{figure}
+
+The authors of EfficientNet also crafted their own baseline architecture--a
+variant of MobileNet-v2-- which was optimized using an automated procedure
+known as \textbf{Neural Architecture Search (NAS)}. The downside, even though
+it's an automated process, is that we lose interpretability -- we don't really
+know \textit{why} the architecture works, only that it does.
+
+Interestingly, NAS found that some inverted residual blocks perform better
+with \texttt{conv5x5}, kind of going back to the \textit{Inception} world,
+where hyperparameters didn't have clear meaning but were chosen because the
+gave the best validation results. NAS does the same: it simply finds what
+works best. It also found that adding SE modules everywhere was beneficial.
+
+at the time there are the networks that we saw and also the networks defined
+purely by machines through NAS, we don't see them because there is no reason
+to learn them
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/efficientnet_scalingup.png}
+  \centering
+  \caption{At that time, EfficientNet became SOTA, with an impressively steep
+      Pareto efficiency curve — achieving a lot more accuracy for the same
+      amount of FLOPs thanks to compound scaling. At that point, there were
+      both the manually designed networks we’ve seen before and those
+      machine-generated through NAS.}
+\end{figure}
+
+\paragraph{Neural Architecture Search (NAS)}
+
+In NAS, we have two neural networks:
+\begin{itemize}
+    \item \textbf{A controller network}, often a RNN, which sequentially
+        outputs the hyperparameters that define a candidate architecture.
+    \item \textbf{A child network}, which corresponds to the architecture
+        proposed by controller.
+\end{itemize}
+
+The NAS process works as follows:
+\begin{enumerate}
+    \item The controller samples an architecture by predicting its
+        hyperparameters.
+    \item The architecture is built, trained and evaluated on a validation
+        set.
+    \item The resulting accuracy is used as a \textbf{reward} signal.
+    \item This reward is fed back into the controlled, which is optimized
+        using \textbf{reinforcement learning} (policy gradients).
+\end{enumerate}
+
+Over time, the controller learns to generate architectures that achieve higher
+rewards (i.e., better performance).
+
+NAS is particularly useful when dealing with multi-objective optimization
+settings, where we want to maximize several often competing metrics, such as
+combining latency (e.g., collected from a simulator) and accuracy. In such
+cases, it is very hard for humans to balance manually.
+
+However, NAS, is extremely expensive, often requiring years of GPU time to
+complete. Moreover, the resulting architectures and the trained controller are
+usually highly specialized for the specific condition of the search -- such as
+the hardware platform used -- making it difficult to generalize the findings
+or extract guiding design principles.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/neural_architecture_search.png}
+\end{center}
+
+\subsubsection{RegNet}
+
+As an alternative to NAS, the RegNet approach (Regular Networks) aims to
+discover good neural architectures through analysis and structured
+exploration, rather than fully automated search procedure.
+
+Even if we still spend years of GPU time, the goal  is not to find a single
+``best'' architecture tied to a specific setup, but rather to extract general
+principles for network design.
+
+The authors start by defining a generic design space with many free
+hyperparameters. Beginning from a ResNet, they remove many of its original
+constraints and call this flexible search space \textbf{AnyNet}.
+
+The architecture follows the usual structure:
+a stem, a body composed of 4 stages, and a head, following the typical stride
+pattern.
+
+For each stage $i$, we have:
+\begin{itemize}
+    \item depth in blocks $d_i$
+    \item width $w_i$
+    \item number of groups $g_i$
+    \item bottleneck ratio $b_i$ (in the original ResNet block this was
+        $b_i/4$)
+\end{itemize}
+
+So in total, this means sampling 16 numbers -- four hyperparameters for each
+of the four stages.
+
+From this design space, we sample a population of networks (for example
+$n=500$), train all of them and analyze the resulting error distribution.
+
+To do this, RegNet uses a statistical tool called the \textbf{error empirical
+distribution function (EDF)}. This represents the fraction of models whose
+error is lower than a given value $e$:
+
+$$EDF(e)=\frac{\#\{\text{models with error} < e\}}{n}$$
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/error_distribution_function_regnet.png}
+\end{center}
+
+By studying this error distribution, the authors can systematically identify
+which hyperparameters have the greatest impact on model performance.
+
+Once they know which hyperparameters truly influence performance, they can
+reduce the design space by removing or fixing the less important ones. As a
+result, when new architectures are sampled from this reduced space, they are
+on average better than those drawn from the original space.
+
+In practice, if fixing a certain hyperparameter results in a new EDF curve
+with lower errors, that choice is kept, since it indicates an improvement in
+the search space.
+
+With this tool, they can test many hypotheses in a sound and quantitative way.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/regnet_design_network_space.png}
+\end{center}
+
+The analysis of the RegNetX design space revealed several insights that
+diverge from current network design practices:
+\begin{itemize}
+    \item Increasing depth beyond \~20 blocks ($\approx$ 60 layers) does not
+        lead to further performance improvements.
+    \item The best-performing models use a bottleneck ratio of 1.0,
+        effectively removing the bottleneck entirely.
+    \item While traditional practice doubles the width between stages, RegNetX
+        favors a scaling factor closer to 2.5.
+    \item Inverted bottlenecks and depthwise convolutions were found to
+        increase error.
+\end{itemize}
+
+When enhanced with Squeeze-and-Excitation (SE) modules, the resulting are
+called ResNetY.
+
+When compared to EfficientNet:
+\begin{itemize}
+    \item At high FLOPs, RegNet\footnote{RegNet architectures were used inside
+        Tesla networks to estimate volume occupancy from multi-camera video
+    input.} models are faster and slightly more accurate.
+    \item At low FLOPs, EfficientNet performs better.
+\end{itemize}
+
+However, these comparisons depend heavily on the training recipe used. In the
+RegNet study, all models -- including EfficientNet ones -- were trained using
+the same simplified, low-epoch training regime for fair comparison under
+limited budget.
+
+Whether this is ``right'' is hard to say, since each architecture tends to
+perform best with its own optimized training recipe (EfficientNet was trained
+by Google with a heavily tuned setup).
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/efficientnet_regnet_comparison.png}
+\end{center}
+ 
 \subsection{Transformers}
 
 \cleardoublepage
