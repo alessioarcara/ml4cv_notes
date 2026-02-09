@@ -2147,10 +2147,557 @@ step.
   \includegraphics[width=\linewidth]{images/faster_rcnn_with_fpn.png}
 \end{center}
 
+Regardless of whether an FPN is utilized, these architectures fall under the
+umbrella of \textbf{two-stage detectors}. We can think of them as a
+\textbf{two-layer cascade}. The RPN acts as a preliminary filter, discarding
+``easy negatives'' (background) while retaining the hardest-to-discriminate
+instances. The second stage then refines these proposals.
 
+To improve speed, the logical candidate for removal is the second stage. Since
+the RPN already successfully \textbf{generates} bounding box proposals from
+anchors, the second stage is primarily responsible for assigning class labels
+and further \textbf{refining} coordinates.
 
+Therefore, by eliminating the RoI Pooling and the per-region network (the
+second stage) and tasking the RPN with classification, the architecture
+evolves into a \textbf{one-stage detector}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/from_two_to_one_stage_detectors.png}
+\end{center}
 
 \subsubsection{One-stage detectors}
+
+Now the RPN becomes the detector head. All the machinery built before (Feature
+Extractor + FPN) is still here. We can generally think of the output in two
+ways:
+
+\begin{enumerate} 
+    \item \textbf{Predict C+1 scores:} We treat ``background'' as its own
+        class (common in SSD or RetinaNet). 
+    \item \textbf{Predict C scores plus an Objectness score}: We only proceed
+        to look at the C class channels if this objectness score is
+        sufficiently high (i.e., we threshold or rank boxes based on it)
+        (common in YOLO family).
+\end{enumerate}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/one_stage_detectors.png}
+\end{center}
+
+\paragraph{The YOLO Family} The most prominent family of one-stage detectors
+is \textbf{YOLO} (You Only Look Once). It uses a \textbf{custom backbone
+called DarkNet-53}, which is optimized to have a good trade-off between
+classification accuracy and speed.
+
+DarkNet-53 is essentially a bottleneck ResNet, but with modified bottleneck
+residual blocks. While a standard ResNet block uses a sequence of
+\texttt{Conv1x1} → \texttt{Conv3x3} → \texttt{Conv1x1}, DarkNet-53 merges the
+latter two operations. This modified convolution simultaneously performs
+spatial reasoning and increases the number of channels, an optimization
+designed to improve inference speed.
+
+In the FPN, instead of summing features in the top-down path during fusion,
+YOLO uses concatenation. Mathematically, the difference between summation and
+concatenation is minimal here, because the subsequent convolution effectively
+performs a weighted sum of the concatenated activation maps.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/yolo_v3.png}
+\end{center}
+
+\paragraph{Learning Anchors} Instead of arbitrarily specifying prior sizes, we
+look into the data to find better priors. We perform \textbf{K-means
+clustering} on the training-set bounding boxes to group them according to
+their shapes. The distance metric used for clustering is defined as:
+$$1-IoU(BB_{centroid},box)$$
+Since IoU measures similarity, subtracting it from 1 provides a distance
+value: the higher the overlap, the smaller the distance.
+
+The usual problem with K-means is determining the right value for $K$. The
+more anchors we have, the better the performance; this is a common
+characteristic of anchors since we are essentially ``brute forcing'' object
+detection. However, there is a trade-off between this brute-force accuracy and
+computational efficiency. In YOLOv2, the authors used 5 anchors, while YOLOv3
+used 9 anchors to distribute them evenly across the three levels of the
+pyramid.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/learned_anchors.png}
+\end{center}
+
+YOLO has been a highly successful architecture, but after YOLOv3 its
+development became fragmented. While the first versions were designed by the
+original author, subsequent iterations were proposed by different groups,
+often almost simultaneously. As a result, versions such as YOLOv3, YOLOv4, and
+YOLOv5 appear close in time but do not form a coherent sequence of works.
+Instead, the YOLO name was often used more to attract attention than to
+indicate clear evolutionary progress.
+
+Despite this fragmentation, most innovations introduced in computer vision
+eventually find their way into the YOLO family. In this sense, YOLO models
+often act as a convergence point for ideas developed elsewhere, rather than a
+sources of entirely novel concepts.
+
+Currently, Ultralytics actively maintains and develops the YOLO family. Their
+focus is not necessarily on proposing new architectural innovations, but
+rather on integrating effective ideas from the literature. When a technique
+proves successful, it is often incorporated into their YOLO implementations.
+
+For this reason, when studying YOLO-based models, it is often more useful to
+focus on the original papers where specific ideas were first introduced,
+rather than on the YOLO version numbers themselves. In many YOLO papers, a
+significant portion of the performance gains comes from carefully designed
+training recipes rather than from fundamentally new architectural components.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/yolo_evolution.png}
+\end{center}
+
+\paragraph{RetinaNet} From an architectural perspective, RetinaNet is
+relatively straightforward. It consists of a standard ResNet backbone with an
+FPN. At each level of the FPN, two distinct sub-networks (heads) are attached:
+one for classification and one for bounding box regression.
+
+Unlike the RPN, these heads are deeper, consisting of stacks of
+\texttt{Conv3x3} layers. Moreover, the classification and regression heads
+\underline{do not} share parameters. This design choice stems from the
+fundamental difference between the two tasks: classification requires
+aggregating information, whereas bounding box regression requires precise
+local reasoning. Consequently, decoupling the parameters allows the model to
+learn these conflicting feature representations independently.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/retina_net.png}
+\end{center}
+
+\subsubsection{Class imbalance}
+
+\paragraph{Focal Loss}
+
+The key innovation of RetinaNet wasn't the architecture; it was the
+\textbf{loss function}. In particular, it addresses the severe class imbalance
+inherent in one-stage object detectors.
+
+In two-stage detectors, this imbalance is handled implicitly. The first stage
+(e.g., the RPN) filters candidate regions, and the second stage trains only on
+the top-scoring proposals. As a result, training focuses on hard
+negatives--regions that are difficult to distinguish from objects. This
+cascade naturally mitigates class imbalance.
+
+One-stage detectors, on the other hand, predict objects densely over the
+image. They produces $K\times H\times W$ predictions, where $K$ is the number
+of anchors per spatial location. This means that training requires supervision
+for an enormous number of predictions, the vast majority of which correspond
+to the background. Although one could randomly sample a minibatch (typically
+keeping all positives and sampling negatives) this strategy tends to select
+mostly easy negatives due to the class imbalance.
+
+Why not train on all predictions? The problem is that easy negatives, while
+easy, do not yield exactly zero loss. Given that there can be tens or hundreds
+of thousands of such examples, their cumulative contribution to the loss --
+and therefore to the gradient -- dominates training. The resulting gradient
+points in the direction that the reduces the loss on these easy examples,
+instead of focusing on the hard negatives that are misclassified. In a sense,
+\underline{easy negatives overwhelm training}, leading to suboptimal models
+that are less effective at discriminating between positive and negative
+bounding boxes.
+
+Before RetinaNet, object detection methods worked at the minibatch level
+rather than on all predictions because there was no effective way to handle
+the overwhelming number of easy negatives. The minibatch was assembled using
+\textbf{hard negative mining}, typically as follows:
+\begin{enumerate}
+    \item Compute the classification loss for each anchor at every spatial
+        position.
+    \item Sort the negative anchors by their loss.
+    \item Apply NMS to avoid selecting multiple anchors in the same area.
+    \item Pick the top negatives to form the minibatch, often maintaining a
+        3:1 ratio of negatives to positives.
+\end{enumerate}
+
+However, this approach only allows the network to see a \textit{subset of the
+negative examples} in training, discarding many predictions. RetinaNet
+addresses this limitation by attempting to supervise all boxes, solving the
+problem of overwhelming easy negatives by working at the \textbf{loss level}.
+
+The binary cross-entropy (BCE) loss is defines as
+$$
+BCE(p,y)=\begin{cases}
+    -\ln(p) & \text{if }y=1\\
+    -\ln(1-p) & \text{otherwise}
+\end{cases}
+$$
+where $p$ is the model predicted probability that $y=1$ (object presence). For
+convenience, we define:
+$$
+p_t=\begin{cases}
+    p & \text{if }y=1\\
+    1-p & \text{otherwise}
+\end{cases}
+$$
+Then, BCE can be rewritten as:
+$$
+BCE(p,y)=BCE(p_t)=-\ln p_t
+$$
+This formulation is \underline{agnostic} to foreground or background: $p_t$
+simply represents the model predicted probability for the true class. 
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{images/focal_loss.png}
+\end{center}
+
+When $p_t$ is high, the example is well-classified -- whether it is a
+foreground or background. However, as shown in the figure above, even
+well-classified examples have \textbf{non-negligible loss}, which is not so
+different from that completely misclassified examples. As a result, if all
+predictions are supervised, these easy examples dominate the total loss. This
+explain why training on l negative examples without any modification would
+fail.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/focal_loss_example.png}
+\end{center}
+
+To solve this, RetinaNet introduces \textbf{Focal Loss (FL)}, which
+\textbf{down-weights well-classified examples}:
+$$BFL(p_t)=-(1-p_t)^{\gamma}\ln p_t$$
+Here, $\gamma$ is the \textbf{focusing} hyperparameter, typically set to 2.
+
+The focal loss is always smaller than the cross-entropy loss. It is called
+\textit{focal} not simply because it reduces the loss on well-classified
+examples, but because the reduction is \textbf{much stronger based on their
+easiness}. This is a relative effect: although FL lies below BCE for all
+values of  $p_t$, the reduction for well-classified examples is orders of
+magnitude larger than for hard ones.
+
+This mechanism makes it possible to train on all negative examples without
+letting easy negatives overwhelm the loss and dominate the training.
+
+\paragraph{Class weights}
+
+Usually, when we have a class imbalance problem, we address it using
+\textbf{class weights}, which change the cost of misclassifying minority
+samples. This strategy addresses an \textbf{orthogonal issue} compared to the
+focal loss. Specifically, while \textbf{focal loss} modulates the importance
+of \textbf{easy versus hard examples in a class}, class weights weight the
+importance of errors \textbf{between majority and minority classes}.
+
+The weighted binary cross-entropy (WBCE) is defined as:
+$$
+WBCE(p_t)=-\alpha_t\ln p_t \quad \text{where }\alpha_t=\begin{cases}
+    \alpha &\text{if } y=1\\
+    1-\alpha &\text{otherwise}
+\end{cases}
+$$
+Here, $\alpha\in[0,1]$ weights the positive class, while $1-\alpha$ weights
+the negative class. In practice, $\alpha$ is often set to the inverse class
+frequency or treated as a hyperparameter to tune.
+
+This can be applied directly to the focal loss, giving the \textbf{weighted
+focal loss (WBFL)}:
+
+$$WBFL(p_t)=-\alpha_t(1-p_t)^\gamma\ln p_t$$
+
+But how do we extend this to multi-class? In object detection, we don't treat
+it as a multi-class problem. Modern object detectors instead handle it as a
+\textbf{multi-label classification} problem. In this setting, we no longer
+have $C$ mutually exclusive classes; rather, we have $C$ indipendent labels,
+and each label can be associated freely to a sample.
+
+Because of this, we \textbf{cannot use softmax}, which enforces mutual
+exclusivity and sparsity across classes. Instead, we use $C$ independent
+\textbf{sigmoids} to compute the probability that a box belongs to each class
+independently.
+
+This approach gives more flexibility. It allows handling situations where
+there is a hierarchy or nesting of classes, and, perhaps more importantly, has
+been shown empirically to perform well even when the classes are
+\underline{disjoint}--that is, when each object truly belongs to only one
+class. In such cases, a single label can be assigned at inference time by
+selecting the class with the highest predicted probability.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/multi-label_classification.png}
+\end{center}
+
+The classification loss for the $j$-th box in the $i$-th image becomes the sum
+of $C$ binary focal loss terms, i.e.\ $C$ independent binary classification
+problems:
+$$
+L_{cls}(s^{(i,j),y^{(i,j)}})=\sum_{k=1}^{C}WBFL(\sigma^{(s_k^{i,j})},y_k^{i,j})
+$$
+Here $y^{(i,j)}$ is a vector of zeros and ones (not necessarily a one-hot
+encoding, since there may be more than one 1). Therefore, we do not need a
+background class: it is represented by a ground-truth vector of all zeros and
+is detected at test time when all classification scores are below the
+detection threshold.
+
+The final loss used by RetinaNet for an image then uses this classification
+term in conjunction with the usual regression loss, computed over all the
+anchors $A$ in the image:
+$$
+L(\theta;x^{(i)})=\sum_{j=1}^{A}L_{cls}(s^{(i,j)},y^{(i,j)})+\lambda
+I[y^{(i,j)}\neq 0]SmoothL1(\Delta\hat{t}^{(i,j)}-\Delta t^{(i,j)})
+$$
+The key difference lies in the indexing of the summation: we train on
+\emph{all} the anchors in the image, not on a selected subset.
+
+\begin{figure}[ht]
+  \includegraphics[width=\linewidth]{images/focal_loss_results.png}
+  \caption{\\
+      \textbf{Is it beneficial?} Compared to Online Hard Example Mining, the
+      technique described above requires fewer hyperparameters to tune and
+      leads to better results.\\
+      \textbf{Is focal loss really focusing?} Looking at the loss value of all
+      samples, normalizing each loss by the sum of all loss values, ranking
+      them from lowest to highest, and plotting their contribution to the
+      total loss. While the number of foreground objects is very similar, for
+      background examples and $\gamma = 2$ the contribution of about $95\%$ of
+      the background samples is almost zero. This is why focal loss helps the
+      model focus on the hardest examples during training.
+  }
+\end{figure}
+
+\paragraph{Model initialization}
+
+Imbalance is one of the hardest problems in real-world applications. When data
+are imbalanced, common solutions include focal loss, class weights and other
+sampling techniques. However, an often overlooked aspect is \textbf{model
+initialization}, which can significantly influence early training dynamics.
+
+When we know the dataset is imbalanced, we don't want to waste a significant
+number of iterations just for the model to learn the class distribution. We
+can explicitly tell our model about the imbalance by correcting setting the
+\textbf{biases of the heads}.
+
+Why is this necessary? At the beginning of the training, the heads are
+typically randomly initialized. As a result, we can expect the output of a
+minibatch to follow the same distribution from which the weights were
+initialized. Usually, the weights are sampled from a zero-mean Gaussian
+distribution:
+$$
+s_k=w_k\cdot \text{input}+b_k\approx r+b_k,\quad r\sim \mathcal{N}(\mu=0,\sigma=0.01)
+$$
+If the bias $b_k$ is initialized to zero (as is standard practice), the
+contribution of the weight–input product will be centered around zero. This
+means that the score will be positive roughly $50\%$ of the time:
+$$
+P(s_k>0)=0.5\quad \text{if }b_k=0
+$$
+However, in an imbalanced dataset we know this is not the case. If a class
+appears only $1\%$ of the time, starting from a $50\%$ prior leads to an
+extremely high initial loss. By setting the bias explicitly, we allow the model
+to start with \textbf{prior knowledge}, avoiding the need to spend several
+iterations simply learning the correct bias level.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Activation Type} & \textbf{Bias Formula} \\ \midrule
+        Sigmoid & $b_k = -\log\left(\frac{1 - \pi}{\pi}\right)$ \\
+        Softmax & $b_k = \log(\text{frequency}_k)$ \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/model_initialization.png}
+\end{center}
+
+\subsubsection{CenterNet}
+
+One major drawback of both RPN-based methods and one-stage detectors is the
+use of anchors. While anchors simplify the learning process by providing
+predefined set of priors, they have several limitations.
+
+First, anchors are typically not very elongated and represent a rather
+brute-force approach to object detection: a large number of boxes with
+different sizes and aspect ratios are densely placed over the image in the
+hope that some of them will closely match the ground-truth objects.
+
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/anchor_boxes.png}
+\end{center}
+
+Second, the use of anchors naturally leads to multiple duplicate detections
+for the same object. As illustrated in the image, a single ground-truth
+bounding box (shown in blue) may be assigned as a positive target not only to
+the anchor that best overlaps with it, but also to other anchors located in
+neighboring cells of the feature map. Since anchors are assigned to
+ground-truth boxes whenever their IoU exceeds a fixed threshold, multiple
+predictions can end up corresponding to the same object.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/duplicated_predicted_boxes.png}
+\end{center}
+
+As a consequence, NMS is required as a post-processing step to remove
+redundant detections. However, NMS is not differentiable, and its behavior
+depends on manually chosen thresholds. More generally, anchor-based methods
+rely on several hand-crafted rules and hyperparameters, such as IoU thresholds
+and anchor assignment strategies.
+
+These hyperparameters have a non-negligible impact on performance: even small
+changes in how ground-truth boxes are assigned to anchors can significantly
+affect the final results of the model.
+
+To overcome these limitations, \textbf{anchor-free detectors} were proposed,
+notably in works such as \textbf{CenterNet} (and \textbf{FCOS}). The key idea
+is to reformulate object detection as a \textbf{keypoint detection problem},
+where each object is represented by a keypoint corresponding to its center.
+
+Once the center is detected, the object bounding box dimensions are regressed
+independently, effectively decoupling \textit{where} an object is from
+\textit{how large it is}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/object_as_points.png}
+\end{center}
+
+We start from an image, and the aim of the network is to produce a
+\underline{heatmap}
+$$
+\hat{y} \in [0,1]^{C \times \frac{H}{R} \times \frac{W}{R}}
+$$
+with output stride $R$. Here, $C$ represents the number of classes: we do not
+detect a single keypoint, but one center per class. The output stride $R$ is
+usually small, e.g.\ $R = 4$.
+
+An object is present if there is a \textbf{local maximum} in the corresponding
+channel. This is done \textbf{channel-wise}, and a channel can contain
+\textbf{multiple local maxima}, corresponding to multiple objects of the same
+class.
+
+Since the predicted centers lie on a grid of resolution $\frac{H}{R} \times
+\frac{W}{R}$, localization is somewhat coarse. To compensate for this
+discretization error caused by the output stride, the network predicts an
+additional output tensor $\hat{O}$ of shape $2 \times \frac{H}{R} \times
+\frac{W}{R}$. Whenever a center is detected, we access the corresponding
+spatial location in $\hat{O}$ and read the two values, which represent the
+offset $(\delta x, \delta y)$ to be applied to the coarse center prediction.
+
+Similarly, the network predicts another output tensor $\hat{S}$ of shape $2
+\times \frac{H}{R} \times \frac{W}{R}$, which encodes the size of the bounding
+box. Again, we read the values at the spatial location corresponding to the
+detected center to obtain the width and height of the object.
+
+As a result, a spatial local maximum in the heatmap $\hat{Y}_c$ at position
+$(x^m, y^m)$ corresponds to a detection centered at $(x^m + \delta x^m, y^m +
+\delta y^m)$, with size $(w^m, h^m)$ and class $c$. Optionally, a threshold
+can be applied to filter out low-confidence responses.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/center_net_outputs.png}
+\end{center}
+
+The output with stride $R$ is produced by a fully convolutional
+\textbf{encoder-decoder} architecture. Since the stride between the input and
+the output is small, upsampling layers are required to recover spatial
+resolution, in a way similar to semantic segmentation. All three outputs are
+computed from the final feature map using dedicated heads of the form
+\texttt{Conv3x3} $\rightarrow$ \texttt{ReLU} $\rightarrow$ \texttt{Conv1x1}.
+
+Why is this such a nice design? We have not mentioned NMS so far. Here, the
+role of NMS is implicitly taken by the search for local maxima in the heatmap,
+which naturally avoids producing multiple bounding boxes for the same object.
+
+At the same time, the assignment between predictions and ground truth is
+solved in a very clean way. Each ground-truth bounding box of class $c$ is
+represented by its center
+$$
+p=(x_p,y_p),
+$$
+which is projected onto the lower-resolution output heatmap by
+$$
+\tilde{p}=\left\lfloor\frac{p}{R}\right\rfloor
+$$
+Ideally, the ground truth should be 1 exactly at the center locations and 0
+everywhere else. This is indeed the output we want. However, this harsh binary
+target introduces sharp discontinuities that make training harder. To make
+training a bit easier, we soften the target by constructing ground-truth
+heatmaps: we keep a value of 1 at the center, and around it we place a
+Gaussian with a very small $\sigma$.
+$$
+Y_c=\max \{
+Y_c,\exp(-\frac{(x-x_{\tilde{p}})^2+(y-y_{\tilde{p}})^2}{2\sigma^2_p})\}
+$$
+\begin{center}
+  \includegraphics[width=0.65\linewidth]{images/center_net_smooth_ground_truth_heatmap.png}
+\end{center}
+
+This smoothing is only meant to help optimization. The model is not required
+to precisely regress these constructed pixels. What truly matters is that the
+network produces high responses at the center locations and zero elsewhere.
+This is enforced directly in the loss.
+
+The loss is a pixel-wise binary focal loss:
+$$
+L_{hm}(\theta,x^{(i)})=\sum_{x,y,c}\begin{cases}
+    -(1-\hat{Y}_{xyc})^{\gamma}\ln\hat{Y}_{xyc} & \text{if }Y_{xyc}=1\\
+    -(1-Y_{xyc})^\beta(\hat{Y}_{xyc})^{\gamma}\ln(1-\hat{Y}_{xyc}) &
+    \text{otherwise}
+\end{cases}
+$$
+The additional term $(1-Y_{xyc})^\beta$, which depends on the ground truth
+rather than on the prediction, reduces the loss contribution around the object
+centers. For pixels far away from any center, $Y_{xyc}=0$, so the modulating
+factor is $(1-0)^{\beta}=1$ and has no effect. Where it does have an effect in
+on the pixels created by the Gaussian, where the ground-truth values lies
+between 0 and 1.
+
+This term explicitly tells the model not to focus on those artificially
+created pixels, which exist only to smooth out the harsh transitions. The
+model should not spend capacity regressing those values, but rather
+concentrate on the original ground-truth signal at the centers.
+
+Finally, L1 regression losses are used for the offset and size heads.
+
+This is a very simple and effective idea, and one of its main strengths is how
+easily it can be extended to other tasks. The concept is always the same:
+detect centers in the image, and then predict additional properties for each
+detected center.
+
+For example, in 3D object understanding, the network can detect object centers
+in 2D and then regress their 3D attributes, such as size, depth, and
+orientation.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/center_net_flexibile_design.png}
+\end{center}
+
+This approach has practical advantages. In particular, there is a clear
+assignment between each bounding box and the ground-truth location it is
+responsible for, and this assignment does not depend on thresholds that are
+difficult to tune.
+
+That said, it is hard to claim that the approach is completely NMS-free, as
+stated in the paper. Local maxima detection still requires a choice: we define
+a window, inspect a neighborhood, and declare a pixel a maximum if it has the
+highest response within that window. This introduces a hidden scale decision.
+A stronger response may exist just outside the selected window; with a small
+window (e.g., $3\times3$), this can lead to multiple detections for the same
+object. Therefore, the problem is not entirely eliminated. In practice, to
+achieve the best results, some form of post-processing may still be
+beneficial.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/center_net_still_nms_needed.png}
+\end{center}
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/detectors_comparison.png}
+  \caption{
+      Here we summarize the performance and speed of the detectors seen so
+      far. Interestingly, the lines represent the values from the original
+      papers, while the dots show the values we can get by tuning the training
+      recipe. Direct comparison is difficult because the CenterNet
+      architecture can be modified to squeeze out more performance, but they
+      are practically comparable. Notably, single-stage detectors have closed
+      the gap with two-stage detectors.
+  }
+\end{figure}
 
 \subsection{Object detection as set prediction}
 
