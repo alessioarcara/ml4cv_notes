@@ -2701,20 +2701,269 @@ beneficial.
 
 \subsection{Object detection as set prediction}
 
-convolutional approaches don't reason on the output as a set, they don't have
-any mechanism, other than NMS, to try to avoid to output multiple bounding
-boxes for an object since they don't have any sort of communication in them,
-and the predictions don't have a way to influence each other 
+All object detection architectures considered so far produce their outputs
+independently. Each prediction head reasons locally about whether an object is
+present or not, without taking other predictions into account. As a result,
+there is no cross-talk between outputs: predictions do not interact and cannot
+influence each other.
 
-Object detection is as its core a set prediction problem
+The idea is to explicitly frame object detection as a \textbf{set prediction
+problem}, in which predictions can interact and be coordinated, rather than
+being produced independently.
 
-the idea was to exploit transformers since the self attention of tranformers
- on boxes could take care of duplicates without using NMS 
+To cast object detection as a \textbf{set prediction problem}, DETR introduces
+the Transformer architecture in order to exploit the \textbf{self-attention
+mechanism} for reasoning over sets. Thanks to multi-head self-attention,
+predicted bounding boxes can naturally interact with each other, allowing the
+model to decide which predictions to keep without relying on NMS.
 
-they had to use a loss to inforce this
+The other important piece of this formulation is a \textbf{set prediction
+loss} that enforces a \textbf{one-to-one matching} between predicted boxes and
+ground-truth boxes. This is achieved through \textbf{bipartite matching},
+implemented via the \textbf{Hungarian loss}, which ensures that each
+ground-truth object is matched to at most one prediction.
 
+\begin{center}
+  \includegraphics[width=\linewidth]{images/DEtection_TRansformer.png}
+\end{center}
 
+Despite the use of Transformers, DETR is not a purely Transformer-based model
+like ViT. Instead, it adopts a hybrid architecture: a CNN backbone is first
+used to extract features, which are then processed by a Transformer
+\textbf{encoder–decoder}. The decoder outputs a fixed-size set of bounding box
+predictions.
 
+A potential issue arises when considering the Transformer decoder. In
+classical sequence-to-sequence models (e.g. machine translation), decoders
+operate autoregressively, which is inherently slow and unsuitable for object
+detection, where we want to reason about all objects jointly. However,
+\underline{during training}, Transformers can generate all outputs in parallel
+using masking.
+
+DETR resolves this by \textbf{removing the notion of input tokens altogether}.
+Instead, the decoder receives a fixed set of \textbf{learnable vectors}, known
+as \textbf{object queries}. These vectors act as queries in the decoder’s
+cross-attention layers, attending to the encoded image features to retrieve
+information about potential objects.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/parallel_decoding.png}
+\end{center}
+
+Although they are often referred to as \textit{positional encodings}, object
+queries do not encode spatial positions. Rather, they represent
+\textbf{abstract object slots} that learn to query the image for specific
+objects during training.
+
+Zooming into the architecture, the input image is first processed by a CNN
+backbone, producing a feature map of size
+$$
+\frac{H}{32}\times \frac{W}{32}\times C
+$$
+This feature map is then flattened into a sequence of tokens. To reduce the
+computational complexity, a \texttt{Conv1x1} is applied to project the channel
+dimension from $C$ to a smaller embedding size $d<C$. Because Transformers are
+permutation-equivariant, \textbf{sinusoidal positional encodings} are added to
+the flattened sequence to preserve spatial information.
+
+A predefined hyperparameter $N$ specifies the maximum number of objects that
+the model can predict per image. This value is typically set according to the
+maximum number of objects in a image observed in the dataset, with $N=100$
+being a common choice. The model learns $N$ object queries, each represented
+as a vector of dimension $d$. These queries serve as inputs to the Transformer
+decoder and act as queries in the cross-attention layers, attending to the
+encoded image features.
+
+Then, the decoder outputs a set of $N$ embeddings, each of dimensionality $d$.
+These embeddings are subsequently passed through shared prediction heads to
+produce:
+\begin{itemize}
+    \item a class prediction, including a special ``no object'' class, and
+    \item a bounding box prediction
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_architecture.png}
+\end{center}
+
+\paragraph{Hungarian loss}
+
+Suppose we have $N=4$ predictions produced by DETR. Each prediction consists
+of a vector of class logits and a bounding box. The set of possible classes
+are \textit{elephant}, \textit{person}, and a special \textit{no-object}
+class.
+
+In the ground truth, we have three annotations. Since DETR always outputs
+exactly $N$ predictions, regardless of the number of objects in the image, the
+ground-truth set $y$ is padded with no-object ($\emptyset$) so that the
+cardinality also equals $N$.
+
+What we want to do is to find an assignment between predictions and
+ground-truths, i.e., decide which ground-truth is ``taken care of'' by each
+prediction. To do this, we compute a matching cost between every predicted
+output $\hat{y}_i=(\hat{p}_i,\hat{b}_i)$ and every ground-truth target
+$y_j=(c_j,b_j)$:
+$$
+L_{match}(\hat{y}_i,y_j)=\begin{cases}-\hat{p}_i(c_j)+L_{box}(\hat{b}_i,b_j)
+& \text{if }c_j\neq\emptyset \\
+    0 & \text{otherwise}
+\end{cases}
+$$
+For \underline{non-background target}, the matching cost consists of two
+terms: (i) a classification cost, corresponding to the probability of the
+correct class $c_j$ in the predicted probability vector $\hat{p}_i$, and (ii)
+a bounding-box cost $L_{box}$, which measures the discrepancy between the
+predicted and ground-truth boxes (e.g., using $l_1$ distance and/or generalize
+IoU).
+
+For \underline{background targets}, the matching cost is zero. Since the cost
+lies in a range between $-1$ and $1$. By assigning a zero cost, we neither
+encourage nor penalize matching a prediction to the background. This is
+important because many predictions are expected to be assigned to the
+background, and assigning a large cost would make such matches unlikely.
+Therefore, the background is given a ``mid-weight'' cost rather than the worst
+possible one.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/hungarian_loss_1.png}
+\end{center}
+
+We want to minimize the overall matching cost. To do so, we need to find an
+optimal permutation of the predictions. A naive assignment--for example,
+matching the first prediction to the first ground-truth, the second to the
+second, and so on--is valid, but it can result in a high matching cost.
+Therefore, we seek a permutation $\sigma$ that defines a one-to-one mapping
+and minimizes the total cost.
+
+This is a \textbf{bipartite matching problem}: given two sets of equal
+cardinality, we want to find the optimal assignment that minimizes a global
+cost. Formally, the optimal permutation is
+$$
+\sigma^{*}=\text{argmin}_{\sigma}\sum{i=1}^N L_{match}(\hat{y}_{\sigma(i)},y_i)
+$$
+The optimal assignment $\sigma^{*}$ can be computed using the
+\textbf{Hungarian algorithm}. Although its computational complexity is
+$O(N^3)$, this is not prohibitive in practice because the number of objects
+$N$ is relatively small. However , this procedure must be performed
+independently for every image in the minibatch.
+
+Once $\sigma^{*}$ is obtained, it is used to compute the training loss:
+$$
+L_{Hungarian}(\hat{y},y)=\sum_{i=1}^N-\ln
+\hat{p}_{\sigma^*(i)}(c_i)+I[c_i\neq
+\emptyset]L_{box}(\hat{b}_{\sigma^*(i)},b_i)
+$$
+This loss corresponds to the usual combination of a classification loss
+(cross-entropy) and a regression loss, computed only over the matched
+prediction-ground-truth pairs defined by $\sigma^{*}$.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/hungarian_loss_naive_permutation.png}
+    \includegraphics[width=\linewidth]{images/2026-02-10-06-51-53.png}
+    \includegraphics[width=\linewidth]{images/hungarian_algorithm_optimal_permutation.png}
+\end{center}
+
+As usual with ViTs, we can inspect the attention matrices and their weights.
+In particular, we analyze the self-attention weights by selecting a given
+point (i.e., a patch with known coordinates) and taking the corresponding row
+of the attention matrix, averaged across heads. Since, in every attention
+layer, each patch attends to every other patch, this visualization shows which
+patches are most similar to the selected point. For instance, if the point
+lies inside a cow, the attention highlights all the patches belonging to the
+cow. This indicates that the encoder is learning the individual identities of
+objects: the encoder is focusing on the \textit{what}.
+
+If we perform the same analysis on the decoder, we observe a different
+behavior. Here, the attention responses are concentrated on the corners or
+extremities of the object. These correspond to the attention weights of the
+object queries: after the decoder has generated a bounding box, it focuses on
+the object’s extremities to refine the prediction and produce accurate boxes.
+In this sense, the decoder is focusing on the \textit{where}.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/detr_encoder_attention.png}
+    \includegraphics[width=\linewidth]{images/detr_decoder_attention.png}
+\end{center}
+
+What do the object queries learn? Each chart corresponds to a single object
+query. It shows the distribution of object centers predicted by that query.
+The color of the points encodes the shape of the predicted boxes: green
+corresponds to small boxes, red to large horizontal boxes, and blue to large
+vertical boxes.
+
+We can see that each query tends to specialize in detecting objects in a
+specific region of the image, often focusing on small objects. Since object
+queries encode spatial priors, they can be interpreted as \underline{learned
+anchors}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/object_queries.png}
+\end{center}
+
+DETR was initially somewhat slow, so comparing it directly with one-stage
+detectors was not entirely appropriate. For this reason, the authors compare
+it with strong two-stage detectors, in particular Faster R-CNN, using a
+comparable number of parameters. An important aspect of their evaluation is
+that they aim to make the baseline as strong as possible. Instead of using an
+off-the-shelf Faster R-CNN model downloaded from the internet, they adopt more
+refined training recipes that have been developed over the years. By
+retraining Faster R-CNN using these improved settings, the comparison becomes
+fairer—essentially, it ensures that we are comparing oranges with
+oranges.\footnote{ This is also what should be done in practice or in
+production: even when there are competing ideas within a company and you want
+your approach to succeed, you should always strengthen the baseline as much as
+possible and then try to outperform it. }
+
+In terms of results, DETR shows better performance on large objects, while
+Faster R-CNN with FPN performs better on small objects. On COCO, the overall
+AP is comparable between the two methods. This behavior is expected, since
+Faster R-CNN relies on a FPN. This naturally raises the question: what happens
+if we integrate an FPN into DETR? This idea is explored in subsequent
+iterations of the model.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_results.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/od_where_to_go.png}
+\end{center}
+
+\cleardoublepage
+
+\subsection{Appendix}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix1.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix2.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix3.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix4.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[trim=0 0 1px 0, clip, width=\linewidth]{images/od_appendix5.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix6.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix7.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix8.png}
+\end{center}
 
 \cleardoublepage
 
