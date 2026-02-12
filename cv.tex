@@ -1363,40 +1363,65 @@ by Google with a heavily tuned setup).
 
 \section{Object detection}
 
-\paragraph{Problem definition}
-Understanding what are the weaknesses of a metric can help to exploit that to
-winning a competition but in a serious context, but understanding which
-metrics correlates, what creates to the value to the company it is super
-important, although is super difficult to do.
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/object_detection.png}
+\end{center}
 
 \begin{itemize}
     \item\textit{Input}: RGB image of size $W\times H$. 
-    \item\textit{Output}: a set of objects where each object $o_j$:
+    \item\textit{Output}: a set of ``objects'', where each object $o_j$
+        includes:
         \begin{itemize}
-            \item category $c_j\in[1,\ldots,C]$
-            \item bounding box $BB_j=[x_i,y_i,w_j,h_j]$ both the coordinates
-                and the width and height are continuous
-                however it is not great since the area that contains an object
-                may contain other thing that we don't in reality want. It may
-                better to segment the object.
+            \item \textbf{Category}: $c_j\in[1,\ldots,C]$ chosen from a fixed
+                list of known categories (i.e., a \textit{closed-world}
+                setting).
+            \item \textbf{Bounding box}\footnote{Bounding boxes are a \textbf{coarse approximation} of object extent -- they
+often include unwanted background pixels.}: $BB_j=[x_i,y_i,w_j,h_j]$ 
+                where $x_j,w_j\in[0,W-1]$ are the box center coordinates, and
+                $w_j,h_j$ are the width and height.
 
-            \item a confidence $\rho_j$ on the detection.
+                Both the coordinates and dimensions are \textbf{continuous
+                values}.
+            \item \textbf{Confidence score}: $\rho_j$, representing the model
+                confidence in the detection.
         \end{itemize}
 \end{itemize}
 
-Machine learning models typically don't deal with outputs of variable length,
-it is definitely more challenging than image classification since we don't
-need only output a category a "what" (the full image, we need merge
-information) but also a spatial info (the "where") (where we need to put a
-bounding box as tight as possible to the pixels of the object, find the limits
-of the object). It is a sort of multi-task
+There are two types of object detection:
+\begin{itemize}
+    \item \textbf{Modal object detection}: detects only the \textit{visible}
+        part of an object in the image.
+    \item \textbf{Amodal object detection}: predicts the \textit{full extent}
+        of an object, including occluded or invisible parts.
+\end{itemize}
 
-Typically also we need to deal with higher resolution input images than in
-image classification.
+In labeling, what we \textit{don't} want is what's shown in the figure above
+-- a mix of modal and amodal ground truth boxes. That kind of inconsistency
+can easily confuse the model during training. There is nothing worse than
+training a model on \textbf{inconsistent labels}. 
+
+In standard object detection, bounding boxes are \textbf{axis-aligned}. In
+\textbf{rotated object detection}, boxes can also be \textit{tilted},
+requiring an additional predicted value to represent the \textbf{rotation
+angle}.
+
+Object detection if more complex than image classification:
+\begin{itemize}
+    \item The number of detected objects varies from image to image, which
+        requires special handling in the model design.
+    \item The model has to learn both the ``what'' (the object category) and the
+        ``where'' (its location).
+    \item Detection tasks often operate with larger input images.
+\end{itemize}
 
 \subsection{Metrics} 
+Understanding the weaknesses of a metric can help exploit them to win a
+competition. But in a serious context, understanding which metrics correlate
+with and actually create value for the company is super important -- even
+though it’s very hard to do.
+
 To evaluate how well a predicted bounding box overlaps with the ground truth,
-we use \textbf{Intersection over Union (IoU)} metric:
+we use the \textbf{Intersection over Union (IoU)} metric:
 $$
 \begin{aligned}
     IoU(BB_i,BB_j)&=\frac{\text{area of intersection}}{\text{area of union}}
@@ -1406,6 +1431,7 @@ $$
               BB_i\cap BB_j\right\rvert}
 \end{aligned}
 $$
+Don't assume that every metric should have the same dynamic range.
 
 \begin{center}
   \includegraphics[width=0.4\linewidth]{images/iou_bbox.png}
@@ -1417,12 +1443,12 @@ $$
     \item 0.90 corresponds to perfect overlap
 \end{itemize}
 
-In practice, aiming for 100\% IoU is unrealistic.
+In practice, aiming for a 100\% IoU is unrealistic.
 
-To determine whether a detection is correct, we set a threshold $p_{IoU}$
-(e.g. 0.5). A predicted bounding box $BB_i$ is a \textbf{True Positive (TP)}
-if its IoU with ground-truth bounding box $BB_j^{GT}$ exceeds $p_{IoU}$ (and,
-in the case of multi-class detection, if the predicted class is correct):
+To decide whether a detection is correct, we set a threshold $p_{IoU}$ (e.g.,
+0.5). A predicted bounding box $BB_i$ is a \textbf{True Positive (TP)} if its
+IoU with ground-truth bounding box $BB_j^{GT}$ exceeds $p_{IoU}$ (and, in the
+case of multi-class detection, if the predicted class is correct):
 $$
 IoU(BB_i, BB_j^{GT})>p_{IoU}(\text{and }c_i==c_j^{GT})
 $$
@@ -1436,30 +1462,29 @@ FPs, and they inherently conflict with one another:
 \begin{itemize}
     \item To detect all object of interest, we aim for a high recall:
         $$\text{Recall}=\frac{TP}{\#GT\ boxes}$$
-    \item To avoid detecting ``false" objects, we aim for a high precision:
+    \item To avoid detecting ``false'' objects, we aim for a high precision:
         $$\text{Precision}=\frac{TP}{\# detections}$$
 \end{itemize}
 
-Each metric is trivial on its own. If we focus solely on one, it's easy to
+Each of these is trivial on its own. If we focus only on one, it's easy to
 exploit: we could output a huge number of boxes to maximize recall, or
 outputting nothing to maximize the precision (since a 0/0 case is defined as
-1). Our goal is to have a detector that maximizes both metrics simultaneously.
+1). Our goal is to have a detector that maximizes both simultaneously.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/precision_recall_tradeoff.png}
 \end{center}
 
-Each predicted bounding box comes with a confidence value. By setting a
-threshold to this score, we decide which detections to keep, directly
+Each predicted bounding box comes with a confidence score. By setting a
+threshold on this score, we decide which detections to keep, directly
 affecting the number of TPs and FPs. Now, if we sort all predictions by
 confidence (from highest to lowest) and progressively consider only those
 boxes with scores above a given threshold, we can compute the corresponding
 recall and precision for each subset. When we plot these values, we get the
-\textbf{precision-recall curve}.
-\footnote{Recall  either increases or stays the same as the confidence
-threshold is lowered. Since the denominator--the total number of ground-truth
-objects-- is fixed, adding more detection can only increase or maintain the
-recall value.}
+\textbf{precision-recall curve}.\footnote{Recall either increases or stays the
+same as the confidence threshold is lowered. Since the denominator--the total
+number of ground-truth objects-- is fixed, adding more detection can only
+increase or maintain the recall value.}
 
 \begin{center}
   \includegraphics[width=0.7\linewidth]{images/true_false_positives2.png}
@@ -1486,6 +1511,11 @@ them, resulting in the \textbf{Mean Average Precision (mAP)}.
         \text{Faces AP} = 0.387
     \end{array} \right. &\Rightarrow \text{mAP} = 0.595
 \end{align*}
+
+However, once the IoU threshold is fixed at 0.5, the mAP metric does not
+distinguish between detectors that achieve an IoU of 0.5, and those that reach
+0.9. Under such settings, both yield the same mAP score, providing no
+indication of better localization performance.
 
 The COCO dataset proposed an alternative way of computing mAP to better
 evaluate detector localization accuracy. Instead of using a fixed IoU
@@ -1515,44 +1545,1603 @@ In real-world applications, precision constraints may be imposed. For example,
 a system may require a minimum precision of 0.8, meaning that only the region
 of the PR curve where precision exceeds this threshold is considered.
 
-\paragraph{RoI Pool layer.} his purpose is to make a fixed spatial
-representation out of variable input size 
+\subsection{Viola Jones}
 
-convert activations inside region of interest int oactivation with fixed
-spatial dimensions
-we get dimensionality reductions to get into corner coordinates of the
-activation. since these coordinates are floating-point numbers, we make it
-integers by rounding them. even if it may seem an innocent operation, if we
-move in the activations just by a fraction of pixel there is a lot of stride
-between this activations and input image, so by moving by a pixel instead we
-are moving by 20 pixels and it necessarily evil
+The Viola Jones algorithm represents the first successful application of
+machine learning to computer vision. In the early 2000s, there was a strong
+need for reliable face detection systems, especially in mobile phones.
+Automatic face detection made features like autofocus possible. The
+Viola–Jones algorithm solved this problem and is still used today on low-power
+devices.
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{images/viola_jones_phone.png}
+\end{center}
+
+Three main innovations:
+\begin{itemize}
+    \item The use of \textbf{AdaBoost}, a meta-learning algorithm, to learn an
+        effective detector.
+    \item The use of \textbf{integral images} and a \textbf{cascade
+        architecture} to improve computational efficiency.
+\end{itemize}
+
+\paragraph{AdaBoost} \textbf{Boosting} is an \textbf{ensembling} technique
+that combines multiple \textbf{weak learners} into a single \textbf{strong
+learner}. A weak learner is a simple classifier that performs only slightly
+better than random guessing. It has been theoretically proven that, by
+sequentially combining weak learners, the overall accuracy can be
+monotonically improved.
+
+This means we do not need to invest excessive effort in designing highly
+sophisticated classifiers. Instead, we can rely on mid-tier classifiers and
+improve their performance through the boosting process.
+
+Formally, a strong learner can be represented as a linear combination of weak
+learners, where the weights are provided by the boosting algorithm.
+$$
+SL(x)=\sum_{j=1}^{M}a_jWL_j(x)>0
+$$
+During \textbf{training}, the boosting procedure is strictly sequential, which
+makes it relatively slow. The first weak learner is trained on the dataset,
+and each subsequent learner is trained to focus more on the samples that were
+misclassified by the previous ones.
+
+At \textbf{test time}, however, the weak learners can be evaluated in
+parallel. Each weak learner produces a prediction that is weighted by its
+corresponding coefficient $a_j$; the final decision is made by summing these
+weighed predictions.
+
+AdaBoost is essentially hyperparameter-free algorithm, except for the number
+of weak learners $M$. This number is typically chosen based on performance on
+a validation set or computational constraints.
+
+At the beginning, all training samples are assigned equal weights
+$w^{(i)=\frac{1}{N}}$. These weights form a probability mass function (PMF),
+meaning they sum to 1.
+
+For each weak learner $j = 1, \dots, M$, a classifier $WL_j$ is trained using
+the current weighted dataset. In practice, weak learners are often chosen as
+\textbf{decision stumps}, i.e., decision trees that threshold a single
+feature. Training a decision stump means trying different feature thresholds
+and selecting the one that maximizes the accuracy.
+
+The \textbf{weighted error} of the $j$-th weak learner is computed as:
+$$
+\epsilon_j = \sum_{i : WL_j(x^{(i)}) \neq y^{(i)}} w^{(i)}
+$$
+\begin{figure}[!ht]
+    \center
+    \includegraphics[width=\linewidth]{images/weak_learner_1.png}
+    \includegraphics[width=\linewidth]{images/weak_learner_1_2.png}
+    \caption{WL1}
+\end{figure}
+
+Then we define:
+$$
+\beta_j = \frac{1 - \epsilon_j}{\epsilon_j}
+$$
+This quantity represents the ratio between weighted accuracy and weighted
+error. We require each weak learner to perform better than random guessing,
+i.e., $\epsilon_j<0.5$; otherwise, it would not be useful.
+the weighted accuracy over the weighted error rate, since we don't want any
+weak learner that is worse than random chance, so it is like 0.5/0.5 and so
+the minimum bound is 1.
+
+Next, the weights of the \underline{misclassified examples} are multiplied by
+$\beta_j$, making them more important and forcing the next weak learner to
+focus on these harder samples:
+$$
+w^{(i)} \leftarrow w^{(i)} \beta_j
+$$
+After this update, the weights are renormalized so that they sum to 1 again.
+
+This means that, in the next iteration, the algorithm prefers a weak learner
+that performs well on the newly up-weighted samples.
+
+\begin{figure}[!ht]
+    \center
+    \includegraphics[width=\linewidth]{images/weak_learner_2.png}
+    \includegraphics[width=\linewidth]{images/weak_learner_3.png}
+    \caption{WL2 and WL3}
+\end{figure}
+
+Once all $M$ weak learners have been trained, they are combined into a single
+strong learner:
+$$
+SL(x)=\sum_{j=1}^M\ln(\beta_j) \, WL_j(x) 
+$$
+The final prediction is determined by the sign of this sum:
+$$
+SL(x) > 0 \Rightarrow \text{positive class}, \quad SL(x) < 0 \Rightarrow \text{negative class}.
+$$
+The parameter $\beta_j$ measures how good a weak learner is.
+If the learner performs well (i.e., has a small error $\epsilon_j$), then
+$\beta_j$ becomes large, giving the learner a higher weight in the final
+strong classifier. 
+
+If the learner performs poorly (large $\epsilon_j$), $\beta_j$ becomes small,
+reducing its influence on the final decision. 
+
+Thus, $\beta_j$ acts as a weight that determines the importance of each weak
+learner in the overall strong classifier.
+
+\begin{center}
+  \includegraphics[width=0.9\linewidth]{images/strong_learner.png}
+\end{center}
+
+\paragraph{Haar-like features}
+
+For real-time face detection, we need a method that is extremely fast. The
+task is binary classification: decide whether a given image patch contains a
+face (+1) or not (−1). Viola–Jones achieves this using very simple features
+called Haar-like features.
+
+A Haar-like feature works as follows:
+\begin{itemize}
+    \item Select a rectangular region within the image.
+    \item Divide it into sub-rectangles.
+    \item Compute the sum of pixel intensities in each sub-rectangle.
+    \item Some regions are assigned positive weights, others negative weights.
+    \item The feature value is the weighted difference between these sums.
+    \item If this value exceeds a threshold, the classifier outputs +1 (face);
+        otherwise −1 (non-face).
+\end{itemize}
+$$
+WL_j(x)=\begin{cases}
+    \item 1 & \text{if }s_jf_j\geq s_jp_j
+    \item -1 & \text{otherwise}
+\end{cases}
+$$
+The intuition is that faces exhibit characteristic patterns of darker and
+lighter regions. For example:
+\begin{itemize}
+    \item The eye region is typically darker than the cheeks.
+    \item The nose can appear as a vertical bright region between two darker vertical areas.
+\end{itemize}
+
+To define a Haar feature, we must choose:
+\begin{itemize}
+    \item The shape (two-rectangle, three-rectangle, four-rectangle patterns, etc.)
+    \item The size
+    \item The position within the image window
+\end{itemize}
+
+Even with these constraints, the number of possible features is very large.
+For a $24\times24$ detection window, there are approximately 160,000 possible filters
+(decision stumps).
+
+Clearly, we cannot use all of them. Instead, AdaBoost is used to select a
+small subset of the most informative features -- those that most improve
+classification accuracy. AdaBoost combines these weak classifiers into a
+strong classifier.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/haar_features.png}
+\end{center}
+
+However, applying rectangular filters directly on images is not fast enough.
+To compute the sum of pixel values inside rectangular regions, we could use
+nested for-loops, but this approach is computationally expensive.
+
+To address this issue, Viola–Jones introduces an auxiliary data structure
+called the \textbf{integral image}. For every new frame, we first compute its
+integral image, which is then used to efficiently evaluate \underline{all}
+rectangular filters.
+
+The integral image is defined such that each pixel contains the sum of all
+pixel intensities in the original image from the origin $(0,0)$ up to that
+pixel location $(i,j)$. Formally, the integral image at location $(i,j)$ is:
+$$
+I_{int}(i,j)=\sum_{i'\leq i,j'\leq j}I(i',j')
+$$
+This representation allows us to compute the sum of pixel intensities within
+any rectangular in \text{constant time}.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/integral_images_1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/integral_images_2.png}
+\end{center}
+
+At test time, the strong classifier is applied to all spatial locations in the
+image using a sliding window approach.
+
+Since faces in test images are not necessarily $24\times24$ pixels,
+multi-scale detection is required. Typically, scale invariance is achieved by
+resizing the image. However, in Viola–Jones, instead of resizing the image, we
+rescale the rectangular features themselves. By changing the size of the
+filters and leveraging integral images, we can still compute features very
+efficiently at different scales.
+
+Nevertheless, even with integral images, the computation remains expensive. A
+strong classifier typically requires at least 200 weak learners, and
+evaluating all of them at every sliding window location would still be too
+costly for real-time performance, especially given the hardware constraints at
+the time.
+
+Object detection is inherently an imbalanced problem: in most images,
+approximately 99\% of the windows correspond to background, and only about 1%
+contain a face. Moreover, many image patches are trivial to classify as
+non-face.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/sliding_window_detector.png}
+\end{center}
+
+This observation leads to the next key innovation of Viola–Jones:
+\textbf{Cascade}. The cascade explicitly exploits the fact that, in an image,
+objects (such as faces) appear far less frequently than background regions.
+For example, in a $640\times480$, the number of possible $24\times24$ sliding
+windows is:
+$$
+(640-24+1)\times(480-24+1)=617*457\approx282,000
+$$
+Among these ~282,000 patches, typically only a few actually contain faces.
+This means that the vast majority of computation is wasted evaluating many
+features on background regions.
+
+The cascade addresses this inefficiency by organizing the classifier as a
+sequence of stages. At each stage we simply ask: \textit{is there a face or
+not}?
+\begin{itemize}
+    \item If the classifier says \textit{NO FACE}, we \textbf{immediately stop
+        computation for that patch} and exit.
+    \item If it says \textit{FACE}, we run another weak learner (or another
+        stage of weak learners) and check again.
+    \item And we continue like this, stage after stage.
+\end{itemize}
+
+Early stages are trained to achieve very high recall (ideally close to 100\%)
+on validation data. In other words, they should almost never reject a true
+face. Even if their precision is low, this is acceptable. The reason is that
+when a stage outputs NO FACE, we want to trust that decision and safely
+discard the patch.
+
+For example, the classifier using only the two features presented above, can
+rejects about 60\% non-faces windows in an image without discarding faces and
+very limited computation.
+
+Training becomes slower because it is sequential: each stage depends on the
+results of the previous one. The procedure is the following:
+\begin{itemize}
+    \item Train the first classifier on all patches.
+    \item Keep only the patches that survive.
+    \item Train the next classifier only on those.
+    \item Repeat the process for the following stages.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/cascade_viola_jones.png}
+\end{center}
+
+\paragraph{Non maxima suppression (NMS)}
+Object detectors may fire multiple times around objects, creating a cluster of
+mostly overlapping bounding boxes.
+
+The usual post-processing step, known as NMS, filters these boxes using the
+following steps:
+\begin{enumerate}
+    \item Rank the boxes from highest to lowest confidence; select the top one to go to output.
+    \item Check all other boxes: if they overlap enough with the selected box (based on a threshold), they are pruned.
+    \item Repeat.
+\end{enumerate}
+
+However, NMS struggles with overlapping objects because it relies on a fixed
+IoU threshold. This often leads to false negatives, where valid objects are
+incorrectly suppressed because they overlap significantly with a
+higher-confidence detection.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/overlapping_boxes.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/nms_limitation.png}
+\end{center}
+
+
+\subsection{Object detection with CNNs}
+
+\textbf{Object localization} can be seen as an intermediate step between image
+classification and full object detection. While detection identifies multiple
+objects, localization assumes a simplified setting where each image contains
+\textbf{exactly one object}. The objective is two-fold: predict the object
+class label and define its spatial position via a single bounding box. Given
+its similarity to classification, this task naturally leverages standard
+classification architectures.
+
+The pipeline begins with the usual feature extractor. Then, on top of the
+extracted features, two parallel heads are attached:
+\begin{enumerate}
+    \item \textbf{A Classification Head:} the output channels equal the
+        \textbf{number of possible objects}.
+    \item \textbf{A Regression Head:} the output channels equal \textbf{4}
+        (corresponding to bounding box coordinates).
+\end{enumerate}
+
+Training requires optimizing a \textbf{multi-task loss} composed of: 
+
+\begin{itemize}
+    \item \textbf{Classification Loss ($L_{cls}$):} Typically standard
+        Cross-Entropy loss.
+    \item \textbf{Localization Loss ($L_{loc}$):} A regression loss, such as
+        MSE loss, calculated between the predicted coordinates and the ground
+        truth.
+\end{itemize}
+
+Because these losses may have different numerical scales, a hyperparameter
+$\lambda$ is used to balance the two. 
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/object_localization.png}
+\end{center}
+
+A first attempt to generalize an object localization network to object
+detection is to train the network on windows and then apply it in a
+sliding-window fashion over the image. However, this approach present several
+challenges.
+
+First, we need to introduce a \textit{background}\footnote{When the
+ground-truth class for a window is background, the localization loss is not
+computed} class to handle windows that do not contain any object. However,
+this immediately leads to a heavily class imbalance problem, since the vast
+majority of windows correspond to background. As a result, the way minibatches
+are constructed becomes critical: we must ensure a sufficient number of
+positive samples in each minibatch. While negative samples can be randomly
+subsampled, this often results in mostly \textit{easy} negatives, whereas
+\textit{hard} negatives are far more informative for training.
+
+The main issue, however, is computational. A sliding-window detector quickly
+becomes impractical due to the huge number of windows it must evaluate. 
+
+To solve this, researchers sought to reduce the number of candidate boxes by
+using non-learned algorithms designed to generate ``region proposals''. A
+prime example of this is \textbf{Selective Search}. Its goal is to identify
+manageable number of regions (e.g., 2000) that are \textbf{likely} to contain
+an object.
+
+Selective Search operates using a bottom-up approach. It begins by over
+segmenting the image into many small, highly uniform regions known as
+\textbf{superpixels}. From there, the algorithm iteratively aggregates these
+superpixels based on similarity scores calculated from color, texture, and
+size. The two most similar regions are grouped together, and new similarity
+scores are calculated for the resulting merged region and its neighbors. Every
+step of this merging process generates a candidate bounding box, creating a
+hierarchy of proposals at various scales. This method was specifically
+developed to speed up object detection by replacing the exhaustive
+sliding-window search.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/selective_search.png}
+\end{center}
+
+\subsubsection{Two-stage detectors}
+
+The first CNN-based architecture for object detection, \textbf{R-CNN},
+utilizes Selective Search to generate approximately 2,000 region proposals
+from an input image. These proposals are warped into a fixed canonical shape
+(e.g., $224\times224$) to match the input requirements of a backbone network,
+such as AlexNet. For each proposal, features are extracted and passed to two
+heads: one that assigns a class to the region and another that predicts
+\textbf{bounding box corrections} (deltas).
+
+Why use deltas? Since the Selective Search already provides an initial
+candidate box, the network only needs to refine these coordinates to fit more
+tightly around the object. Predicting these relative adjustments--rather than
+absolute coordinates--simplifies the task for the model to learn.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/region_based_cnn.png}
+\end{center}
+
+In R-CNN, the network does not predict raw pixel shifts for the bounding
+boxes. Instead, bounding box corrections are parametrized based on two key
+observations:
+
+\begin{itemize}
+    \item We want larger boxes to move their centers more than smaller ones
+        for the same predicted value. If the network predicts a shift, we
+        scale that shift by the box own width and height. This makes the
+        learning process \textit{scale-invariant}, meaning the network doesn't
+        have to learn different ``strengths'' of movement for different object
+        sizes.
+        $$x = x_{SS} + w_{SS} \Delta \hat{x}$$
+        $$y = y_{SS} + h_{SS} \Delta \hat{y}$$
+    \item Neural networks are typically initialized with small weights,
+        meaning that they naturally tend to output numbers close to zero at
+        start. To handle this, we use \textit{log-space scaling} for the width
+        and height.
+
+        The predicted correction ($\Delta \hat{w},\Delta \hat{h}$) are passed
+        through an exponential function. This ensures that:
+        \begin{itemize}
+            \item If the networks predicts 0, then $\exp(0)=1$, and the box
+                size remains unchanged.
+            \item Positive predictions result in an increase in size.
+            \item Negative predictions result in a reduction.
+        \end{itemize}
+        $$w = w_{SS} \exp(\Delta \hat{w})$$
+        $$h = h_{SS} \exp(\Delta \hat{h})$$
+\end{itemize}
+
+By inverting these expressions, we can derive the \textit{target
+deltas} that the network should output given a ground-truth box:
+$$
+\begin{aligned}
+    \Delta x &= (x_{GT} - x_{SS}) / w_{SS} \\
+    \Delta y &= (y_{GT} - y_{SS}) / h_{SS} \\
+    \Delta w &= \ln(w_{GT} / w_{SS}) \\
+    \Delta h &= \ln(h_{GT} / h_{SS})
+\end{aligned}
+$$
+
+\paragraph{Box Assignment Strategy} The final step is determining which
+Selective Search proposals are responsible for predicting specific
+ground-truth objects during training:
+\begin{itemize}
+    \item \textit{Positive samples}: we implemented ``\textit{nearness}''
+        criterion using the IoU metric. For each Selective Search box, we find
+        the ground-truth box with the \textbf{most overlap}. If the IoU
+        between the proposal and this ground-truth is above a threshold, the
+        proposal is assigned the ``responsibility'' of predicting that object.
+        We then compute the target deltas and minimize the error between them
+        and the predicted deltas.
+    \item \textit{Negative samples}: All other Selective Search boxes are
+        considered as \textbf{background}. These samples do not participate in
+        the regression loss, only to the classification loss.
+\end{itemize}
+
+
+\begin{figure}[!ht]
+    \center
+  \includegraphics[width=\linewidth]{images/region_cnn_pascal_results.png}
+  \caption{R-CNN results on the PASCAL VoC dataset. Much like AlexNet did on
+  classification, R-CNN significantly outperformed previous methods based on
+shallow machine learning.}
+\end{figure}
+
+The primary limitation of the original R-CNN architecture is its extreme
+computational cost. The model performs a separate CNN forward pass for every
+single region proposal. With approximately 2,000 regions per image, the number
+of FLOPs explodes, making the inference process incredibly slow.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/rcnn_flops_limitation.png}
+\end{center}
+
+Instead of processing region proposals individually, the CNN backbone (e.g.,
+AlexNet layers up to \texttt{conv5}) is run only \textbf{once on the entire
+image}. For each proposal, we look at the features computed in this activation
+map and extract them using an operation called \textbf{RoI Pool}. This
+extracts a representation of a fixed size, which is necessary because
+variable-sized region proposals cannot be fed directly into the fully
+connected layers (\texttt{fc6+fc7}) to remain compatible. These layers act as
+a small per-region network to output class and bounding box predictions.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/fast_rcnn.png}
+\end{center}
+
+The RoI Pool layer begins projects the region corner coordinates onto the
+activation map. Since the resulting coordinates are floating-point numbers,
+they must be converted to integers by rounding them (``snapping'') to align
+with the feature map grid. While this seems like an innocent operation, it
+causes significant misalignment. Because of the large stride relative to the
+input image, a small rounding error in the activation space is amplified;
+shifting by a single pixel in the feature map might correspond to a
+displacement of 20 pixels in the original image.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/roi_pool_layer1.png}
+    \includegraphics[width=\linewidth]{images/roi_pool_layer2.png}
+    \caption{RoI Pool}
+\end{figure}
+
+The output spatial dimensions (e.g., $H_o\times W_o=3\times3$) are
+hyperparameters. To determine them, we must look at the architecture of the
+network subsequent fully connected layer (e.g., \texttt{fc6} in AlexNet) and
+ensure that the flattened size of our RoI Pool output matches the number of
+input neurons that the layer expects.
+
+Once the output size $H_o\times W_o$ is fixed, the proposal region is divided
+into a grid cells of that size. Since the region dimensions $H_r\times W_r$
+are rarely perfectly divisible by the output dimensions, the grid cells are
+divided somewhat unevenly using an approximate procedure. For each grid cell,
+we apply \textit{max pooling} to extract a single value.
+
+It is important to note that both the initial coordinate snapping and this
+approximate binning for max pooling introduce quantization errors, reducing
+the spatial precision of the features.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/fast_rcnn_flops.png}
+\end{center}
+
+\begin{figure}[!ht]
+    \includegraphics[width=\linewidth]{images/fast_rcnn_with_modern_backbones.png}
+    \caption{
+        While originally designed with AlexNet, Fast R-CNN can be adapted for
+        modern architectures like ResNet. In this configuration, the network
+        is typically split: layers up to the end of Stage 3 are used as
+        backbone, while the layers of Stage 4 and the final global average
+    pooling are used as the per-region network. }
+\end{figure}
+
+Fast R-CNN uses the same bounding box correction mechanism as R-CNN, but it
+adopts a \textbf{smooth L1 loss} (also known as \textbf{Huber loss}) for
+regression.
+
+If we take the L2 loss, it grows with the square of the error. When we have
+hard-to-classify examples, they act as outliers and give rise to very high
+values in the loss. It is a nice thing to have when we are closing to zero,
+because the network is forced to focus on the small remaining errors. However,
+when we have outliers, they generate massive gradients that can overwhelm the
+rest of the training signal. We do not want tot focus on these outliers, and
+that is the main idea behind the Huber loss.
+
+The idea is simple: when we are far from zero, we stop using the L2 loss and
+switch to the L1 loss. The L1 loss gives the same gradient magnitude
+everywhere regardless of how large the error is.
+
+So the gradient is:
+\begin{itemize}
+    \item \textit{Far from zero}: Clipped to a constant value (like L1), so
+        outliers don't explode the gradient.
+    \item \textit{Close to zero}: Proportional to the error (like L2),
+        ensuring smooth convergence.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/huber_loss.png}
+\end{center}
+
+Despite the improvements introduced by Fast R-CNN, Selective Search remains a
+major bottleneck in terms of speed. In fact, Selective Search alone takes
+roughly 2 seconds per image, out of a total 2.3 second processing time.
+Moreover, Selective Search is a fixed, ``hand-crafted'' algorithm and cannot
+learn from data.
+
+\textbf{Faster R-CNN} replaces Selective Search with the \textbf{Region
+Proposal Network (RPN)}. This allows the network to \textit{learn} how to
+propose regions, making the entire object detection pipeline end-to-end
+trainable and significantly faster.
+
+The RPN is a small neural network that slides over the feature map produced by
+the backbone CNN. For every cell in the feature map of size $H_L\times W_L$,
+the RPN outputs predictions through two fully convolutional heads:
+\begin{itemize}
+    \item \textbf{Objectness score}: A 2-channel output that predicts whether
+        a region corresponds to a foreground object or background, resulting
+        in an output of size $H_L\times W_L\times 2$.
+    \item \textbf{Proposal bounding box}: A 4-channel output that predicts the
+        coordinates for the proposal\footnote{The predicted bounding box is
+        not constrained to lie within the sliding window and may extend over
+    it.}, resulting in an output of size $H_L\times W_L\times 4$.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/region_proposal_network1.png}
+\end{center}
+
+However, regressing a bounding box from scratch is a difficult problem.
+Previously, this difficulty was mitigated by using Selective Search proposals
+as a starting point. The network only needed to \textit{refine} existing
+bounding boxes rather than generate them from nothing. However, in Faster
+R-CNN, these external proposals no longer exist. 
+
+To simplify the RPN job, we use \textbf{Anchors}--prespecified, a
+\textit{priori} bounding boxes that serve as starting points. Instead of
+solving object detection from nothing, the RPN learns to \textbf{correct}
+these anchors. These priors are defined based on:
+\begin{itemize}
+    \item \textit{Aspect ratios}: to handle square horizontal, or vertical
+        shapes.
+    \item \textit{Scales}: to handle small, medium and large objects. 
+\end{itemize}
+
+So for every cell, the RPN outputs $k$ objectness scores and $k$ bounding-box
+corrections following the same parametrization used in R-CNN, where $k$ is the
+number of predefined anchors\footnote{Only the top $K$ proposals with the
+highest objectness scores are selected for the next stage.}. Each group of
+output channels corresponds to a specific anchor at that location.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/rpn_k_anchor_corrections.png}
+\end{center}
+
+\begin{figure}[!ht]
+    \center
+    \includegraphics[width=0.5\linewidth]{images/anchors_grid.png}
+    \caption{Visualization of the anchor grid. For a feature map of size
+        $H_L\times W_L$ and with $k$ prespecified anchors per location, the RPN
+    produces a total of $kH_LW_L$ potential region proposals.}
+\end{figure}
+
+The RPN itself is implemented as a lightweight two-layer convolutional neural
+network. The final \texttt{Conv1x1} layers can be interpreted as sliding fully
+connected layers, similar to the idea introduced in \textit{Network in
+Network}, applied densely across the feature map.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/RPN_implementation.png}
+\end{center}
+
+\paragraph{Training RPNs} With RPNs matching is more complex because we start
+with a dense grid of fixed anchors ($k$ per location). We must decide which of
+these anchors takes responsibility for predicting a specific object.
+
+Given an image and a ground-truth bounding box $BB_{GT}$, we assign a
+label--positive, negative, or ignored--to each anchor $BB_A$ based on its IoU
+overlap:
+\begin{enumerate}
+    \item \textbf{Positive anchors}: We treat an anchor as a positive
+        sample--meaning it is responsible for predicting that object--if
+        either of the following conditions is met:
+        \begin{itemize}
+            \item \textit{High overlap}: The anchor has an $\text{Io}U > 0.7$ with any GT box.
+            \item \textit{Highest overlap (Fallback)}: If no anchor meets the
+                0.7 threshold for a specific ground-truth, we assign the
+                anchor with the highest available IoU overlap to ensure that
+                the object is not missed.
+        \end{itemize}
+    \item \textbf{Negative anchors}: If an anchor has an $\text{IoU} < 0.3$ with all GT
+        boxes, it is labeled as negative. These anchors are trained to predict
+        ``no object''.
+    \item \textbf{Ignored anchors}: Anchors that fall between these thresholds
+        ($0.3 \leq \text{IoU} \leq 0.7$) are considered ambiguous. We
+        \textbf{do not supervise} these anchors, effectively excluding them
+        from the loss calculation to prevent the network from learning on
+        borderline cases.
+\end{enumerate}
+
+This strategy implies that multiple anchors can be supervised to predict the
+same ground truth object. We want every reasonable anchor to attempt the
+prediction; duplicate predictions will be filtered out later during inference
+using Non-Maximum Suppression (NMS).
+
+\begin{center}
+  \includegraphics[width=0.25\linewidth]{images/rpn_matching.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/faster_rcnn_results.png}
+\end{center}
+
+\paragraph{Bridging the spatial gap} In standard Faster R-CNN, the RPN
+operates only on the last activation layer of the feature extractor. These
+features are semantically rich, as they encode high-level information that is
+well suited for classifying objects.
+
+However, these deep features suffer from \textbf{very coarse spatial}
+resolution due to the large stride of the network. As a result, if an object
+is smaller than the effective grid size at this stage, it may completely
+disappear, as its features are merged with the background.
+
+To achieve scale invariance, traditional computer vision algorithms like SIFT
+employ \textbf{image pyramids}. Rather than relying on a single input
+resolution, these methods construct a multi-scale representation by upsampling
+and downsampling the original image. Features are then computed independently
+at each level of the pyramid, ensuring the same set of features are robustly
+captured regardless of their size.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/image_pyramid.png}
+\end{center}
+
+We could theoretically address this by running the CNN backbone on the same
+image resized to multiple scales. While this works, it requires recalculating
+the feature map for every scale, which increases the runtime significantly.
+
+A key observation is that a pyramidal structure already exists \textit{inside}
+the CNN, where each stage produces feature maps with different strides and
+distinct characteristics. While the early stages possess the high spatial
+resolution necessary for reasoning about small objects, they consist primarily
+of low-level features. In contrast, the deeper layers become semantically
+enriched but lose the fine spatial details found at the start.
+
+Consequently, if we simply attach a Region Proposal Network (RPN) to every
+intermediate activation, we avoid the runtime penalty of image pyramids;
+however, as we move backward through the stages, the proposals become
+progressively worse because the quality of \textbf{the features degrades}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/cnn_image_pyramid.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/cnn_stage_pyramid.png}
+\end{center}
+
+So, what we really want is to run the backbone through the image only once for
+efficiency, but at the same time, we want to drastically increase the quality
+of the proposals we get when running RPN on those intermediate feature maps.
+
+The correct approach to achieve this is through \textbf{Feature Pyramid
+Network}.
+
+The question is: can we somehow combine these rich features with the previous
+shallower ones? Can we \textbf{hallucinate} activations that possess both high
+spatial resolution \textit{and} a lot of semantic information? Can we design
+an operation that fuses the lower-semantic/higher-resolution activation from
+the previous stage with the rich features extracted from the last activation?
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/feature_pyramid_network.png}
+\end{center}
+
+To do this, we create the so-called ``\textbf{Top-down path}''. Here is how
+the mechanism works:
+\begin{itemize}
+    \item We start with high-level features (which have a lot of channels but
+        just few pixels) and we \textbf{upsample} them--fixing the resolution
+        so we can perform the addition.
+    \item Simultaneously, we take the lower-level features (which have higher
+        resolution but fewer channels) and pass them through a
+        \texttt{Conv1x1}. This fixes the number of channels so it matches the
+        layer above.
+    \item Then, we simply \textbf{sum} them.
+\end{itemize}
+
+After we have summed them, we perform a \texttt{Conv3x3}--also called a
+\textbf{resize convolution}--to reduce aliasing artifacts and smooth things a
+bit after the upsample.
+
+Finally, those fused activations are fed to the RPN. The anchors we use on
+those activations can be specialized:
+\begin{itemize}
+    \item On the deep, low-resolution maps, we assign large anchor scales to
+        detect larger objects, while varying the aspect ratios.
+    \item On the early, high-resolution maps, we assign small anchor scales to
+        detect smaller objects, using the same set of aspect ratios.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/fpn_operation.png}
+\end{center}
+
+So now, the output of our feature extractor is no longer a single activation
+map, but a pyramid of activations. All these maps have the same number of
+channels, but the number of pixels doubles at every level of the pyramid (as
+we go down).
+
+We run the RPN on each of those activations independently. Since we have a
+specific set of anchors assigned to each level based on their size, we get
+proposals for different scales from different levels.
+
+But here is the catch: if the RPN found a proposal using features from level
+$P_3$, why not just extract features from $P_3$ for the next step? 
+
+Remember that the RPN warps the anchor to fit the object better. Even if we
+start from a medium-sized anchor on $P_3$, the resulting proposal might be
+much smaller than the anchor and end up being tiny. Thus, there is a rule to
+reassign the output of the RPN to a  different level of pyramid for the next
+step.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/faster_rcnn_with_fpn.png}
+\end{center}
+
+Regardless of whether an FPN is utilized, these architectures fall under the
+umbrella of \textbf{two-stage detectors}. We can think of them as a
+\textbf{two-layer cascade}. The RPN acts as a preliminary filter, discarding
+``easy negatives'' (background) while retaining the hardest-to-discriminate
+instances. The second stage then refines these proposals.
+
+To improve speed, the logical candidate for removal is the second stage. Since
+the RPN already successfully \textbf{generates} bounding box proposals from
+anchors, the second stage is primarily responsible for assigning class labels
+and further \textbf{refining} coordinates.
+
+Therefore, by eliminating the RoI Pooling and the per-region network (the
+second stage) and tasking the RPN with classification, the architecture
+evolves into a \textbf{one-stage detector}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/from_two_to_one_stage_detectors.png}
+\end{center}
+
+\subsubsection{One-stage detectors}
+
+Now the RPN becomes the detector head. All the machinery built before (Feature
+Extractor + FPN) is still here. We can generally think of the output in two
+ways:
+
+\begin{enumerate} 
+    \item \textbf{Predict C+1 scores:} We treat ``background'' as its own
+        class (common in SSD or RetinaNet). 
+    \item \textbf{Predict C scores plus an Objectness score}: We only proceed
+        to look at the C class channels if this objectness score is
+        sufficiently high (i.e., we threshold or rank boxes based on it)
+        (common in YOLO family).
+\end{enumerate}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/one_stage_detectors.png}
+\end{center}
+
+\paragraph{The YOLO Family} The most prominent family of one-stage detectors
+is \textbf{YOLO} (You Only Look Once). It uses a \textbf{custom backbone
+called DarkNet-53}, which is optimized to have a good trade-off between
+classification accuracy and speed.
+
+DarkNet-53 is essentially a bottleneck ResNet, but with modified bottleneck
+residual blocks. While a standard ResNet block uses a sequence of
+\texttt{Conv1x1} → \texttt{Conv3x3} → \texttt{Conv1x1}, DarkNet-53 merges the
+latter two operations. This modified convolution simultaneously performs
+spatial reasoning and increases the number of channels, an optimization
+designed to improve inference speed.
+
+In the FPN, instead of summing features in the top-down path during fusion,
+YOLO uses concatenation. Mathematically, the difference between summation and
+concatenation is minimal here, because the subsequent convolution effectively
+performs a weighted sum of the concatenated activation maps.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/yolo_v3.png}
+\end{center}
+
+\paragraph{Learning Anchors} Instead of arbitrarily specifying prior sizes, we
+look into the data to find better priors. We perform \textbf{K-means
+clustering} on the training-set bounding boxes to group them according to
+their shapes. The distance metric used for clustering is defined as:
+$$1-IoU(BB_{centroid},box)$$
+Since IoU measures similarity, subtracting it from 1 provides a distance
+value: the higher the overlap, the smaller the distance.
+
+The usual problem with K-means is determining the right value for $K$. The
+more anchors we have, the better the performance; this is a common
+characteristic of anchors since we are essentially ``brute forcing'' object
+detection. However, there is a trade-off between this brute-force accuracy and
+computational efficiency. In YOLOv2, the authors used 5 anchors, while YOLOv3
+used 9 anchors to distribute them evenly across the three levels of the
+pyramid.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/learned_anchors.png}
+\end{center}
+
+YOLO has been a highly successful architecture, but after YOLOv3 its
+development became fragmented. While the first versions were designed by the
+original author, subsequent iterations were proposed by different groups,
+often almost simultaneously. As a result, versions such as YOLOv3, YOLOv4, and
+YOLOv5 appear close in time but do not form a coherent sequence of works.
+Instead, the YOLO name was often used more to attract attention than to
+indicate clear evolutionary progress.
+
+Despite this fragmentation, most innovations introduced in computer vision
+eventually find their way into the YOLO family. In this sense, YOLO models
+often act as a convergence point for ideas developed elsewhere, rather than a
+sources of entirely novel concepts.
+
+Currently, Ultralytics actively maintains and develops the YOLO family. Their
+focus is not necessarily on proposing new architectural innovations, but
+rather on integrating effective ideas from the literature. When a technique
+proves successful, it is often incorporated into their YOLO implementations.
+
+For this reason, when studying YOLO-based models, it is often more useful to
+focus on the original papers where specific ideas were first introduced,
+rather than on the YOLO version numbers themselves. In many YOLO papers, a
+significant portion of the performance gains comes from carefully designed
+training recipes rather than from fundamentally new architectural components.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/yolo_evolution.png}
+\end{center}
+
+\paragraph{RetinaNet} From an architectural perspective, RetinaNet is
+relatively straightforward. It consists of a standard ResNet backbone with an
+FPN. At each level of the FPN, two distinct sub-networks (heads) are attached:
+one for classification and one for bounding box regression.
+
+Unlike the RPN, these heads are deeper, consisting of stacks of
+\texttt{Conv3x3} layers. Moreover, the classification and regression heads
+\underline{do not} share parameters. This design choice stems from the
+fundamental difference between the two tasks: classification requires
+aggregating information, whereas bounding box regression requires precise
+local reasoning. Consequently, decoupling the parameters allows the model to
+learn these conflicting feature representations independently.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/retina_net.png}
+\end{center}
+
+\subsubsection{Class imbalance}
+
+\paragraph{Focal Loss}
+
+The key innovation of RetinaNet wasn't the architecture; it was the
+\textbf{loss function}. In particular, it addresses the severe class imbalance
+inherent in one-stage object detectors.
+
+In two-stage detectors, this imbalance is handled implicitly. The first stage
+(e.g., the RPN) filters candidate regions, and the second stage trains only on
+the top-scoring proposals. As a result, training focuses on hard
+negatives--regions that are difficult to distinguish from objects. This
+cascade naturally mitigates class imbalance.
+
+One-stage detectors, on the other hand, predict objects densely over the
+image. They produces $K\times H\times W$ predictions, where $K$ is the number
+of anchors per spatial location. This means that training requires supervision
+for an enormous number of predictions, the vast majority of which correspond
+to the background. Although one could randomly sample a minibatch (typically
+keeping all positives and sampling negatives) this strategy tends to select
+mostly easy negatives due to the class imbalance.
+
+Why not train on all predictions? The problem is that easy negatives, while
+easy, do not yield exactly zero loss. Given that there can be tens or hundreds
+of thousands of such examples, their cumulative contribution to the loss --
+and therefore to the gradient -- dominates training. The resulting gradient
+points in the direction that the reduces the loss on these easy examples,
+instead of focusing on the hard negatives that are misclassified. In a sense,
+\underline{easy negatives overwhelm training}, leading to suboptimal models
+that are less effective at discriminating between positive and negative
+bounding boxes.
+
+Before RetinaNet, object detection methods worked at the minibatch level
+rather than on all predictions because there was no effective way to handle
+the overwhelming number of easy negatives. The minibatch was assembled using
+\textbf{hard negative mining}, typically as follows:
+\begin{enumerate}
+    \item Compute the classification loss for each anchor at every spatial
+        position.
+    \item Sort the negative anchors by their loss.
+    \item Apply NMS to avoid selecting multiple anchors in the same area.
+    \item Pick the top negatives to form the minibatch, often maintaining a
+        3:1 ratio of negatives to positives.
+\end{enumerate}
+
+However, this approach only allows the network to see a \textit{subset of the
+negative examples} in training, discarding many predictions. RetinaNet
+addresses this limitation by attempting to supervise all boxes, solving the
+problem of overwhelming easy negatives by working at the \textbf{loss level}.
+
+The binary cross-entropy (BCE) loss is defines as
+$$
+BCE(p,y)=\begin{cases}
+    -\ln(p) & \text{if }y=1\\
+    -\ln(1-p) & \text{otherwise}
+\end{cases}
+$$
+where $p$ is the model predicted probability that $y=1$ (object presence). For
+convenience, we define:
+$$
+p_t=\begin{cases}
+    p & \text{if }y=1\\
+    1-p & \text{otherwise}
+\end{cases}
+$$
+Then, BCE can be rewritten as:
+$$
+BCE(p,y)=BCE(p_t)=-\ln p_t
+$$
+This formulation is \underline{agnostic} to foreground or background: $p_t$
+simply represents the model predicted probability for the true class. 
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{images/focal_loss.png}
+\end{center}
+
+When $p_t$ is high, the example is well-classified -- whether it is a
+foreground or background. However, as shown in the figure above, even
+well-classified examples have \textbf{non-negligible loss}, which is not so
+different from that completely misclassified examples. As a result, if all
+predictions are supervised, these easy examples dominate the total loss. This
+explain why training on l negative examples without any modification would
+fail.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/focal_loss_example.png}
+\end{center}
+
+To solve this, RetinaNet introduces \textbf{Focal Loss (FL)}, which
+\textbf{down-weights well-classified examples}:
+$$BFL(p_t)=-(1-p_t)^{\gamma}\ln p_t$$
+Here, $\gamma$ is the \textbf{focusing} hyperparameter, typically set to 2.
+
+The focal loss is always smaller than the cross-entropy loss. It is called
+\textit{focal} not simply because it reduces the loss on well-classified
+examples, but because the reduction is \textbf{much stronger based on their
+easiness}. This is a relative effect: although FL lies below BCE for all
+values of  $p_t$, the reduction for well-classified examples is orders of
+magnitude larger than for hard ones.
+
+This mechanism makes it possible to train on all negative examples without
+letting easy negatives overwhelm the loss and dominate the training.
+
+\paragraph{Class weights}
+
+Usually, when we have a class imbalance problem, we address it using
+\textbf{class weights}, which change the cost of misclassifying minority
+samples. This strategy addresses an \textbf{orthogonal issue} compared to the
+focal loss. Specifically, while \textbf{focal loss} modulates the importance
+of \textbf{easy versus hard examples in a class}, class weights weight the
+importance of errors \textbf{between majority and minority classes}.
+
+The weighted binary cross-entropy (WBCE) is defined as:
+$$
+WBCE(p_t)=-\alpha_t\ln p_t \quad \text{where }\alpha_t=\begin{cases}
+    \alpha &\text{if } y=1\\
+    1-\alpha &\text{otherwise}
+\end{cases}
+$$
+Here, $\alpha\in[0,1]$ weights the positive class, while $1-\alpha$ weights
+the negative class. In practice, $\alpha$ is often set to the inverse class
+frequency or treated as a hyperparameter to tune.
+
+This can be applied directly to the focal loss, giving the \textbf{weighted
+focal loss (WBFL)}:
+
+$$WBFL(p_t)=-\alpha_t(1-p_t)^\gamma\ln p_t$$
+
+But how do we extend this to multi-class? In object detection, we don't treat
+it as a multi-class problem. Modern object detectors instead handle it as a
+\textbf{multi-label classification} problem. In this setting, we no longer
+have $C$ mutually exclusive classes; rather, we have $C$ indipendent labels,
+and each label can be associated freely to a sample.
+
+Because of this, we \textbf{cannot use softmax}, which enforces mutual
+exclusivity and sparsity across classes. Instead, we use $C$ independent
+\textbf{sigmoids} to compute the probability that a box belongs to each class
+independently.
+
+This approach gives more flexibility. It allows handling situations where
+there is a hierarchy or nesting of classes, and, perhaps more importantly, has
+been shown empirically to perform well even when the classes are
+\underline{disjoint}--that is, when each object truly belongs to only one
+class. In such cases, a single label can be assigned at inference time by
+selecting the class with the highest predicted probability.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/multi-label_classification.png}
+\end{center}
+
+The classification loss for the $j$-th box in the $i$-th image becomes the sum
+of $C$ binary focal loss terms, i.e.\ $C$ independent binary classification
+problems:
+$$
+L_{cls}(s^{(i,j),y^{(i,j)}})=\sum_{k=1}^{C}WBFL(\sigma^{(s_k^{i,j})},y_k^{i,j})
+$$
+Here $y^{(i,j)}$ is a vector of zeros and ones (not necessarily a one-hot
+encoding, since there may be more than one 1). Therefore, we do not need a
+background class: it is represented by a ground-truth vector of all zeros and
+is detected at test time when all classification scores are below the
+detection threshold.
+
+The final loss used by RetinaNet for an image then uses this classification
+term in conjunction with the usual regression loss, computed over all the
+anchors $A$ in the image:
+$$
+L(\theta;x^{(i)})=\sum_{j=1}^{A}L_{cls}(s^{(i,j)},y^{(i,j)})+\lambda
+I[y^{(i,j)}\neq 0]SmoothL1(\Delta\hat{t}^{(i,j)}-\Delta t^{(i,j)})
+$$
+The key difference lies in the indexing of the summation: we train on
+\emph{all} the anchors in the image, not on a selected subset.
+
+\begin{figure}[ht]
+  \includegraphics[width=\linewidth]{images/focal_loss_results.png}
+  \caption{\\
+      \textbf{Is it beneficial?} Compared to Online Hard Example Mining, the
+      technique described above requires fewer hyperparameters to tune and
+      leads to better results.\\
+      \textbf{Is focal loss really focusing?} Looking at the loss value of all
+      samples, normalizing each loss by the sum of all loss values, ranking
+      them from lowest to highest, and plotting their contribution to the
+      total loss. While the number of foreground objects is very similar, for
+      background examples and $\gamma = 2$ the contribution of about $95\%$ of
+      the background samples is almost zero. This is why focal loss helps the
+      model focus on the hardest examples during training.
+  }
+\end{figure}
+
+\paragraph{Model initialization}
+
+Imbalance is one of the hardest problems in real-world applications. When data
+are imbalanced, common solutions include focal loss, class weights and other
+sampling techniques. However, an often overlooked aspect is \textbf{model
+initialization}, which can significantly influence early training dynamics.
+
+When we know the dataset is imbalanced, we don't want to waste a significant
+number of iterations just for the model to learn the class distribution. We
+can explicitly tell our model about the imbalance by correcting setting the
+\textbf{biases of the heads}.
+
+Why is this necessary? At the beginning of the training, the heads are
+typically randomly initialized. As a result, we can expect the output of a
+minibatch to follow the same distribution from which the weights were
+initialized. Usually, the weights are sampled from a zero-mean Gaussian
+distribution:
+$$
+s_k=w_k\cdot \text{input}+b_k\approx r+b_k,\quad r\sim \mathcal{N}(\mu=0,\sigma=0.01)
+$$
+If the bias $b_k$ is initialized to zero (as is standard practice), the
+contribution of the weight–input product will be centered around zero. This
+means that the score will be positive roughly $50\%$ of the time:
+$$
+P(s_k>0)=0.5\quad \text{if }b_k=0
+$$
+However, in an imbalanced dataset we know this is not the case. If a class
+appears only $1\%$ of the time, starting from a $50\%$ prior leads to an
+extremely high initial loss. By setting the bias explicitly, we allow the model
+to start with \textbf{prior knowledge}, avoiding the need to spend several
+iterations simply learning the correct bias level.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        \textbf{Activation Type} & \textbf{Bias Formula} \\ \midrule
+        Sigmoid & $b_k = -\log\left(\frac{1 - \pi}{\pi}\right)$ \\
+        Softmax & $b_k = \log(\text{frequency}_k)$ \\ \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/model_initialization.png}
+\end{center}
+
+\subsubsection{CenterNet}
+
+One major drawback of both RPN-based methods and one-stage detectors is the
+use of anchors. While anchors simplify the learning process by providing
+predefined set of priors, they have several limitations.
+
+First, anchors are typically not very elongated and represent a rather
+brute-force approach to object detection: a large number of boxes with
+different sizes and aspect ratios are densely placed over the image in the
+hope that some of them will closely match the ground-truth objects.
 
 
 \begin{center}
-  \includegraphics[width=\linewidth]{images/roi_pooling_layer.png}
+  \includegraphics[width=\linewidth]{images/anchor_boxes.png}
 \end{center}
 
-\paragraph{Faster R-CNN.} We once again run the backbone once on the full
-image, we get an activation, we don't run proposal search, but we run another
-neural network which goes under the name of \textbf{Region proposal network}
-runs once
-whose purpose is to generate proposals from an input of activations of the
-backbone but also the output of RPN is in the activations 
+Second, the use of anchors naturally leads to multiple duplicate detections
+for the same object. As illustrated in the image, a single ground-truth
+bounding box (shown in blue) may be assigned as a positive target not only to
+the anchor that best overlaps with it, but also to other anchors located in
+neighboring cells of the feature map. Since anchors are assigned to
+ground-truth boxes whenever their IoU exceeds a fixed threshold, multiple
+predictions can end up corresponding to the same object.
 
-\subsection{Object Detection as Set prediction}
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/duplicated_predicted_boxes.png}
+\end{center}
 
-convolutional approaches don't reason on the output as a set, they don't have
-any mechanism, other than NMS, to try to avoid to output multiple bounding
-boxes for an object since they don't have any sort of communication in them,
-and the predictions don't have a way to influence each other 
+As a consequence, NMS is required as a post-processing step to remove
+redundant detections. However, NMS is not differentiable, and its behavior
+depends on manually chosen thresholds. More generally, anchor-based methods
+rely on several hand-crafted rules and hyperparameters, such as IoU thresholds
+and anchor assignment strategies.
 
-Object detection is as its core a set prediction problem
+These hyperparameters have a non-negligible impact on performance: even small
+changes in how ground-truth boxes are assigned to anchors can significantly
+affect the final results of the model.
 
-the idea was to exploit transformers since the self attention of tranformers
- on boxes could take care of duplicates without using NMS 
+To overcome these limitations, \textbf{anchor-free detectors} were proposed,
+notably in works such as \textbf{CenterNet} (and \textbf{FCOS}). The key idea
+is to reformulate object detection as a \textbf{keypoint detection problem},
+where each object is represented by a keypoint corresponding to its center.
 
-they had to use a loss to inforce this
+Once the center is detected, the object bounding box dimensions are regressed
+independently, effectively decoupling \textit{where} an object is from
+\textit{how large it is}.
 
+\begin{center}
+  \includegraphics[width=\linewidth]{images/object_as_points.png}
+\end{center}
+
+We start from an image, and the aim of the network is to produce a
+\underline{heatmap}
+$$
+\hat{y} \in [0,1]^{C \times \frac{H}{R} \times \frac{W}{R}}
+$$
+with output stride $R$. Here, $C$ represents the number of classes: we do not
+detect a single keypoint, but one center per class. The output stride $R$ is
+usually small, e.g.\ $R = 4$.
+
+An object is present if there is a \textbf{local maximum} in the corresponding
+channel. This is done \textbf{channel-wise}, and a channel can contain
+\textbf{multiple local maxima}, corresponding to multiple objects of the same
+class.
+
+Since the predicted centers lie on a grid of resolution $\frac{H}{R} \times
+\frac{W}{R}$, localization is somewhat coarse. To compensate for this
+discretization error caused by the output stride, the network predicts an
+additional output tensor $\hat{O}$ of shape $2 \times \frac{H}{R} \times
+\frac{W}{R}$. Whenever a center is detected, we access the corresponding
+spatial location in $\hat{O}$ and read the two values, which represent the
+offset $(\delta x, \delta y)$ to be applied to the coarse center prediction.
+
+Similarly, the network predicts another output tensor $\hat{S}$ of shape $2
+\times \frac{H}{R} \times \frac{W}{R}$, which encodes the size of the bounding
+box. Again, we read the values at the spatial location corresponding to the
+detected center to obtain the width and height of the object.
+
+As a result, a spatial local maximum in the heatmap $\hat{Y}_c$ at position
+$(x^m, y^m)$ corresponds to a detection centered at $(x^m + \delta x^m, y^m +
+\delta y^m)$, with size $(w^m, h^m)$ and class $c$. Optionally, a threshold
+can be applied to filter out low-confidence responses.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/center_net_outputs.png}
+\end{center}
+
+The output with stride $R$ is produced by a fully convolutional
+\textbf{encoder-decoder} architecture. Since the stride between the input and
+the output is small, upsampling layers are required to recover spatial
+resolution, in a way similar to semantic segmentation. All three outputs are
+computed from the final feature map using dedicated heads of the form
+\texttt{Conv3x3} $\rightarrow$ \texttt{ReLU} $\rightarrow$ \texttt{Conv1x1}.
+
+Why is this such a nice design? We have not mentioned NMS so far. Here, the
+role of NMS is implicitly taken by the search for local maxima in the heatmap,
+which naturally avoids producing multiple bounding boxes for the same object.
+
+At the same time, the assignment between predictions and ground truth is
+solved in a very clean way. Each ground-truth bounding box of class $c$ is
+represented by its center
+$$
+p=(x_p,y_p),
+$$
+which is projected onto the lower-resolution output heatmap by
+$$
+\tilde{p}=\left\lfloor\frac{p}{R}\right\rfloor
+$$
+Ideally, the ground truth should be 1 exactly at the center locations and 0
+everywhere else. This is indeed the output we want. However, this harsh binary
+target introduces sharp discontinuities that make training harder. To make
+training a bit easier, we soften the target by constructing ground-truth
+heatmaps: we keep a value of 1 at the center, and around it we place a
+Gaussian with a very small $\sigma$.
+$$
+Y_c=\max \{
+Y_c,\exp(-\frac{(x-x_{\tilde{p}})^2+(y-y_{\tilde{p}})^2}{2\sigma^2_p})\}
+$$
+\begin{center}
+  \includegraphics[width=0.65\linewidth]{images/center_net_smooth_ground_truth_heatmap.png}
+\end{center}
+
+This smoothing is only meant to help optimization. The model is not required
+to precisely regress these constructed pixels. What truly matters is that the
+network produces high responses at the center locations and zero elsewhere.
+This is enforced directly in the loss.
+
+The loss is a pixel-wise binary focal loss:
+$$
+L_{hm}(\theta,x^{(i)})=\sum_{x,y,c}\begin{cases}
+    -(1-\hat{Y}_{xyc})^{\gamma}\ln\hat{Y}_{xyc} & \text{if }Y_{xyc}=1\\
+    -(1-Y_{xyc})^\beta(\hat{Y}_{xyc})^{\gamma}\ln(1-\hat{Y}_{xyc}) &
+    \text{otherwise}
+\end{cases}
+$$
+The additional term $(1-Y_{xyc})^\beta$, which depends on the ground truth
+rather than on the prediction, reduces the loss contribution around the object
+centers. For pixels far away from any center, $Y_{xyc}=0$, so the modulating
+factor is $(1-0)^{\beta}=1$ and has no effect. Where it does have an effect in
+on the pixels created by the Gaussian, where the ground-truth values lies
+between 0 and 1.
+
+This term explicitly tells the model not to focus on those artificially
+created pixels, which exist only to smooth out the harsh transitions. The
+model should not spend capacity regressing those values, but rather
+concentrate on the original ground-truth signal at the centers.
+
+Finally, L1 regression losses are used for the offset and size heads.
+
+This is a very simple and effective idea, and one of its main strengths is how
+easily it can be extended to other tasks. The concept is always the same:
+detect centers in the image, and then predict additional properties for each
+detected center.
+
+For example, in 3D object understanding, the network can detect object centers
+in 2D and then regress their 3D attributes, such as size, depth, and
+orientation.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/center_net_flexibile_design.png}
+\end{center}
+
+This approach has practical advantages. In particular, there is a clear
+assignment between each bounding box and the ground-truth location it is
+responsible for, and this assignment does not depend on thresholds that are
+difficult to tune.
+
+That said, it is hard to claim that the approach is completely NMS-free, as
+stated in the paper. Local maxima detection still requires a choice: we define
+a window, inspect a neighborhood, and declare a pixel a maximum if it has the
+highest response within that window. This introduces a hidden scale decision.
+A stronger response may exist just outside the selected window; with a small
+window (e.g., $3\times3$), this can lead to multiple detections for the same
+object. Therefore, the problem is not entirely eliminated. In practice, to
+achieve the best results, some form of post-processing may still be
+beneficial.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/center_net_still_nms_needed.png}
+\end{center}
+
+\begin{figure}[!ht]
+  \includegraphics[width=\linewidth]{images/detectors_comparison.png}
+  \caption{
+      Here we summarize the performance and speed of the detectors seen so
+      far. Interestingly, the lines represent the values from the original
+      papers, while the dots show the values we can get by tuning the training
+      recipe. Direct comparison is difficult because the CenterNet
+      architecture can be modified to squeeze out more performance, but they
+      are practically comparable. Notably, single-stage detectors have closed
+      the gap with two-stage detectors.
+  }
+\end{figure}
+
+\subsection{Object detection as set prediction}
+
+All object detection architectures considered so far produce their outputs
+independently. Each prediction head reasons locally about whether an object is
+present or not, without taking other predictions into account. As a result,
+there is no cross-talk between outputs: predictions do not interact and cannot
+influence each other.
+
+The idea is to explicitly frame object detection as a \textbf{set prediction
+problem}, in which predictions can interact and be coordinated, rather than
+being produced independently.
+
+To cast object detection as a \textbf{set prediction problem}, DETR introduces
+the Transformer architecture in order to exploit the \textbf{self-attention
+mechanism} for reasoning over sets. Thanks to multi-head self-attention,
+predicted bounding boxes can naturally interact with each other, allowing the
+model to decide which predictions to keep without relying on NMS.
+
+The other important piece of this formulation is a \textbf{set prediction
+loss} that enforces a \textbf{one-to-one matching} between predicted boxes and
+ground-truth boxes. This is achieved through \textbf{bipartite matching},
+implemented via the \textbf{Hungarian loss}, which ensures that each
+ground-truth object is matched to at most one prediction.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/DEtection_TRansformer.png}
+\end{center}
+
+Despite the use of Transformers, DETR is not a purely Transformer-based model
+like ViT. Instead, it adopts a hybrid architecture: a CNN backbone is first
+used to extract features, which are then processed by a Transformer
+\textbf{encoder–decoder}. The decoder outputs a fixed-size set of bounding box
+predictions.
+
+A potential issue arises when considering the Transformer decoder. In
+classical sequence-to-sequence models (e.g. machine translation), decoders
+operate autoregressively, which is inherently slow and unsuitable for object
+detection, where we want to reason about all objects jointly. However,
+\underline{during training}, Transformers can generate all outputs in parallel
+using masking.
+
+DETR resolves this by \textbf{removing the notion of input tokens altogether}.
+Instead, the decoder receives a fixed set of \textbf{learnable vectors}, known
+as \textbf{object queries}. These vectors act as queries in the decoder’s
+cross-attention layers, attending to the encoded image features to retrieve
+information about potential objects.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/parallel_decoding.png}
+\end{center}
+
+Although they are often referred to as \textit{positional encodings}, object
+queries do not encode spatial positions. Rather, they represent
+\textbf{abstract object slots} that learn to query the image for specific
+objects during training.
+
+Zooming into the architecture, the input image is first processed by a CNN
+backbone, producing a feature map of size
+$$
+\frac{H}{32}\times \frac{W}{32}\times C
+$$
+This feature map is then flattened into a sequence of tokens. To reduce the
+computational complexity, a \texttt{Conv1x1} is applied to project the channel
+dimension from $C$ to a smaller embedding size $d<C$. Because Transformers are
+permutation-equivariant, \textbf{sinusoidal positional encodings} are added to
+the flattened sequence to preserve spatial information.
+
+A predefined hyperparameter $N$ specifies the maximum number of objects that
+the model can predict per image. This value is typically set according to the
+maximum number of objects in a image observed in the dataset, with $N=100$
+being a common choice. The model learns $N$ object queries, each represented
+as a vector of dimension $d$. These queries serve as inputs to the Transformer
+decoder and act as queries in the cross-attention layers, attending to the
+encoded image features.
+
+Then, the decoder outputs a set of $N$ embeddings, each of dimensionality $d$.
+These embeddings are subsequently passed through shared prediction heads to
+produce:
+\begin{itemize}
+    \item a class prediction, including a special ``no object'' class, and
+    \item a bounding box prediction
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_architecture.png}
+\end{center}
+
+\paragraph{Hungarian loss}
+
+Suppose we have $N=4$ predictions produced by DETR. Each prediction consists
+of a vector of class logits and a bounding box. The set of possible classes
+are \textit{elephant}, \textit{person}, and a special \textit{no-object}
+class.
+
+In the ground truth, we have three annotations. Since DETR always outputs
+exactly $N$ predictions, regardless of the number of objects in the image, the
+ground-truth set $y$ is padded with no-object ($\emptyset$) so that the
+cardinality also equals $N$.
+
+What we want to do is to find an assignment between predictions and
+ground-truths, i.e., decide which ground-truth is ``taken care of'' by each
+prediction. To do this, we compute a matching cost between every predicted
+output $\hat{y}_i=(\hat{p}_i,\hat{b}_i)$ and every ground-truth target
+$y_j=(c_j,b_j)$:
+$$
+L_{match}(\hat{y}_i,y_j)=\begin{cases}-\hat{p}_i(c_j)+L_{box}(\hat{b}_i,b_j)
+& \text{if }c_j\neq\emptyset \\
+    0 & \text{otherwise}
+\end{cases}
+$$
+For \underline{non-background target}, the matching cost consists of two
+terms: (i) a classification cost, corresponding to the probability of the
+correct class $c_j$ in the predicted probability vector $\hat{p}_i$, and (ii)
+a bounding-box cost $L_{box}$, which measures the discrepancy between the
+predicted and ground-truth boxes (e.g., using $l_1$ distance and/or generalize
+IoU).
+
+For \underline{background targets}, the matching cost is zero. Since the cost
+lies in a range between $-1$ and $1$. By assigning a zero cost, we neither
+encourage nor penalize matching a prediction to the background. This is
+important because many predictions are expected to be assigned to the
+background, and assigning a large cost would make such matches unlikely.
+Therefore, the background is given a ``mid-weight'' cost rather than the worst
+possible one.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/hungarian_loss_1.png}
+\end{center}
+
+We want to minimize the overall matching cost. To do so, we need to find an
+optimal permutation of the predictions. A naive assignment--for example,
+matching the first prediction to the first ground-truth, the second to the
+second, and so on--is valid, but it can result in a high matching cost.
+Therefore, we seek a permutation $\sigma$ that defines a one-to-one mapping
+and minimizes the total cost.
+
+This is a \textbf{bipartite matching problem}: given two sets of equal
+cardinality, we want to find the optimal assignment that minimizes a global
+cost. Formally, the optimal permutation is
+$$
+\sigma^{*}=\text{argmin}_{\sigma}\sum{i=1}^N L_{match}(\hat{y}_{\sigma(i)},y_i)
+$$
+The optimal assignment $\sigma^{*}$ can be computed using the
+\textbf{Hungarian algorithm}. Although its computational complexity is
+$O(N^3)$, this is not prohibitive in practice because the number of objects
+$N$ is relatively small. However , this procedure must be performed
+independently for every image in the minibatch.
+
+Once $\sigma^{*}$ is obtained, it is used to compute the training loss:
+$$
+L_{Hungarian}(\hat{y},y)=\sum_{i=1}^N-\ln
+\hat{p}_{\sigma^*(i)}(c_i)+I[c_i\neq
+\emptyset]L_{box}(\hat{b}_{\sigma^*(i)},b_i)
+$$
+This loss corresponds to the usual combination of a classification loss
+(cross-entropy) and a regression loss, computed only over the matched
+prediction-ground-truth pairs defined by $\sigma^{*}$.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/hungarian_loss_naive_permutation.png}
+    \includegraphics[width=\linewidth]{images/2026-02-10-06-51-53.png}
+    \includegraphics[width=\linewidth]{images/hungarian_algorithm_optimal_permutation.png}
+\end{center}
+
+As usual with ViTs, we can inspect the attention matrices and their weights.
+In particular, we analyze the self-attention weights by selecting a given
+point (i.e., a patch with known coordinates) and taking the corresponding row
+of the attention matrix, averaged across heads. Since, in every attention
+layer, each patch attends to every other patch, this visualization shows which
+patches are most similar to the selected point. For instance, if the point
+lies inside a cow, the attention highlights all the patches belonging to the
+cow. This indicates that the encoder is learning the individual identities of
+objects: the encoder is focusing on the \textit{what}.
+
+If we perform the same analysis on the decoder, we observe a different
+behavior. Here, the attention responses are concentrated on the corners or
+extremities of the object. These correspond to the attention weights of the
+object queries: after the decoder has generated a bounding box, it focuses on
+the object’s extremities to refine the prediction and produce accurate boxes.
+In this sense, the decoder is focusing on the \textit{where}.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/detr_encoder_attention.png}
+    \includegraphics[width=\linewidth]{images/detr_decoder_attention.png}
+\end{center}
+
+What do the object queries learn? Each chart corresponds to a single object
+query. It shows the distribution of object centers predicted by that query.
+The color of the points encodes the shape of the predicted boxes: green
+corresponds to small boxes, red to large horizontal boxes, and blue to large
+vertical boxes.
+
+We can see that each query tends to specialize in detecting objects in a
+specific region of the image, often focusing on small objects. Since object
+queries encode spatial priors, they can be interpreted as \underline{learned
+anchors}.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/object_queries.png}
+\end{center}
+
+DETR was initially somewhat slow, so comparing it directly with one-stage
+detectors was not entirely appropriate. For this reason, the authors compare
+it with strong two-stage detectors, in particular Faster R-CNN, using a
+comparable number of parameters. An important aspect of their evaluation is
+that they aim to make the baseline as strong as possible. Instead of using an
+off-the-shelf Faster R-CNN model downloaded from the internet, they adopt more
+refined training recipes that have been developed over the years. By
+retraining Faster R-CNN using these improved settings, the comparison becomes
+fairer—essentially, it ensures that we are comparing oranges with
+oranges.\footnote{ This is also what should be done in practice or in
+production: even when there are competing ideas within a company and you want
+your approach to succeed, you should always strengthen the baseline as much as
+possible and then try to outperform it. }
+
+In terms of results, DETR shows better performance on large objects, while
+Faster R-CNN with FPN performs better on small objects. On COCO, the overall
+AP is comparable between the two methods. This behavior is expected, since
+Faster R-CNN relies on a FPN. This naturally raises the question: what happens
+if we integrate an FPN into DETR? This idea is explored in subsequent
+iterations of the model.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_results.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/od_where_to_go.png}
+\end{center}
+
+\cleardoublepage
+
+\subsection{Appendix}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix1.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix2.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix3.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix4.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[trim=0 0 1px 0, clip, width=\linewidth]{images/od_appendix5.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix6.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix7.png}
+\end{center}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/od_appendix8.png}
+\end{center}
 
 \cleardoublepage
 
