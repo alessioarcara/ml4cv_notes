@@ -1559,77 +1559,103 @@ devices.
 \end{center}
 
 Three main innovations:
+\begin{itemize}
+    \item The use of \textbf{AdaBoost}, a meta-learning algorithm, to learn an
+        effective detector.
+    \item The use of \textbf{integral images} and a \textbf{cascade
+        architecture} to improve computational efficiency.
+\end{itemize}
 
-The use of adaboost, a meta learning algorithm
-the use of integral images a
-and the use of cascade that 
-
-\textbf{Boosting} is a technique for training classifiers by combining
-multiple \textbf{weak learners} into a single, \textbf{strong learner}. A weak
-learner is a simple classifier that should performs only slightly better than
-random guessing. It has been proven that by sequentially combining weak
-learners, one can monotonically increase the accuracy.
+\paragraph{AdaBoost} \textbf{Boosting} is an \textbf{ensembling} technique
+that combines multiple \textbf{weak learners} into a single \textbf{strong
+learner}. A weak learner is a simple classifier that performs only slightly
+better than random guessing. It has been theoretically proven that, by
+sequentially combining weak learners, the overall accuracy can be
+monotonically improved.
 
 This means we do not need to invest excessive effort in designing highly
 sophisticated classifiers. Instead, we can rely on mid-tier classifiers and
 improve their performance through the boosting process.
 
 Formally, a strong learner can be represented as a linear combination of weak
-learners:
-$$SL(x)=\sum_{j=1}^{M}a_jWL_j(x)>0$$
-
-During \textbf{training}, the boosting process is strictly sequential. The
-first weak learner is trained on the dataset, and subsequent learners are
-trained to focus increasingly on the samples that were misclassified by the
-previous ones.
+learners, where the weights are provided by the boosting algorithm.
+$$
+SL(x)=\sum_{j=1}^{M}a_jWL_j(x)>0
+$$
+During \textbf{training}, the boosting procedure is strictly sequential, which
+makes it relatively slow. The first weak learner is trained on the dataset,
+and each subsequent learner is trained to focus more on the samples that were
+misclassified by the previous ones.
 
 At \textbf{test time}, however, the weak learners can be evaluated in
 parallel. Each weak learner produces a prediction that is weighted by its
 corresponding coefficient $a_j$; the final decision is made by summing these
 weighed predictions.
 
-AdaBoost is a hyperparameter-free algorithm, with the only user-defined
-parameter being the number of weak learners $M$. This number is typically
-chosen based on performance on a validation set or computational constraints.
+AdaBoost is essentially hyperparameter-free algorithm, except for the number
+of weak learners $M$. This number is typically chosen based on performance on
+a validation set or computational constraints.
 
 At the beginning, all training samples are assigned equal weights
 $w^{(i)=\frac{1}{N}}$. These weights form a probability mass function (PMF),
 meaning they sum to 1.
 
-For each iteration $j = 1, \dots, M$, a weak learner $WL_j$ is trained using
-the current weighted dataset. Its \textbf{weighted error} is computed as:
+For each weak learner $j = 1, \dots, M$, a classifier $WL_j$ is trained using
+the current weighted dataset. In practice, weak learners are often chosen as
+\textbf{decision stumps}, i.e., decision trees that threshold a single
+feature. Training a decision stump means trying different feature thresholds
+and selecting the one that maximizes the accuracy.
+
+The \textbf{weighted error} of the $j$-th weak learner is computed as:
 $$
 \epsilon_j = \sum_{i : WL_j(x^{(i)}) \neq y^{(i)}} w^{(i)}
 $$
-which measures how much total weight corresponds to the misclassified
-examples.
+\begin{figure}[!ht]
+    \center
+    \includegraphics[width=\linewidth]{images/weak_learner_1.png}
+    \includegraphics[width=\linewidth]{images/weak_learner_1_2.png}
+    \caption{WL1}
+\end{figure}
 
 Then we define:
 $$
 \beta_j = \frac{1 - \epsilon_j}{\epsilon_j}
 $$
-Then, the weights of misclassified examples are \textbf{reweighted} (hence the name
-AdaBoost), forcing the next
-weak learner to focus on harder samples.
+This quantity represents the ratio between weighted accuracy and weighted
+error. We require each weak learner to perform better than random guessing,
+i.e., $\epsilon_j<0.5$; otherwise, it would not be useful.
+the weighted accuracy over the weighted error rate, since we don't want any
+weak learner that is worse than random chance, so it is like 0.5/0.5 and so
+the minimum bound is 1.
+
+Next, the weights of the \underline{misclassified examples} are multiplied by
+$\beta_j$, making them more important and forcing the next weak learner to
+focus on these harder samples:
 $$
 w^{(i)} \leftarrow w^{(i)} \beta_j
 $$
+After this update, the weights are renormalized so that they sum to 1 again.
+
+This means that, in the next iteration, the algorithm prefers a weak learner
+that performs well on the newly up-weighted samples.
+
+\begin{figure}[!ht]
+    \center
+    \includegraphics[width=\linewidth]{images/weak_learner_2.png}
+    \includegraphics[width=\linewidth]{images/weak_learner_3.png}
+    \caption{WL2 and WL3}
+\end{figure}
+
 Once all $M$ weak learners have been trained, they are combined into a single
-learner:
+strong learner:
 $$
 SL(x)=\sum_{j=1}^M\ln(\beta_j) \, WL_j(x) 
 $$
-where the final prediction is determined by the sign of this sum:
+The final prediction is determined by the sign of this sum:
 $$
 SL(x) > 0 \Rightarrow \text{positive class}, \quad SL(x) < 0 \Rightarrow \text{negative class}.
 $$
-
-\begin{center}
-  \includegraphics[width=\linewidth]{images/2025-11-07-14-45-18.png}
-\end{center}
-
 The parameter $\beta_j$ measures how good a weak learner is.
-
 If the learner performs well (i.e., has a small error $\epsilon_j$), then
 $\beta_j$ becomes large, giving the learner a higher weight in the final
 strong classifier. 
@@ -1640,30 +1666,182 @@ reducing its influence on the final decision.
 Thus, $\beta_j$ acts as a weight that determines the importance of each weak
 learner in the overall strong classifier.
 
+\begin{center}
+  \includegraphics[width=0.9\linewidth]{images/strong_learner.png}
+\end{center}
 
+\paragraph{Haar-like features}
 
-each weaklearner predicts a label in -1 + 1
+For real-time face detection, we need a method that is extremely fast. The
+task is binary classification: decide whether a given image patch contains a
+face (+1) or not (−1). Viola–Jones achieves this using very simple features
+called Haar-like features.
 
-to use this with faces we need to find decision stumps for faces
+A Haar-like feature works as follows:
+\begin{itemize}
+    \item Select a rectangular region within the image.
+    \item Divide it into sub-rectangles.
+    \item Compute the sum of pixel intensities in each sub-rectangle.
+    \item Some regions are assigned positive weights, others negative weights.
+    \item The feature value is the weighted difference between these sums.
+    \item If this value exceeds a threshold, the classifier outputs +1 (face);
+        otherwise −1 (non-face).
+\end{itemize}
+$$
+WL_j(x)=\begin{cases}
+    \item 1 & \text{if }s_jf_j\geq s_jp_j
+    \item -1 & \text{otherwise}
+\end{cases}
+$$
+The intuition is that faces exhibit characteristic patterns of darker and
+lighter regions. For example:
+\begin{itemize}
+    \item The eye region is typically darker than the cheeks.
+    \item The nose can appear as a vertical bright region between two darker vertical areas.
+\end{itemize}
 
-make an example
-$$d=\ln3WL_1(x)+\ln5WL_2(x)+\ln3WL(x)$$
+To define a Haar feature, we must choose:
+\begin{itemize}
+    \item The shape (two-rectangle, three-rectangle, four-rectangle patterns, etc.)
+    \item The size
+    \item The position within the image window
+\end{itemize}
 
-\begin{algorithm}[H]
-\caption{AdaBoost}
-\begin{algorithmic}[1]
-\Require Number of weak learners $M$
-\State Initialize sample weights $w^{(i)} \gets \frac{1}{N}$
-\For{$j = 1, \ldots, M$}
-    \State Fit best classifier $W L_j$ to the weighted training data
-    \State Compute weighted error $\epsilon_j \gets \sum_{i: x^{(i)} \text{ misclassified}} w^{(i)}$
-    \State Compute $\beta_j \gets \frac{1 - \epsilon_j}{\epsilon_j}$
-    \State Update weights $w^{(i)} \gets w^{(i)} \beta_j$ for misclassified examples
-    \State Re-normalize $w^{(i)}$ so that $\sum_i w^{(i)} = 1$
-\EndFor
-\State \Return $SL(x) = \sum_j \ln(\beta_j) \, W L_j(x) > 0$
-\end{algorithmic}
-\end{algorithm}
+Even with these constraints, the number of possible features is very large.
+For a $24\times24$ detection window, there are approximately 160,000 possible filters
+(decision stumps).
+
+Clearly, we cannot use all of them. Instead, AdaBoost is used to select a
+small subset of the most informative features -- those that most improve
+classification accuracy. AdaBoost combines these weak classifiers into a
+strong classifier.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/haar_features.png}
+\end{center}
+
+However, applying rectangular filters directly on images is not fast enough.
+To compute the sum of pixel values inside rectangular regions, we could use
+nested for-loops, but this approach is computationally expensive.
+
+To address this issue, Viola–Jones introduces an auxiliary data structure
+called the \textbf{integral image}. For every new frame, we first compute its
+integral image, which is then used to efficiently evaluate \underline{all}
+rectangular filters.
+
+The integral image is defined such that each pixel contains the sum of all
+pixel intensities in the original image from the origin $(0,0)$ up to that
+pixel location $(i,j)$. Formally, the integral image at location $(i,j)$ is:
+$$
+I_{int}(i,j)=\sum_{i'\leq i,j'\leq j}I(i',j')
+$$
+This representation allows us to compute the sum of pixel intensities within
+any rectangular in \text{constant time}.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/integral_images_1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/integral_images_2.png}
+\end{center}
+
+At test time, the strong classifier is applied to all spatial locations in the
+image using a sliding window approach.
+
+Since faces in test images are not necessarily $24\times24$ pixels,
+multi-scale detection is required. Typically, scale invariance is achieved by
+resizing the image. However, in Viola–Jones, instead of resizing the image, we
+rescale the rectangular features themselves. By changing the size of the
+filters and leveraging integral images, we can still compute features very
+efficiently at different scales.
+
+Nevertheless, even with integral images, the computation remains expensive. A
+strong classifier typically requires at least 200 weak learners, and
+evaluating all of them at every sliding window location would still be too
+costly for real-time performance, especially given the hardware constraints at
+the time.
+
+Object detection is inherently an imbalanced problem: in most images,
+approximately 99\% of the windows correspond to background, and only about 1%
+contain a face. Moreover, many image patches are trivial to classify as
+non-face.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/sliding_window_detector.png}
+\end{center}
+
+This observation leads to the next key innovation of Viola–Jones:
+\textbf{Cascade}. The cascade explicitly exploits the fact that, in an image,
+objects (such as faces) appear far less frequently than background regions.
+For example, in a $640\times480$, the number of possible $24\times24$ sliding
+windows is:
+$$
+(640-24+1)\times(480-24+1)=617*457\approx282,000
+$$
+Among these ~282,000 patches, typically only a few actually contain faces.
+This means that the vast majority of computation is wasted evaluating many
+features on background regions.
+
+The cascade addresses this inefficiency by organizing the classifier as a
+sequence of stages. At each stage we simply ask: \textit{is there a face or
+not}?
+\begin{itemize}
+    \item If the classifier says \textit{NO FACE}, we \textbf{immediately stop
+        computation for that patch} and exit.
+    \item If it says \textit{FACE}, we run another weak learner (or another
+        stage of weak learners) and check again.
+    \item And we continue like this, stage after stage.
+\end{itemize}
+
+Early stages are trained to achieve very high recall (ideally close to 100\%)
+on validation data. In other words, they should almost never reject a true
+face. Even if their precision is low, this is acceptable. The reason is that
+when a stage outputs NO FACE, we want to trust that decision and safely
+discard the patch.
+
+For example, the classifier using only the two features presented above, can
+rejects about 60\% non-faces windows in an image without discarding faces and
+very limited computation.
+
+Training becomes slower because it is sequential: each stage depends on the
+results of the previous one. The procedure is the following:
+\begin{itemize}
+    \item Train the first classifier on all patches.
+    \item Keep only the patches that survive.
+    \item Train the next classifier only on those.
+    \item Repeat the process for the following stages.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/cascade_viola_jones.png}
+\end{center}
+
+\paragraph{Non maxima suppression (NMS)}
+Object detectors may fire multiple times around objects, creating a cluster of
+mostly overlapping bounding boxes.
+
+The usual post-processing step, known as NMS, filters these boxes using the
+following steps:
+\begin{enumerate}
+    \item Rank the boxes from highest to lowest confidence; select the top one to go to output.
+    \item Check all other boxes: if they overlap enough with the selected box (based on a threshold), they are pruned.
+    \item Repeat.
+\end{enumerate}
+
+However, NMS struggles with overlapping objects because it relies on a fixed
+IoU threshold. This often leads to false negatives, where valid objects are
+incorrectly suppressed because they overlap significantly with a
+higher-confidence detection.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/overlapping_boxes.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/nms_limitation.png}
+\end{center}
+
 
 \subsection{Object detection with CNNs}
 
