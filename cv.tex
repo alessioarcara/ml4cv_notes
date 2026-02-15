@@ -661,7 +661,7 @@ be very important.
   \includegraphics[width=\linewidth]{images/imagenet.png}
 \end{center}
 
-\subsection{Convolutional Neural Networks (CNNs)}
+\subsection{Convolutional Neural Networks}
 
 On the ImageNet-1K dataset, the error rate is typically reported using the
 top-5 metric -- meaning the image is considered correctly if the correct label
@@ -1674,8 +1674,8 @@ learner in the overall strong classifier.
 
 For real-time face detection, we need a method that is extremely fast. The
 task is binary classification: decide whether a given image patch contains a
-face (+1) or not (−1). Viola–Jones achieves this using very simple features
-called Haar-like features.
+face $(+1)$ or not $(-1)$. Viola–Jones achieves this using very simple
+features called Haar-like features.
 
 A Haar-like feature works as follows:
 \begin{itemize}
@@ -1684,13 +1684,13 @@ A Haar-like feature works as follows:
     \item Compute the sum of pixel intensities in each sub-rectangle.
     \item Some regions are assigned positive weights, others negative weights.
     \item The feature value is the weighted difference between these sums.
-    \item If this value exceeds a threshold, the classifier outputs +1 (face);
-        otherwise −1 (non-face).
+    \item If this value exceeds a threshold, the classifier outputs $+1$ (face);
+        otherwise $-1$ (non-face).
 \end{itemize}
 $$
 WL_j(x)=\begin{cases}
-    \item 1 & \text{if }s_jf_j\geq s_jp_j
-    \item -1 & \text{otherwise}
+    1 & \text{if }s_jf_j\geq s_jp_j \\
+   -1 & \text{otherwise}
 \end{cases}
 $$
 The intuition is that faces exhibit characteristic patterns of darker and
@@ -1768,7 +1768,7 @@ contain a face. Moreover, many image patches are trivial to classify as
 non-face.
 
 \begin{center}
-  \includegraphics[width=\linewidth]{images/sliding_window_detector.png}
+  \includegraphics[width=0.35\linewidth]{images/sliding_window_detector.png}
 \end{center}
 
 This observation leads to the next key innovation of Viola–Jones:
@@ -1835,11 +1835,11 @@ incorrectly suppressed because they overlap significantly with a
 higher-confidence detection.
 
 \begin{center}
-  \includegraphics[width=\linewidth]{images/overlapping_boxes.png}
+  \includegraphics[width=0.35\linewidth]{images/overlapping_boxes.png}
 \end{center}
 
 \begin{center}
-  \includegraphics[width=\linewidth]{images/nms_limitation.png}
+  \includegraphics[width=0.7\linewidth]{images/nms_limitation.png}
 \end{center}
 
 
@@ -3708,7 +3708,7 @@ bilinear upsampling by a factor of 4.
   \includegraphics[width=\linewidth]{images/deeplabv3+.png}
 \end{center}
 
-\subsection{Instance segmentation.}
+\subsection{Instance segmentation}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/instance_segmentation.png}
@@ -4023,231 +4023,553 @@ trained, performs well across all segmentation tasks. A follow-up model,
 
 \cleardoublepage
 
+\subsection{Appendix}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix2.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix3.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix4.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix5.png}
+\end{center}
+
+\cleardoublepage
+
 \section{Depth Estimation}
 
-Depth Estimation is the task of determining the distance of each pixel from the
-camera from one or more images. As we have seen, to recover the $z$-coordinate
-of a 3D point, at least two images are required. 
+Depth Estimation is the task of determining the distance of each pixel from
+the camera using one or more images. To recover the $z$-coordinate of a 3D
+point, at least two images are required. 
 
-In a stereo setup, a 3D point $P$ is projected as two 2D points $p_L$ and
-$p_R$ in the left and right images, respectively. The depth $z$ can be
-calculated using the formula:
+In a stereo setup\footnote{Even with an ideal hardware alignment in a stereo
+    setup, software alignment is still required. In practice, a
+    post-processing step called rectification is applied to the images after
+    calibrating the two cameras. }, a 3D point $P$ is projected as two 2D
+    points $p_L$ and $p_R$ in the left and right images, respectively. Because
+    the cameras observe the scene from slightly different viewpoints, the
+    horizontal coordinate $u_L$ of the point in the left image differs from
+    the horizontal coordinate $u_R$ in the right image.
 
-$$z=\frac{bf}{d}$$
-
-Here:
-\begin{itemize}
-    \item $f$ is the focal length of the camera,
-    \item $b$ is the baseline, the distance between the two cameras.
-    \item $d=u_L-u_R$ is the disparity, defined a s the horizontal difference
-        between the coordinates of $p_L$ and $p_R$.
-\end{itemize}
 
 \begin{center}
     \includegraphics[width=0.75\linewidth]{deep_depth_estimation_task}
 \end{center}
 
-For a calibrated stereo camera system, $f$ and $b$ are constants. In an ideal
-stereo setup with proper hardware alignment and/or image rectification, the
-depth estimation is simplified to searching for correspondences along
-scanlines. 
+\begin{itemize}
+    \item $f$ is the focal length of the camera
+    \item $b$ is the baseline, the distance between the optical sensors of the
+        two cameras
+    \item $d=u_L-u_R$ is the disparity
+\end{itemize}
+
+The depth $Z$ of the 3D point can be calculated using the formula:
+
+$$Z=\frac{b\cdot f}{d}$$
+
+The distance is inversely proportional to the disparity: the closer an object
+is, the larger the disparity. The numerator $b\cdot f$ is constant in a
+calibrated stereo system, since both the focal length and the baseline are
+known.
+
+Therefore, in stereo vision, once the system is calibrated, estimating the
+depth reduces to estimating the disparity. In practice, what we need to solve
+is the disparity problem: given a pixel in the left image, we must find the
+corresponding pixel in the right image. If we are able to correctly match a
+pixel in the left image with its corresponding pixel in the right image, we
+can read their horizontal coordinates, compute the disparity, and then compute
+$Z$.
+
+While this is relatively straightforward for distinctive and easily
+recognizable pixels, it becomes challenging in uniform or textureless regions,
+where multiple pixels may look similar and ambiguities arise.
 
 \begin{center}
     \includegraphics[width=0.6\linewidth]{deep_depth_estimation_correspondences}
 \end{center}
 
-While this is straightforward for easily recognizable pixels, it becomes
-challenging in uniform regions due to ambiguities.
+When we want to use deep learning for depth estimation, we suffer from a
+strong \textbf{scarcity of labeled data}. It is very, very hard to create
+depth labels. In many cases, it is practically impossible to recover dense and
+accurate depth from only two images.
 
+Yes, we can estimate sparse depth and use sparse supervision, but many regions
+cannot be determined reliably from stereo alone. One possible solution during
+data acquisition is to pair the RGB camera with another sensor, such as LiDAR
+or a Time-of-Flight camera. 
 
-When we try to use deep learning, we suffer from a scarcity of labeled data.
-Using data driven methods, depth estimation is one of a field.
-Using deep learning we immediately suffer of data starvation, for labels, for
-some pixels we may know using the principles seen before the depth, other in
-uniform regions may be impossible to recover.
-One thing that could work is to use something that project energy in the scene
-and read it back like LIDAR. The most famous dataset is only 200 training
-images and 200 test images, we only end up using a neural network to overfit
-badly. What people did is to create a lot of synthetic data. The general
-reason is, if in your problem the real data is very hard to have annotation,
-to have something. What they did is to take something from 3d Movies or games
-just to pretrain the model
+Still, what we obtain from these sensors is still a measurement from another
+device. It is not true ground truth -- it is as close as we can get, but it
+still contains noise and errors. Moreover, the depth provided by these sensors
+is usually sparse and often has a different resolution compared to the RGB
+images.
 
+Because of all these limitations, depth datasets are very small. For example,
+KITTI contains only about 200 training images and 200 test images. With such a
+small amount of data, we cannot train a deep network from scratch -- the
+network would simply overfit badly.
 
-Data-driven approaches just learn the setup we had during training, like a
-specific stereo setup with a specific baseline and it just works for specific
-3d setting
+What researchers did to address this problem was to generate large amounts of
+synthetic data. 
 
+The general lesson is the following: 
 
-Data-driven approaches are not competitive when we try to use on stereo or
-multiple images since we have already a mathematically background to battle
-this problems. They are useful when we want to estimate the depth from one
-image. From a mathematical perspective that is an ill-posed problem. However
-at the same time human can roughly reconstruct the 3D structure of a scene
-from a single image based on their experience of the 3D world (i.e. through
-learning). For sure we are not precise on a centimer or meter level. we are
-able to do relative depth placement and segment the image along with it.
-we exploit a lot of our knowledge, the prior, to perform a depth estimation.
+If in your problem real annotated data is very difficult or expensive to
+obtain, even simple or imperfect synthetic data is much better than having no
+data at all. 
 
-\paragraph{Supervised depth from mono.}
+So the strategy becomes: 
+\begin{itemize}
+    \item Create a large synthetic dataset,
+    \item Pretrain the model on synthetic data,
+    \item Fine-tune it on the specific real dataset.
+\end{itemize}
 
-Supervised approaches in depth estimation are limited to the domain they are trained on, as it is
-impractical to build a dataset large enough to ensure generalization across
-diverse scenarios.
+Traditional approaches, even if they are not competitive with neural networks
+in terms of performance, still have their own advantages when solving stereo
+vision. However, when we move to depth estimation from a single image,
+data-driven approaches become the only viable solution. From a mathematical
+standpoint, single-image depth estimation is an ill-posed problem. 
 
-One potential solution is to use active methods, such as projecting energy
-into the scene and analyzing its reflection. However, the most widely known
-dataset for LIDAR contains only 200 training images and 200 test images.
-Training a neural network on such a small dataset often leads to severe
-overfitting.
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/depth_one_i.png}
+\end{center}
 
-To address this, researchers have turned to synthetic data. In cases where
-collecting annotated real-world data is prohibitively difficult, synthetic
-data from sources like 3D movies or video games can be used for pretraining
-models. This approach helps mitigate the issue of data scarcity.
+Yet, humans can intuitively reconstruct the 3D structure of a scene from a
+single image, leveraging prior knowledge and experience of the 3D world. While
+this reconstruction is not precise at a centimeter or meter scale, humans are
+adept at understanding relative depth and segmenting scenes accordingly.
 
-For stereo or multi-view depth estimation, data-driven approaches are not as
-competitive because these problems are well-supported by established
-mathematical methods. However, when estimating depth from a single image,
-data-driven methods become invaluable. From a mathematical standpoint,
-single-image depth estimation is an ill-posed problem. Yet, humans can
-intuitively reconstruct the 3D structure of a scene from a single image,
-leveraging prior knowledge and experience of the 3D world. While this
-reconstruction is not precise at a centimeter or meter scale, humans are adept
-at understanding relative depth and segmenting scenes accordingly.
+Similarly, deep learning models exploit \textbf{prior} knowledge and learn
+patterns to perform depth estimation from single images. These models aim to
+mimic the human ability to infer depth, segment scenes, and provide relative
+depth placement, even in the absence of precise measurements.
 
-Similarly, deep learning models exploit prior knowledge and learn patterns to
-perform depth estimation from single images. These models aim to mimic the
-human ability to infer depth, segment scenes, and provide relative depth
-placement, even in the absence of precise measurements.
+\subsection{Monodepth}
+
+Supervised approaches for depth estimation suffer from a fundamental
+limitation. Although it is relatively easy to obtain depth maps using sensors
+such as LiDAR or Kinect, since they directly provide depth measurements,
+collecting large-scale annotated datasets is expensive and does not scale
+well. We cannot realistically gather ground-truth depth data for every
+possible environment in the world.
+
+As a result, models trained in a fully supervised manner are often constrained
+to the specific domains represented in their training data, and their ability
+to generalize is limited.
+
+So the question is: how can we train on a large amount of data, considering
+that obtaining supervision is hard? We go back to \textbf{stereo}.
+
+In a supervised stereo setup:
+\begin{itemize}
+    \item We take a pair of input images (left and right).
+    \item The images are processed by an encoder–decoder CNN.
+    \item The network outputs a \textbf{disparity map}.
+    \item Training minimizes a loss between the predicted disparity and the
+        ground-truth disparity.
+\end{itemize}
 
 \begin{center}
     \includegraphics[width=\linewidth]{supervised_stereo_pipeline}
 \end{center}
 
-In a supervised stereo vision pipeline, a pair of input images is typically
-processed using a CNN. The network outputs a disparity map, and the training
-involves minimizing a loss function that compares the predicted disparities to
-ground truth values. While it is relatively easy to obtain synchronized image
-pairs (e.g. using a smartphone), generating accurate ground-truth disparity
-maps is costly and labor intensive. \hl{Without ground-truth disparities, can we
-still evaluate the quality of a predicted disparity map}?
+From a data perspective, synchronized image pairs are relatively easy to
+obtain (many smartphones have multiple cameras). What is difficult to obtain
+is the ground-truth disparity. So if we do not want to go through the
+expensive process of collecting ground-truth disparity, can we somehow
+supervise the left disparity anyway?
+
+The left disparity tells us, for each pixel in the left image, how much we
+should move it horizontally to match the corresponding pixel in the right
+image. In other words, disparity defines a \textbf{warping transformation}
+from the left image to the right image. If I take the ground-truth disparity
+and use it to warp the left image, I should obtain something very close to the
+right image. And this is the key insight.
+
+Instead of comparing the predicted disparity with a ground-truth disparity
+map, we do the following:
+\begin{itemize}
+    \item The network predicts the left disparity map.
+    \item We use this predicted disparity to warp the left image,
+        reconstructing the right image.
+    \item The difference between the reconstructed image and the real right
+        image defines a reconstruction loss.
+\end{itemize}
+
+If the predicted disparity is good, the reconstructed image will be very close
+to the real right image. If it is bad, the reconstruction error will be high.
+
+Therefore, we can use the reconstruction error as a loss to guide the network
+to produce better and better disparity maps. 
+
+This is an example of \textbf{self-supervised learning}, where the supervision
+is obtained \textbf{directly from the data itself}, without any labeled depth
+or disparity maps.
 
 \begin{center}
     \includegraphics[width=\linewidth]{images/self_supervised_stereo_pipeline.png}
 \end{center}
 
-We can use the predicted left disparity as a warping transformation to
-reconstruct the right image from the left image. If the predicted disparity is
-good, the reconstructed image should be very close to the right image. By
-doing this, we achieve supervision by allowing us to compute the loss between
-the reconstructed image and the real right image, all without requiring
-labeled data. Instead, the supervision is derived directly from the data
-itself, making this an example of \textbf{self-supervised learning}.
-
 The idea of \textbf{monodepth} can be summarized in the following steps:
 \begin{enumerate}
-    \item Starting with a left image, a NN outputs a corresponding disparity
-        map;
-    \item Using the left image and its disparity map, we apply a warping
-        function to shift pixels and reconstruct the right image
-        $\tilde{I}^R$.
+    \item Starting from a left image $I^L$, a neural network predicts a
+    corresponding disparity map $d^L$.
+    \item Using this disparity map, we apply a \textbf{forward warping} in
+        order to reconstruct the right image $\tilde{I}^R$.
 \end{enumerate}
 
-Forward mapping introduces holes in the reconstructed image. To address this,
-inverse mapping can be used instead. However, reconstructing the right image
-requires the right disparity map, not the left one. This is impossible at test
-time, as only one image is available, and the right disparity map cannot be
-obtained.
-
 \begin{center}
-    \includegraphics[width=0.95\linewidth]{images/monodepth_backward_mapping1.png}
+  \includegraphics[width=\linewidth]{images/monodepth_naive_image_reconstruction.png}
 \end{center}
 
-I have to do the opposite, reconstruct the left image from the right image and
-the left disparity map
+However, forward mapping introduces two problems:
+\begin{itemize}
+    \item \textbf{Holes}: some pixels in the reconstructed image receive no
+        value, because no source pixel is mapped to them. For example, if pixel A is
+        shifted by 2.0 pixels and its neighbor B is shifted by 4.0 pixels, the pixel
+        at the intermediate coordinate in the target image remains empty.
+    
+    \item \textbf{Non-integer disparities}: Predicted disparities are
+        continuous. If a pixel must be shifted by a fractional amount (e.g.,
+        3.7 pixels), it cannot be mapped directly to a discrete pixel grid.
+\end{itemize}
 
-if we reconstruct the right image, the estimated disparity (and depth) will be
-aligned with the right target image, unavailable at test time.
+To solve these problems we use \textbf{inverse (backward) mapping}:
+\begin{itemize}
+    \item We iterate over the \underline{target} image.
+    \item For each pixel, we use the disparity value to compute the
+        corresponding sampling position in the \underline{source} image.
+    \item Since the sampling position is generally non-integer, we interpolate
+        to obtain the pixel value.
+\end{itemize}
 
-I have a model that will be useless
+\begin{center}
+  \includegraphics[width=\linewidth]{images/monodepth_backward_mapping1.png}
+\end{center}
 
-I have to do the opposite0
+This solution works, but there is an important issue.
 
-Now that we have a loss between the two images, how do we compare them? What
-is a good distance function? We know that l2 norm is not very effective. as we
-have seen during kNN, using l2 distance pixel-wise we had the same l2 distance
-for very different image structures
+If we train the model in this way, it would rely on right disparity map that
+is not available at inference time, making it useless in practice. 
 
-the mix of structural similarity index SSIM and l1 norm was found to be the
-most effective mix, that was found in the field of superresolution to be
-useful loss \footnote{Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P.
-Simoncelli. ``Image quality assessment: from error visibility to structural similarity." IEEE Transactions on Image Processing, 2004.}.
-\footnote{H. Zhao, O. Gallo, I. Frosio, and J. Kautz. ``Is L2 a good loss function for neural networks for image processing?" arXiv, 2015.}.
-
-The reason of why we use both is because we want to look the structure and
-also to look pixel-wise
-
-$$L^{\alpha p}(x^{(i,L)})=\frac{1}{N}\sum_{u,v}\alpha
-\frac{1-\text{SSIM}(x_{uv}^{(i,L)}, \hat{x}_{uv}^{(i,L)})}{2}+(1-\alpha)\lVert
-x_{uv}^{(i,L)}-\hat{x}_{uv}^{(i,L)}\rVert_1$$
+Therefore, we must do the \underline{opposite}:
+\begin{itemize}
+    \item Sample pixels from the right image $I^R$ and use $d^L$.
+    \item Reconstruct the left image $\tilde{I}^L$ using inverse warping.
+    \item Compute the loss between the original left image $I^L$ and the
+    reconstructed image $\tilde{I}^L$.
+\end{itemize}
 
 \begin{centering}
     \includegraphics[width=0.95\linewidth]{images/monodepth_training.png}
 \end{centering}
 
-Disparity maps tend to be locally smooth (depth does not vary abruptly in
-nearby pixels) within the object boundaries, 
+Now that we have defined a loss between two images, the next question is: how
+do we actually compare them? What is a good distance function?
 
-We cannot tell the same across the edges that disparity maps should change
-too, since we can have textured objects.
+We know that the L2 norm is not very effective. Comparing images directly in
+pixel space is not very meaningful. A better approach is to combine
+\textbf{Structural Similarity Index (SSIM)} with a pixel-wise loss such as
+\textbf{L1}. SSIM was originally developed in image processing and later
+adopted in super-resolution as a loss function. It focuses on structural
+information in local regions of the image. In contrast, L1 loss enforces
+pixel-level accuracy, helping to preserve overall color and luminance
+consistency between the two images.
 
-So we can add a term to the loss to penalize sudden variations in the
-disparity maps where there are no edges (i.e. small gradients) in the input
-image.
+$$L^{\alpha p}(x^{(i,L)})=\frac{1}{N}\sum_{u,v}\alpha
+\frac{1-\text{SSIM}(x_{uv}^{(i,L)}, \hat{x}_{uv}^{(i,L)})}{2}+(1-\alpha)\lVert
+x_{uv}^{(i,L)}-\hat{x}_{uv}^{(i,L)}\rVert_1$$
 
-$$L^{ds}(x^{(i,L)})=\frac{1}{N}\sum_{u,v}\left\lvert
-\delta_{u}d_{uv}^{(i,L)}\right\rvert e^{- \lVert
-\delta_{u}x_{uv}^{i,L}\rVert_1}+\left\lvert \delta_v d_{uv}^{(i,L)}\right\rvert$$
+\begin{center}
+  \includegraphics[width=\linewidth]{images/image_reconstruction_loss.png}
+\end{center}
+
+We give a prior to the network, indicating that there is a correlation between
+edges in RGB and edges in depth. This is a soft constraint: the network can
+still ignore it if other loss terms dominate.
+
+Disparity maps tend to be \textit{locally smooth}: depth does not vary
+abruptly between nearby pixels inside the same object. Sharp changes in depth
+usually happen at object boundaries.
+
+It might be tempting to say that whenever there is a strong edge in RGB, we
+are allowed to have a strong edge in depth. However, this is not always true.
+There can be a lot of texture in an area that produces strong RGB gradients
+but does not correspond to a real change in depth.
+
+What is more true is the opposite: Whenever there are no edges in RGB, there
+should not be sharp discontinuities in depth.
+
+For this reason, we add a term to the loss to penalize sudden variations in
+the disparity map in regions where the RGB image has small gradients.
+
+\begin{equation}
+L^{ds}(x^{(i,L)}) = \frac{1}{N} \sum_{u,v}
+\left(
+\left|\delta_u d_{uv}^{(i,L)}\right|
+e^{- \|\delta_u x_{uv}^{(i,L)}\|_1}
++
+\left|\delta_v d_{uv}^{(i,L)}\right|
+e^{- \|\delta_v x_{uv}^{(i,L)}\|_1}
+\right)
+\end{equation}
+
+This term takes the absolute value of the gradient of the depth and multiplies
+it by an exponential weight that depends on the RGB gradient.
+
+If the gradient in the RGB image is large (strong edge), then $\|\delta x\|_1$
+is large and the exponential $e^{-\|\delta x\|_1}$ becomes very small. In
+practice, whenever there is an edge in RGB, we do not penalize the network for
+producing a sharp change in depth in that region.
+
+If instead the RGB gradient is close to zero (smooth region), then
+$e^{-\|\delta x\|_1} \approx 1$. In this case, we strongly penalize sharp
+discontinuities in the depth map.
 
 \begin{center}
     \includegraphics[width=0.95\linewidth]{images/2024-12-10-12-56-17.png}
 \end{center}
 
-the absolute value of the gradient in the depth times the negative exponent of
-the gradient in rgb 
-
-Whenever we have a big change in the RGB input the negative exponent of $e$ will
-penalize the loss, while we have 
-
-when the gradient in rgb is big $e^-{\text{big number}}$
-
-disparity 
-howefv
-
-We cannot tell the same
-
-
-The disparities tend to reflect edges in the input image, the structure from
-the input.
-
-
-Another variant of monodepth, also called "the LR one", also exploits the
-right image (ONLY AT TEST TIME), not on the input. the CNN it produces both the right disparity
-and the left one, and we supervised the pair of left and the right. Since the
-disparities are correlated we can put a loss (LR consistency) between the left
-one and the right disparity.
+Monodepth produces relatively good depth maps from a single view. However, as
+we can see in the blue bounding box, there is a window that should have the
+same depth as the car, but the predicted depth is incorrect. These errors are
+known as \textbf{texture-copy artifacts}, where the depth map reflects the
+edges or textures of the input image. This occurs even when a disparity
+smoothness loss is included. Such artifacts can also appear in uniform areas,
+where the loss is minimized even if pixels are not mapped to the correct
+locations. This leads to errors in the predicted depth.
 
 \begin{center}
-    \includegraphics[width=0.8\linewidth]{images/monodepth_lr_variant.png}
+  \includegraphics[width=\linewidth]{images/monodepth_results.png}
 \end{center}
 
-What consistent one 
+The \textbf{left-right (LR) variant} of Monodepth requires two images during
+training. In the original version, the right image is only used to sample
+pixels to reconstruct the left image, which is somewhat wasteful. The authors
+improve on this by predicting both the left and right disparities from the
+left image, while the right image is also used in the loss. This allows
+supervision from both images.
 
-Architecture is a UNet with a stride and without pooling(back than was UNet) now can be also a transformer.
-They didn't use Up convolutions like transposed convolutions but just bilinear
-upsampling + convolutions (after the Distill paper that highlighted
-checkerboard artifacts)
+Moreover, the left and right disparities are linked, so we can define a
+\textbf{consistency loss} that enforces pixels to map consistently between the
+two disparity maps.
+$$
+L^{lr}\!\left(x^{(i,L)}, x^{(i,R)}\right)
+=
+\frac{1}{N} \sum_{u,v}
+\left|
+\tilde{d}^{(i,L)}_{u,v}
+-
+\tilde{d}^{(i,R)}_{\,u + \tilde{d}^{(i,L)}_{u,v},\, v}
+\right|
++
+\frac{1}{N} \sum_{u,v}
+\left|
+\tilde{d}^{(i,L)}_{\,u + \tilde{d}^{(i,R)}_{u,v},\, v}
+-
+\tilde{d}^{(i,R)}_{u,v}
+\right|
+$$
+At test time \textbf{only the predicted left disparity} is used to compute the depth
+for each pixel.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/monodepth_lr_variant.png}
+\end{center}
+
+The architecture was a UNet with stride convolutions and without pooling (back
+then it was UNet). They didn’t use up-convolutions like transposed
+convolutions, but just bilinear upsampling followed by convolutions, because
+the Distill paper highlighted checkerboard artifacts that the disparity
+shouldn’t have at all.
+
+The main difference with segmentation is that segmentation supervises only at
+the end--we don’t care about the inner representations. Here, we
+\textbf{supervise at several resolutions}: we reduce the resolution of the
+images and reconstruct them using the disparity at that smaller scale. This
+trains the network to produce disparity maps at different scales.
+
+\begin{figure}[ht]
+    \center
+    \includegraphics[width=\linewidth]{images/monodepth_lr_results.png}
+    \caption{
+        The authors found that LR helps, more data helps, and a better encoder
+        helps. But more importantly, the self-supervised approach is better
+        than a purely supervised one. Since it’s self-supervised, it can
+        leverage a lot more data, such as the full KITTI raw dataset, enabling
+        the network to learn easily from much more data than a standard
+        supervised approach.
+    }
+\end{figure}
+
+\paragraph{SfMLearner} Monodepth requires \textbf{stereo pairs during
+training}, which means we cannot directly use existing single-view datasets.
+We also can’t just go online and train on any random images we have. So, how
+can we relax the requirement for stereo images?
+
+The stereo pair is needed because we want to see \textbf{two viewpoints of the
+same scene}. If we have videos, we can use a \textbf{Structure-from-Motion
+(SfM) learner}, which applies the same self-supervised reconstruction idea to
+unlabeled video frames.
+
+There are some caveats. First, we need to assume that the scene is
+\textbf{mostly static}. In stereo, even if something is moving, the two
+cameras capture it simultaneously, so there is no motion. In videos, however,
+there is not only camera motion but also \underline{object motion}, which is
+harder to compensate. Fortunately, moving pixels are usually a minority, so we
+can still recover good disparities from videos and \underline{ignore} this
+issue.
+
+Another issue is that stereo cameras are \textbf{calibrated}, so warping
+between the left and right images is straightforward. In video, we don’t know
+the exact rotation and translation of the camera between frames. This is
+solved in a deep learning way: a \textbf{Pose CNN} predicts the relative
+camera pose between consecutive frames. Using this predicted pose, we can warp
+frames to reconstruct each other, and train the network in a self-supervised
+manner.
+
+At \textbf{test time}, a single image is fed into the Depth CNN to predict the
+disparity.
+
+During \textbf{training}, however, the Pose CNN is also required. It predicts
+the relative camera transformation between frames, which is used to supervise
+the reconstruction of a target frame from source frames.
+
+The quality of reconstructing frame $t$ depends on two main factors:
+\begin{itemize}
+    \item How accurately the Depth CNN predicts the disparity for frame $t$.
+    \item How accurately the Pose CNN estimates the relative camera pose between frames.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/sfm_learner.png}
+\end{center}
+
+This highlights the trend of \textbf{scaling up the dataset}. For example,
+\emph{DepthPro} was trained on a very large collection of images,
+demonstrating a zero-shot approach: the model generalizes to test data it has
+never seen during training, even when camera intrinsics are not provided.
+
+The architecture is basically a UNet enhanced with ViTs. In Monodepth, the
+predicted disparity is tied to the training setup, since it depends on a
+specific baseline and focal length. The model was trained on a fixed stereo
+configuration, meaning that the learned disparity is linked to that particular
+camera geometry.
+
+In contrast, here DepthPro predicts a \textit{normalized} disparity from a
+single image, decoupling it from any specific stereo pair. Additional image
+properties, in particular the focal length, are estimated through a separate
+prediction head to make the output image-specific. This allows the model to
+handle a variety of camera setups and stereo configurations, rather than being
+restricted to a single predefined geometry.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_pro1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_pro2.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_pro3.png}
+\end{center}
+
+\cleardoublepage
+
+\subsection{Appendix}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix2.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix3.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix4.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix5.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix6.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix7.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix8.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix9.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix10.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix11.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix12.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix13.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix14.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix15.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix16.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix17.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix18.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix19.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/depth_appendix20.png}
+\end{center}
 
 \cleardoublepage
 
@@ -4826,6 +5148,26 @@ loss function to explore new ways of improving performance.
     \includegraphics[width=\linewidth]{images/bioCLIP.png}
     \caption{BioCLIP: Best Paper Award, CVPR 2024}
 \end{figure}
+
+\cleardoublepage
+
+\subsection{Appendix}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/metric_learning_appendix1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/metric_learning_appendix2.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/metric_learning_appendix3.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/metric_learning_appendix4.png}
+\end{center}
 
 \cleardoublepage
 
