@@ -5654,18 +5654,19 @@ adversarial setup, with alternating updates.
 \end{center}
 
 \paragraph{GAN loss.} The discriminator is trained using the standard Binary
-Cross-Entropy loss:
-
-$$BCE(\hat{y}, y)=-y\log\hat{y}-(1-y)\log(1-\hat{y})$$
-
-The optimal discriminator parameters $\phi^*$ are found by minimizing this
-loss over real and generated images: 
+Cross-Entropy loss, since it addresses a binary classification task (real vs.
+not real).
+$$
+BCE(\hat{y}, y)=-y\log\hat{y}-(1-y)\log(1-\hat{y})
+$$
+The optimal discriminator parameters $\phi^*$ are found by minimizing the BCE
+over real and generated images:
 $$
 \phi^*=\text{argmin}_{\phi}\{\frac{1}{I}\sum_{i=1}^{I}BCE(D(x_{i};\phi),
 1)+\frac{1}{J}\sum_{j=1}^{J}BCE(D(\hat{x}_{j};\phi), 0)\}
 $$
-Since real images are always labeled 1 and fake images are always labeled 0,
-this simplifies to:
+But since real images are always labeled 1 and fake images are always labeled
+0, this simplifies to:
 $$
 \phi^{*}=\text{argmin}_{\phi}\{-\frac{1}{I}\sum_{i=1}^{I}\log
 {\color{blue}D}(x_i;\phi)-\frac{1}{J}\sum_{j=1}^{J}\log(1-{\color{blue}D}(\hat{x}_j;\phi))\}
@@ -5693,72 +5694,120 @@ $$
         dropped.)}
 \end{enumerate}
 
-In practice, we \textbf{alternate} between updating $D$ (freezing $G$) and
-updating $G$ (freezing $D$).
+In practice, we \hl{alternate between updating $D$ (freezing $G$) and updating
+$G$ (freezing $D$)}.
 
 \footnotetext{Although Adam is a commonly utilized optimizer; \textbf{RMSProp}
 has been observed to perform better in GAN setups.}
 
-\paragraph{Theoretical convergence.}
+\paragraph{Theoretical convergence.} Are there any theoretical guarantees that
+GAN training will converge?
 
-\begin{figure}[ht]
-  \includegraphics[width=\linewidth]{images/optimal_discriminator.png}
-  \caption{\textbf{Optimal discriminator}: if the images are clearly real and
-  the generator is doing an awful job, the probability would be 1. If the
-generator is perfect, the discriminator assigns the probability of 0.5,
-maximally confusing the discriminator (i.e. 0.2/(0.2+0.2))}
-\end{figure}
+\begin{center}
+  \includegraphics[width=0.95\linewidth]{images/optimal_discriminator.png}
+  \includegraphics[width=0.95\linewidth]{images/optimal_generator1.png}
+  \includegraphics[width=0.95\linewidth]{images/optimal_generator2.png}
+\end{center}
 
-With an optimal discriminator for a fixed generator, the generator is driven
-to match 
+\begin{itemize}
+    \item \textbf{Optimal discriminator}: 
 
-but where the generator go if we have an optimal discriminator?
+        For a fixed generator $G$, the discriminator has a closed-form optimal solution:
+        $$
+        D^*(x)=\frac{p_{real}(x)}{p_{real}(x)+p_{gen}(x)}
+        $$
+        Intuitively:
+        \begin{itemize}
+            \item If the images are clearly real and the generator is performing poorly (i.e., $p_{gen}(x)$ is very small where $p_{real}(x)$ is large), then $D^*(x)\approx 1$.
+            \item If the generator perfectly matches the real distribution, so that $p_{gen}(x)=p_{real}(x)$, then
+                $$
+                D^*(x)=\frac{p}{p+p}=\frac{1}{2},
+                $$
+                meaning that the discriminator is maximally confused and cannot distinguish real from fake samples.
+        \end{itemize}
 
-\begin{figure}[ht]
-  \includegraphics[width=\linewidth]{images/optimal_generator1.png}
-  \includegraphics[width=\linewidth]{images/optimal_generator2.png}
-  \caption{\textbf{Optimal generator}:}
-\end{figure}
+    \item \textbf{Optimal generator:}  
 
+        If we plug the optimal discriminator $D^*$ into the generator
+        loss, it becomes
+        $$
+        L_G = -2\, D_{JS}\!\left(p_{\text{real}} \parallel p_{\text{gen}}\right) + \log 4
+        $$
+        Therefore, training the generator is equivalent to minimizing the
+        Jensen–Shannon divergence between the real and generated
+        distributions.
 
-$$L_{G}=-2\ D_{JS}(p_{real}(x)\parallel p_{gen}(x))+\log 4$$
-The loss that an optimal generator is trying to maximize is
-\underline{maximized}.
+        Since the Jensen–Shannon divergence is \textbf{non-negative}, and it
+        is equal to zero if and only if
+        $$
+        p_{\text{real}}(x) = p_{\text{gen}}(x) \quad \text{for all } x.
+        $$
+        the minimum value of the loss is achieved exactly when the two
+        distributions perfectly coincide.
+\end{itemize}
 
-Since the Jensen-Shannon divergence is \textbf{non-negative}, the maximum
-value of the loss is achieved when the divergence is \textbf{zero}, i.e., when
-$p_{real}(x)=p_{gen}(x)$ for each $x$.
+So, in theory, the GAN loss can yield  a \textbf{perfect discriminator and
+generator}: the generator exactly matches the real data distribution, and the
+discriminator outputs $1/2$ everywhere.
 
-So, in theory, the GAN loss can yield a \textbf{perfect discriminator and
-generator}. In practice, however, both the discriminator $D$ and the generator
-$G$ are neural networks with finite capacity and fixed architectures, so there
-is no guarantee that they can represent the optimal functions. Second,
-training is performed using alternating minimization which does not guarantee
-convergence to theoretical optimum.
+In practice, however, several limitations arise. First, both the discriminator
+$D$ and the generator $G$ are neural networks with finite capacity and fixed
+architectures, so there is no guarantee that they can learn the perfect
+functions.
 
-In the GAN papers the architectures were MLPs, the first improvement was to
-make this convolutional working on architecture By Alec Radford, the guy at
-openai behind the first iterations of chatgpt
+Second, training is performed using \underline{alternating minimization},
+which does not guarantee convergence to a Nash equilibrium. A Nash equilibrium
+means that both players in the game are at their optimum: neither of them can
+change their strategy without worsening their own objective.
 
+In the original GAN paper by Ian Goodfellow, the architectures for both the
+generator and the discriminator were simple MLPs.
+
+The first big improvement was to make the architecture convolutional. This was
+done in the DCGAN paper by Alec Radford at OpenAI.
+
+The idea is the following: the latent vector $z$ is first projected with a
+fully connected layer and reshaped into a small tensor. Then it is passed
+through a CNN that progressively upsamples the representation using transposed
+convolutions, until we obtain the final image.
+
+The discriminator is also convolutional. It takes the image as input and
+applies strided convolutions to progressively downsample it, finally
+outputting the probability that the image is real or generated. To improve
+stability, they used Leaky ReLU  discriminator, batch normalization in
+most layers, and strided convolutions instead of pooling.
+
+In the paper they stressed how hard GANs are to train. Training is very
+unstable and without proper design the generator just produce random noise. 
+
+To stabilize training they used:
+\begin{itemize}
+    \item Batch normalization in both the generator and the discriminator
+    \item Strided convolutions instead of pooling
+    \item \texttt{Leaky ReLU} in the discriminator for all layer 
+    \item \texttt{ReLU} in the generator for all layers except for the output, which
+        uses \texttt{Tanh}
+\end{itemize}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/dcgan.png}
 \end{center}
 
-In the paper they mentioned how hard was to train this thing, in fact they
-used leaky relu, batch norm everywhere, strided conv or otherwise random noise
-would come from the generator
-
 \begin{center}
   \includegraphics[width=\linewidth]{images/dcgan_results.png}
 \end{center}
 
-Like Word2vec where if we take king, and we subtract men and we add woman we
-have an embedding similar to queen, here we are able to do something similar
-using latents that give raise to average latent that give rise smiling woman etc 
+Similar to Word2Vec, where subtracting the embedding for ``man'' from ``king''
+and adding ``woman'' yields a vector close to ``queen'', we can perform
+analogous operations in the latent space of GANs.  
 
-By computing directions in the latent space and applying them to new sample we
-can show that the latent space of GANs is well-behaved
+For example, by computing the average latent vector of smiling women,
+subtracting the average latent of neutral women, and adding the average latent
+of neutral men, we can generate images of smiling men. Similarly, we can
+interpolate between latent vectors to manipulate poses.
+
+In general, by computing directions in the latent space and applying them to
+new samples, we can show that the latent space of GANs is well-behaved.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/dcgan_latent_interpolation.png}
@@ -5780,17 +5829,42 @@ diversity of the true data distribution.
   \includegraphics[width=0.5\linewidth]{images/mode_dropping_collapse.png}
 \end{center}
 
-Both real and synthetic images lie on low-dimensional manifolds within the
-high-dimensional image space. By design, the generator produces samples from
-such a low-dimensional manifold. However, if we take two randomly chosen
-low-dimensional subspaces, it is very likely that they do not overlap. When a
-generator, especially in the early stages of training, has not learned yet to
-to approximate the real data distribution, the two distributions are very
-likely to don't overlap.
+\begin{center}
+  \includegraphics[width=\linewidth]{images/why_does_mode_dropping_happen.png}
+\end{center}
 
-Since GANs minimize the JS divergence, when these distributions are disjoint
-reaches its maximum value of $\log2$, making the gradient signal
-non-informative for training the generator.
+To obtain the optimal generator, we need to optimize both of the KL
+divergences described above.
+
+The first KL divergence is between the probability of real data $p_{real}$ and
+the mixture.  This term can only be large if $p_{gen}$ is low, which happens
+in regions of the space with real examples but no generated samples.  In other
+words, it is responsible for \textbf{coverage}.
+
+The second KL divergence is the dual: it is high when $p_{\text{real}}$ is
+low. In plain English, this corresponds to generating images in areas where
+there are no real examples, i.e., producing \textbf{unrealistic samples}.
+
+The problem is that the generator can only directly influence the second term.
+As a result, it can achieve a low loss value by improving quality alone,
+without improving coverage. This explains why \textbf{mode dropping} or
+\textbf{mode collapse} can emerge.
+
+Moreover, both real and synthetic images lie on low-dimensional manifolds
+within the high-dimensional image space. By design, the generator produces
+samples from such a low-dimensional manifold. However, if we take two randomly
+chosen low-dimensional subspaces, it is very likely that they do not overlap.
+When a generator, especially in the early stages of training, has not learned
+yet to to approximate the real data distribution, the two distributions are
+very likely to don't overlap.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/why_does_mode_dropping_happen2.png}
+\end{center}
+
+\hl{Since GANs minimize the JS divergence, when these distributions are
+disjoint reaches its maximum value of $\log2$, making the gradient signal
+non-informative anymore for training the generator}.
 
 This issue can be empirically verified with a simple experiment:
 Freeze a well-trained generator and train a new discriminator from scratch.
@@ -5807,41 +5881,43 @@ the generator is effectively cut off from improving anymore. Therefore, this
 explains why training GANs is so difficult: it must maintains a delicate
 balance between generator and discriminator.
 
-\paragraph{Wasserstein GAN.}
+\paragraph{Wasserstein GAN.} Wasserstein GANs (WGANs) are used as the default
+loss for GANs because they address some of the limitations of the original
+formulation. Instead of using the JS divergence, WGANs use the Wasserstein
+distance to compare distributions. This provides a meaningful gradient signal
+even when the two distributions are completely disjoint.
 
-the default loss for GANs
+The Wasserstein distance can be formulated as an optimization problem—a linear
+programming problem—with both a primal and a dual form. In practice, the dual
+form is much easier to solve. In the dual form, \hl{the objective is simply to
+maximize the mean response of the discriminator on real images minus the mean
+response on generated images}. Minimizing this objective is equivalent to
+minimizing the Wasserstein distance. Conceptually, the discriminator
+approximates the distance and behaves as a \underline{value} function.
 
-Instead of using the ${JS}$ divergence we must use the so called Wasserstein
-distance to compare distribution that gives good signal even if we are in this
-situation, which is an optimization problem, linear programming problem, there
-is primal form and also the dual form , it's way easier to solve in the dual
-form. and it turns out that just the 
+Since this is a constrained optimization problem, the discriminator is subject
+to a constraint on the magnitude of its gradient. Early implementations
+enforced this by \textit{clipping} the weights, while later methods often
+apply a \textit{gradient penalty} instead.
 
-mean response of the discriminator on the real images - mean response of the
-discriminator on the generator images 
+When training, the Wasserstein objective is used as the loss function for SGD.
+The discriminator--here called the critic--is trained to provide meaningful
+gradients that reflect the Wasserstein distance between real and generated
+data. 
 
-that the objective function that the dual is optimizing for 
+Unlike a standard discriminator, the critic does not output probabilities, but
+instead produces scores. For the generator, we only consider the generated
+images and perform gradient descent on the critic scores. In other words, the
+generator is updated to improve its outputs so that the critic assigns higher
+scores
 
-to minimize the Wasserstein distance 
+This gives much more \underline{robust training}, and monitoring the loss
+actually makes sense now--the better the loss, the better the generated images
+are.
 
-subject to (because it is linear programming problem with constraints)
-
-the magnitude of the gradient of this function the discriminator shouldn't be
-to big , they clip to a certain constant 
-
-the gradients of the discriminator of that loss 
-
-use it as loss function as SGD
-
-notice that f function shouldn't output probabilities but output logits 
-
-and I think for this reason that the discriminator isn't called discriminator
-but critic 
-
-we gain a lot of robustness (not so much in the quality)
-
-and now monitoring the loss is way more meaningful, the better the loss, the
-better are images
+\begin{center}
+  \includegraphics[width=\linewidth]{images/wasserstein_gan.png}
+\end{center}
 
 \paragraph{ProGAN: How to Generate High-Resolution Images.} To generate
 high-resolution images, we can use a \textbf{progressive training strategy}
@@ -5907,26 +5983,25 @@ produce a new latent vector $w$. This $w$ is then injected into multiple
 layers of the generator. The purpose of the mapping network is to improve
 \emph{disentanglement} of the latent space.
 
-
 \begin{figure}[ht]
     \includegraphics[width=\linewidth]{images/stylegan.png}
-    \caption{\small Not only does the model generate high-quality images, but its
-    latent space is also partially controllable. By extracting latent
-    codes corresponding to specific styles and injecting them at different
-    layers of the generator — from coarse to fine resolutions — we can control
-    the level of detail being transferred. Coarse layers influence
-    high-level attributes such as overall face shape or the presence of
-    eyeglasses, while fine layers control low-level details like color
-    scheme and texture. Finally, latent codes can be mixed across different
-    scales, allowing manipulation of both high-level and low-level
-    attributes.}
+    \caption{\small Not only does the model generate high-quality images, but
+        its latent space is also partially controllable. By extracting latent
+        codes corresponding to specific styles and injecting them at different
+        layers of the generator -- from coarse to fine resolutions -- we can
+        control the level of detail being transferred. Coarse layers influence
+        high-level attributes such as overall face shape or the presence of
+        eyeglasses, while fine layers control low-level details like color
+        scheme and texture. Finally, latent codes can be mixed across
+        different scales, allowing manipulation of both high-level and
+    low-level attributes.}
 \end{figure}
 
 The StyleGAN generator does not start from the latent vector $z$ directly.
 Instead, it begins from a learned \textbf{constant input} (\textit{const}): a
 fixed tensor at inference time, but trainable parameters during training. This
 constant can be seen as a set of \textit{templates} -- useful base patterns
-from which to generate images (e.g. general face structure).
+from which to generate images (e.g., general face structure).
 
 From this starting point, two sources of variation are introduced. In addition
 to the latent vector $w$ applied through the \textbf{AdaIN} layer,
@@ -6009,7 +6084,9 @@ corresponding ground-truth images in the dataset, ensuring consistency.
 
 The adversarial loss is particularly valuable in situations where supervision
 is imperfect, as it enables the generator to produce results that go beyond
-what pixel-wise losses can achieve. 
+what pixel-wise losses can achieve. In other words, rather than discarding
+supervision, this approach augments it with an adversarial loss to generate
+more realistic outputs.
 
 \paragraph{GigaGAN.} Before moving on to diffusion models -- the hottest topic
 at the moment -- it is worth mentioning \textit{GigaGAN}, presented at CVPR
