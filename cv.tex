@@ -5393,9 +5393,8 @@ distributions.
     \end{itemize}
 \end{definition*}
 
-\paragraph{Inception score (IS).} 
-First widely-adopted automated metric for assessing the quality of image
-generators. It builds upon two principles:
+\paragraph{Inception score (IS).} First widely-adopted automated metric for
+assessing the quality of image generators. It builds upon two principles:
 
 \begin{enumerate}
     \item A good generator should produce realistic images that can be
@@ -5413,11 +5412,17 @@ generators. It builds upon two principles:
           \includegraphics[width=\linewidth]{images/inception_low_entropy.png}
         \end{center}
     \item A good generator should produce diverse images spanning multiple
-        classes, not just examples of a single class:
+        classes, not just examples of a single class.
+
+        We can estimate $p_{cls}(y)$ via a MonteCarlo approximation:
+        $$
+        p_{cls}(y)=\mathbb{E}_{x\sim p_{gen}}[p_{cls}(y\mid x)]
+        $$
+        That is, by sampling multiple latent vectors $z$, generating
+        the corresponding images, and classifying them, we can
+        approximate the overall distribution of classes produced by
+        the generator.
         \begin{itemize}
-            \item By sampling multiple latent vectors $z$ and classifying the
-                resulting images, we can estimate $p_{cls}(y)$ -- the overall
-                distribution of classes produced by the generator.
             \item Diverse generator $\rightarrow$ high entropy $p_{cls}(y)$
                 (many different classes represented)
         \end{itemize}
@@ -5429,53 +5434,38 @@ generators. It builds upon two principles:
 
 To compute these two things in one number, we compute the $D_{KL}$ divergence
 between $p_{cls}(y\mid x)$ (which should have low entropy) and $p_{cls}(y)$
-(which should have high entropy). These two should be very different and then
-the $D_{KL}$ should be big.
-
+(which should have high entropy). These two should be very different for a
+good generator and then the $D_{KL}$ should be large:
 $$
 IS = \exp\left( \mathbb{E}_{x_i \sim p_{\text{gen}}(x)} \left[ D_{\text{KL}}(p_{\text{cls}}(y \mid x_i) \parallel p_{\text{cls}}(y)) \right] \right)
 $$
-which is equivalent to
+This is equivalent to:
 $$
 IS = \exp\left( H(p_{\text{cls}}(y)) - \mathbb{E}_{x_i \sim p_{\text{gen}}(x)} \left[ H(p_{\text{cls}}(y \mid x_i)) \right] \right)
 $$
+where $H$ is entropy.
 
-What is the range of this metric? If the generator is very bad and produces
-only synthetic images of the same class, it doesn't matter what it is, 
-
-what is the range of that metric? if the generator is very bad and produce
-only synthetic images of the same class it doesn't matter what it is, the
-thing is always the same and tthen it cancels out (minimum value)
-
-
-
-%$\exp$ is just to make the numbers a bit nicier. This is equivalent
-%between the entropy of the labels and subtracting the expected value of the
-%entropy of the conditional probability.
-%
-%If the images are perfectly classified by the classifiers and the generator
-%produces the same number $\frac{N}{C}$ of images for each of the $C$ classes,
-%then $IS=\exp{(\log C-0)}=\log C$ Moreover if the classifier given an image
-%is sure  100% than the entropy of that is equal to deterministic coin, such
-%as 0. Thus $\exp(\log C - 0)=C$a
-
-Problems of that score:
+What is the range of this metric?
 \begin{itemize}
-    \item To have a reliable estimation $p(y)$ through Monte Carlo we must
-        sample a lot of images (like 50k images). This is problematic
-         when generator is painful
-    \item The score relies on a classifier that we are assuming to be perfect.
-        In practice, the classifier is sensitive on how it is trained and its
-        own performance, introducing variability in the score.
-    \item It does not measure diversity within a class. 
+    \item If the generator is very bad and produces only images of the same
+        class, they cancel out, so $IS=\exp(0)=1$ (minimum).
+    \item If the generator produces realistic images equally spanning $C$ classes, 
+        the overall class entropy is $\log C$, and if each image is classified with certainty 
+        (conditional entropy $\approx 0$), then $IS = \exp(\log C - 0) = C$
+        (maximum).
 \end{itemize}
 
-
-We want to have examples of all the classes in equal share but it does not
-look within a class. We are sampling for example the same cat and the same dog
-and however IS score is maximum even if we have only the same image generated
-for each class. So it does not measure diversity within a class
-
+Problems of this score:
+\begin{itemize}
+    \item To get a reliable estimate of $p_{cls}(y)$ via Monte Carlo, we need
+        a lot of samples (e.g., 50k), which is expensive if the generator is
+        slow.
+    \item The score relies on a classifier assumed to be perfect; in practice,
+        classifier quality and training can introduce variability.
+    \item It does \textbf{not measure intra-class diversity}. It only
+        evaluates coverage across classes. IS can be high even if the
+        generator produces the same image for each class.
+\end{itemize}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/inception_intraclass.png}
@@ -5486,12 +5476,22 @@ limitation: it blows up when the denominator $q$ is zero but $p$ is not. The
 JS divergence addresses this limitation by remaining bounded. However, JS
 divergence has its own shortcoming: when two distributions are completely
 disjoint, it is always equals $\log 2$. In such cases, JS divergence provides
-no signal to measure the distance between non-overlapping distributions. The
-\textbf{Earth Mover's Distrance (EMD)} defines the distance between
-distributions the minimum amount of ``work" required to transform one
+no signal to measure the distance between non-overlapping distributions.
+
+This is problematic in practice. During training, the generator distribution
+and the data distribution may initially be disjoint. Even if the model is
+slowly moving closer to the target distribution, the JS divergence remains
+constant at $\log 2$, providing no information about whether we are improving.
+However, not all disjoint distributions are equally far from each other: some
+may be very close, while others may be extremely far apart. We would like a
+metric that reflects this notion of \emph{how far} the distributions are, even
+when they do not overlap.
+
+The \textbf{Earth Mover's Distance (EMD)} defines the distance between
+distributions as the minimum amount of ``work'' required to transform one
 distribution into another, where the amount of work depends on how much mass
-we have to move and how far we have to bring it, i.e. the distance between
-bins. It is also known as the \textbf{Wasserstein distance}.
+we have to move and how far we have to bring it, i.e., the distance between
+bins. It is also known as the \textbf{Wasserstein or Fréchet distance}.
 
 \begin{center}
   \includegraphics[width=0.7\linewidth]{images/earth_movers_distance.png}
@@ -5518,59 +5518,76 @@ P_{ij} &\geq 0 \quad \text{(non-negative masses)}
   \includegraphics[width=\linewidth]{images/earth_movers_distance_optimization.png}
 \end{center}
 
-\paragraph{Fréchet Inception Distance (FID).} Used in the continuous case. can
-be used to score generative models by  comparing the distributions of
-generated samples and real examples. However if it was just cumbersome to
-setup the discrete case, the continuous case assume a solution only when we
-are talking by specific distributions (gaussians) by known an analytical form
-of them. But however if we just known the analytical form we aren't just doing
-that approximation with a generative model. So we don't have an analytical
-form and also we know from metric learning discussion with KNN distance,
-distance in pixel space is not effective.
+\paragraph{Fréchet Inception Distance (FID).} 
+The Fréchet distance can be used in the continuous setting to compare two
+probability distributions. However, while the discrete case is already
+cumbersome to handle, in the continuous case a closed-form solution exists
+only under specific distributions.
 
-By these reasons, we use the \textbf{Fréchet Inception Distance}
+If we actually knew the exact analytical form of the two distributions, the
+problem would simply reduce to estimating their parameters and computing the
+corresponding distance.
+
+Moreover, directly comparing images is problematic. From metric learning, we
+know that computing distances in pixel space is not effective: pixel-wise
+distance does not correspond to perceptual similarity.
+
+For these reasons, we use the \textbf{Fréchet Inception Distance (FID)}.
 
 \begin{itemize}
-   \item we reason not on images but with a pre-trained network (Inception v3)
-       without the classification head to have the embeddings of the images
-    \item now that we are in the embedding space, the distribution of the
-       synthetic and real images are gaussians
+    \item We do not reason directly on images, but on \underline{embeddings}
+        of images extracted from a pretrained network (Inception v3), without
+        the classification head, so that we obtain feature representations.
+    \item In this embedding space, we make a strong assumption: the
+        distributions of real and generated features are Gaussian.
 \end{itemize}
 
-These are two assumptions that we are making to have a closed formula to compute this
-score
-
-$$D_{Fr}^2\left[N(x;\mu_r,\Sigma_r)\parallel N(x;\mu_g,\Sigma_g)\right]=\lVert \mu_g-\mu_r\rVert^2+\text{Tr}(\Sigma_r+\Sigma_g-2\sqrt{\Sigma_r\Sigma_g})$$
-
-the difference between the means and the difference of spreadout (sigma)
+This assumption is made in order to obtain a closed-form formula for the distance.
+$$
+D_{Fr}^2\left[N(x;\mu_r,\Sigma_r)\parallel N(x;\mu_g,\Sigma_g)\right]=\lVert \mu_g-\mu_r\rVert^2+\text{Tr}(\Sigma_r+\Sigma_g-2\sqrt{\Sigma_r\Sigma_g})
+$$
+\begin{itemize}
+    \item The first term measures how much we need to ``move'' the mean of the generated
+        distribution to match the real one.
+    \item The second term accounts for the difference in the ``spread'' of the two
+        distributions.
+\end{itemize}
 
 \begin{center}
-  \includegraphics[width=0.8\linewidth]{images/frechet_distance.png}
+  \includegraphics[width=0.75\linewidth]{images/frechet_distance.png}
 \end{center}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/fid_examples.png}
 \end{center}
 
-If we see in the last bottom right picture, FID also accounts for diversity
-compared to IS, in fact it is monothonically increasing. So it accounts for
-both realism and diversity across and within classes. But we don't know if the
-FID is high value what is the one that is contributing from realism or
-diversity. So it does not distinguish betweeen these factors
+We can observe that if we progressively increase the level of disturbance --
+for example by adding Gaussian noise, salt-and-pepper noise, blur, masking, or
+geometric warping -- the FID score increases accordingly. In other words, the
+more we degrade the images, the larger the distance between the real and
+perturbed distributions becomes. From the bottom-right example, we also see
+that \textbf{FID captures diversity}, even within a single class. In fact, as
+diversity decreases, the FID score increases. Therefore, FID accounts for both
+realism and diversity, both across classes and within a single class.
 
-It is sensitive to the performance of classifier, but less than IS since we
-are not using the classifier head, which is error prone, while embeddings tend
-to generalize better, while classifer tend to be more specific to the data.
-However it is retained by the features in the inception network; any
-information discard by the network does not contribuite to the result. Some of
-discarded information may still be important to generate realistic samples
+However, FID is sensitive to the performance of the classifier, but less than
+IS, since we are not using the classifier head (which is more error-prone and
+task-specific). Instead, we use embeddings, which tend to generalize better,
+while the classifier head is more specific to the training data. Still, FID
+depends on the features learned by the Inception network: any information
+discarded by the network does not contribute to the score, even if that
+information might be important for generating realistic samples.
 
-It is the reference measure to compare generative models.
+FID is the reference measure to compare generative models. However, the main
+problem with FID is that, while it accounts for both the realism of the
+samples and their diversity, it does not distinguish between these factors. So
+if the FID value is high, we do not know what is contributing most: whether
+the issue comes from lack of realism, lack of diversity, or both.
 
 \paragraph{Manifold precision/recall.} To disentangle these factors, we
-consider the overlap between the data manifold (i.e., the subset of the data
-where real examples lie) and the model manifold (i.e. where the generated
-samples lie).
+consider the overlap between the data manifold (i.e., the subset of the space
+where real examples lie) and the model manifold (i.e., the subset where
+generated samples lie).
 
 \begin{itemize}
     \item The \textit{precision} is the fraction of model samples that fall
@@ -5583,13 +5600,17 @@ samples lie).
   \includegraphics[width=\linewidth]{images/manifold_precisionrecall1.png}
 \end{center}
 
-To compute in practice these metrics we approximate the manifold with
-hyperspheres centered on the embeddings of real(precision)/generated (recall)
-data. And we count how much of real/generated samples falls into that
-hyperspheres. The  radius to these hyperspheres to make it an hyperparameter
-free the radius is the distance from the $k$-th nearest neighbor we choose. In
-sense very dense sections we are very strict in the requirement while more
-loose in more sparse areas.
+To compute these metrics in practice, we approximate the underlying manifold
+by placing a hypersphere around each data point in the embeddings of real or
+generated samples.
+
+To make the radius of these hyperspheres hyperparameter-free, we set it to the
+distance of the $k$-th nearest neighbor. This makes the approach adaptive: in
+dense regions, the radius is small and the criterion is strict, whereas in
+sparse regions, the radius is larger and the requirement is more relaxed.
+
+We then count how many real or generated samples fall within the union of all
+these hyperspheres, which serves as an approximation of the manifold.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/manifold_precisionrecall2.png}
