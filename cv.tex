@@ -5393,9 +5393,8 @@ distributions.
     \end{itemize}
 \end{definition*}
 
-\paragraph{Inception score (IS).} 
-First widely-adopted automated metric for assessing the quality of image
-generators. It builds upon two principles:
+\paragraph{Inception score (IS).} First widely-adopted automated metric for
+assessing the quality of image generators. It builds upon two principles:
 
 \begin{enumerate}
     \item A good generator should produce realistic images that can be
@@ -5413,11 +5412,17 @@ generators. It builds upon two principles:
           \includegraphics[width=\linewidth]{images/inception_low_entropy.png}
         \end{center}
     \item A good generator should produce diverse images spanning multiple
-        classes, not just examples of a single class:
+        classes, not just examples of a single class.
+
+        We can estimate $p_{cls}(y)$ via a MonteCarlo approximation:
+        $$
+        p_{cls}(y)=\mathbb{E}_{x\sim p_{gen}}[p_{cls}(y\mid x)]
+        $$
+        That is, by sampling multiple latent vectors $z$, generating
+        the corresponding images, and classifying them, we can
+        approximate the overall distribution of classes produced by
+        the generator.
         \begin{itemize}
-            \item By sampling multiple latent vectors $z$ and classifying the
-                resulting images, we can estimate $p_{cls}(y)$ -- the overall
-                distribution of classes produced by the generator.
             \item Diverse generator $\rightarrow$ high entropy $p_{cls}(y)$
                 (many different classes represented)
         \end{itemize}
@@ -5429,53 +5434,38 @@ generators. It builds upon two principles:
 
 To compute these two things in one number, we compute the $D_{KL}$ divergence
 between $p_{cls}(y\mid x)$ (which should have low entropy) and $p_{cls}(y)$
-(which should have high entropy). These two should be very different and then
-the $D_{KL}$ should be big.
-
+(which should have high entropy). These two should be very different for a
+good generator and then the $D_{KL}$ should be large:
 $$
 IS = \exp\left( \mathbb{E}_{x_i \sim p_{\text{gen}}(x)} \left[ D_{\text{KL}}(p_{\text{cls}}(y \mid x_i) \parallel p_{\text{cls}}(y)) \right] \right)
 $$
-which is equivalent to
+This is equivalent to:
 $$
 IS = \exp\left( H(p_{\text{cls}}(y)) - \mathbb{E}_{x_i \sim p_{\text{gen}}(x)} \left[ H(p_{\text{cls}}(y \mid x_i)) \right] \right)
 $$
+where $H$ is entropy.
 
-What is the range of this metric? If the generator is very bad and produces
-only synthetic images of the same class, it doesn't matter what it is, 
-
-what is the range of that metric? if the generator is very bad and produce
-only synthetic images of the same class it doesn't matter what it is, the
-thing is always the same and tthen it cancels out (minimum value)
-
-
-
-%$\exp$ is just to make the numbers a bit nicier. This is equivalent
-%between the entropy of the labels and subtracting the expected value of the
-%entropy of the conditional probability.
-%
-%If the images are perfectly classified by the classifiers and the generator
-%produces the same number $\frac{N}{C}$ of images for each of the $C$ classes,
-%then $IS=\exp{(\log C-0)}=\log C$ Moreover if the classifier given an image
-%is sure  100% than the entropy of that is equal to deterministic coin, such
-%as 0. Thus $\exp(\log C - 0)=C$a
-
-Problems of that score:
+What is the range of this metric?
 \begin{itemize}
-    \item To have a reliable estimation $p(y)$ through Monte Carlo we must
-        sample a lot of images (like 50k images). This is problematic
-         when generator is painful
-    \item The score relies on a classifier that we are assuming to be perfect.
-        In practice, the classifier is sensitive on how it is trained and its
-        own performance, introducing variability in the score.
-    \item It does not measure diversity within a class. 
+    \item If the generator is very bad and produces only images of the same
+        class, they cancel out, so $IS=\exp(0)=1$ (minimum).
+    \item If the generator produces realistic images equally spanning $C$ classes, 
+        the overall class entropy is $\log C$, and if each image is classified with certainty 
+        (conditional entropy $\approx 0$), then $IS = \exp(\log C - 0) = C$
+        (maximum).
 \end{itemize}
 
-
-We want to have examples of all the classes in equal share but it does not
-look within a class. We are sampling for example the same cat and the same dog
-and however IS score is maximum even if we have only the same image generated
-for each class. So it does not measure diversity within a class
-
+Problems of this score:
+\begin{itemize}
+    \item To get a reliable estimate of $p_{cls}(y)$ via Monte Carlo, we need
+        a lot of samples (e.g., 50k), which is expensive if the generator is
+        slow.
+    \item The score relies on a classifier assumed to be perfect; in practice,
+        classifier quality and training can introduce variability.
+    \item It does \textbf{not measure intra-class diversity}. It only
+        evaluates coverage across classes. IS can be high even if the
+        generator produces the same image for each class.
+\end{itemize}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/inception_intraclass.png}
@@ -5486,12 +5476,22 @@ limitation: it blows up when the denominator $q$ is zero but $p$ is not. The
 JS divergence addresses this limitation by remaining bounded. However, JS
 divergence has its own shortcoming: when two distributions are completely
 disjoint, it is always equals $\log 2$. In such cases, JS divergence provides
-no signal to measure the distance between non-overlapping distributions. The
-\textbf{Earth Mover's Distrance (EMD)} defines the distance between
-distributions the minimum amount of ``work" required to transform one
+no signal to measure the distance between non-overlapping distributions.
+
+This is problematic in practice. During training, the generator distribution
+and the data distribution may initially be disjoint. Even if the model is
+slowly moving closer to the target distribution, the JS divergence remains
+constant at $\log 2$, providing no information about whether we are improving.
+However, not all disjoint distributions are equally far from each other: some
+may be very close, while others may be extremely far apart. We would like a
+metric that reflects this notion of \emph{how far} the distributions are, even
+when they do not overlap.
+
+The \textbf{Earth Mover's Distance (EMD)} defines the distance between
+distributions as the minimum amount of ``work'' required to transform one
 distribution into another, where the amount of work depends on how much mass
-we have to move and how far we have to bring it, i.e. the distance between
-bins. It is also known as the \textbf{Wasserstein distance}.
+we have to move and how far we have to bring it, i.e., the distance between
+bins. It is also known as the \textbf{Wasserstein or Fréchet distance}.
 
 \begin{center}
   \includegraphics[width=0.7\linewidth]{images/earth_movers_distance.png}
@@ -5518,59 +5518,76 @@ P_{ij} &\geq 0 \quad \text{(non-negative masses)}
   \includegraphics[width=\linewidth]{images/earth_movers_distance_optimization.png}
 \end{center}
 
-\paragraph{Fréchet Inception Distance (FID).} Used in the continuous case. can
-be used to score generative models by  comparing the distributions of
-generated samples and real examples. However if it was just cumbersome to
-setup the discrete case, the continuous case assume a solution only when we
-are talking by specific distributions (gaussians) by known an analytical form
-of them. But however if we just known the analytical form we aren't just doing
-that approximation with a generative model. So we don't have an analytical
-form and also we know from metric learning discussion with KNN distance,
-distance in pixel space is not effective.
+\paragraph{Fréchet Inception Distance (FID).} 
+The Fréchet distance can be used in the continuous setting to compare two
+probability distributions. However, while the discrete case is already
+cumbersome to handle, in the continuous case a closed-form solution exists
+only under specific distributions.
 
-By these reasons, we use the \textbf{Fréchet Inception Distance}
+If we actually knew the exact analytical form of the two distributions, the
+problem would simply reduce to estimating their parameters and computing the
+corresponding distance.
+
+Moreover, directly comparing images is problematic. From metric learning, we
+know that computing distances in pixel space is not effective: pixel-wise
+distance does not correspond to perceptual similarity.
+
+For these reasons, we use the \textbf{Fréchet Inception Distance (FID)}.
 
 \begin{itemize}
-   \item we reason not on images but with a pre-trained network (Inception v3)
-       without the classification head to have the embeddings of the images
-    \item now that we are in the embedding space, the distribution of the
-       synthetic and real images are gaussians
+    \item We do not reason directly on images, but on \underline{embeddings}
+        of images extracted from a pretrained network (Inception v3), without
+        the classification head, so that we obtain feature representations.
+    \item In this embedding space, we make a strong assumption: the
+        distributions of real and generated features are Gaussian.
 \end{itemize}
 
-These are two assumptions that we are making to have a closed formula to compute this
-score
-
-$$D_{Fr}^2\left[N(x;\mu_r,\Sigma_r)\parallel N(x;\mu_g,\Sigma_g)\right]=\lVert \mu_g-\mu_r\rVert^2+\text{Tr}(\Sigma_r+\Sigma_g-2\sqrt{\Sigma_r\Sigma_g})$$
-
-the difference between the means and the difference of spreadout (sigma)
+This assumption is made in order to obtain a closed-form formula for the distance.
+$$
+D_{Fr}^2\left[N(x;\mu_r,\Sigma_r)\parallel N(x;\mu_g,\Sigma_g)\right]=\lVert \mu_g-\mu_r\rVert^2+\text{Tr}(\Sigma_r+\Sigma_g-2\sqrt{\Sigma_r\Sigma_g})
+$$
+\begin{itemize}
+    \item The first term measures how much we need to ``move'' the mean of the generated
+        distribution to match the real one.
+    \item The second term accounts for the difference in the ``spread'' of the two
+        distributions.
+\end{itemize}
 
 \begin{center}
-  \includegraphics[width=0.8\linewidth]{images/frechet_distance.png}
+  \includegraphics[width=0.75\linewidth]{images/frechet_distance.png}
 \end{center}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/fid_examples.png}
 \end{center}
 
-If we see in the last bottom right picture, FID also accounts for diversity
-compared to IS, in fact it is monothonically increasing. So it accounts for
-both realism and diversity across and within classes. But we don't know if the
-FID is high value what is the one that is contributing from realism or
-diversity. So it does not distinguish betweeen these factors
+We can observe that if we progressively increase the level of disturbance --
+for example by adding Gaussian noise, salt-and-pepper noise, blur, masking, or
+geometric warping -- the FID score increases accordingly. In other words, the
+more we degrade the images, the larger the distance between the real and
+perturbed distributions becomes. From the bottom-right example, we also see
+that \textbf{FID captures diversity}, even within a single class. In fact, as
+diversity decreases, the FID score increases. Therefore, FID accounts for both
+realism and diversity, both across classes and within a single class.
 
-It is sensitive to the performance of classifier, but less than IS since we
-are not using the classifier head, which is error prone, while embeddings tend
-to generalize better, while classifer tend to be more specific to the data.
-However it is retained by the features in the inception network; any
-information discard by the network does not contribuite to the result. Some of
-discarded information may still be important to generate realistic samples
+However, FID is sensitive to the performance of the classifier, but less than
+IS, since we are not using the classifier head (which is more error-prone and
+task-specific). Instead, we use embeddings, which tend to generalize better,
+while the classifier head is more specific to the training data. Still, FID
+depends on the features learned by the Inception network: any information
+discarded by the network does not contribute to the score, even if that
+information might be important for generating realistic samples.
 
-It is the reference measure to compare generative models.
+FID is the reference measure to compare generative models. However, the main
+problem with FID is that, while it accounts for both the realism of the
+samples and their diversity, it does not distinguish between these factors. So
+if the FID value is high, we do not know what is contributing most: whether
+the issue comes from lack of realism, lack of diversity, or both.
 
 \paragraph{Manifold precision/recall.} To disentangle these factors, we
-consider the overlap between the data manifold (i.e., the subset of the data
-where real examples lie) and the model manifold (i.e. where the generated
-samples lie).
+consider the overlap between the data manifold (i.e., the subset of the space
+where real examples lie) and the model manifold (i.e., the subset where
+generated samples lie).
 
 \begin{itemize}
     \item The \textit{precision} is the fraction of model samples that fall
@@ -5583,19 +5600,23 @@ samples lie).
   \includegraphics[width=\linewidth]{images/manifold_precisionrecall1.png}
 \end{center}
 
-To compute in practice these metrics we approximate the manifold with
-hyperspheres centered on the embeddings of real(precision)/generated (recall)
-data. And we count how much of real/generated samples falls into that
-hyperspheres. The  radius to these hyperspheres to make it an hyperparameter
-free the radius is the distance from the $k$-th nearest neighbor we choose. In
-sense very dense sections we are very strict in the requirement while more
-loose in more sparse areas.
+To compute these metrics in practice, we approximate the underlying manifold
+by placing a hypersphere around each data point in the embeddings of real or
+generated samples.
+
+To make the radius of these hyperspheres hyperparameter-free, we set it to the
+distance of the $k$-th nearest neighbor. This makes the approach adaptive: in
+dense regions, the radius is small and the criterion is strict, whereas in
+sparse regions, the radius is larger and the requirement is more relaxed.
+
+We then count how many real or generated samples fall within the union of all
+these hyperspheres, which serves as an approximation of the manifold.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/manifold_precisionrecall2.png}
 \end{center}
 
-\subsection{Generative Adversarial Networks (GANs)}
+\subsection{Generative Adversarial Networks}
 
 According to what we want from a good generative model, there isn't really one
 that's ``god-tier''. In fact, none of them have all the desirable properties.
@@ -5633,18 +5654,19 @@ adversarial setup, with alternating updates.
 \end{center}
 
 \paragraph{GAN loss.} The discriminator is trained using the standard Binary
-Cross-Entropy loss:
-
-$$BCE(\hat{y}, y)=-y\log\hat{y}-(1-y)\log(1-\hat{y})$$
-
-The optimal discriminator parameters $\phi^*$ are found by minimizing this
-loss over real and generated images: 
+Cross-Entropy loss, since it addresses a binary classification task (real vs.
+not real).
+$$
+BCE(\hat{y}, y)=-y\log\hat{y}-(1-y)\log(1-\hat{y})
+$$
+The optimal discriminator parameters $\phi^*$ are found by minimizing the BCE
+over real and generated images:
 $$
 \phi^*=\text{argmin}_{\phi}\{\frac{1}{I}\sum_{i=1}^{I}BCE(D(x_{i};\phi),
 1)+\frac{1}{J}\sum_{j=1}^{J}BCE(D(\hat{x}_{j};\phi), 0)\}
 $$
-Since real images are always labeled 1 and fake images are always labeled 0,
-this simplifies to:
+But since real images are always labeled 1 and fake images are always labeled
+0, this simplifies to:
 $$
 \phi^{*}=\text{argmin}_{\phi}\{-\frac{1}{I}\sum_{i=1}^{I}\log
 {\color{blue}D}(x_i;\phi)-\frac{1}{J}\sum_{j=1}^{J}\log(1-{\color{blue}D}(\hat{x}_j;\phi))\}
@@ -5672,72 +5694,120 @@ $$
         dropped.)}
 \end{enumerate}
 
-In practice, we \textbf{alternate} between updating $D$ (freezing $G$) and
-updating $G$ (freezing $D$).
+In practice, we \hl{alternate between updating $D$ (freezing $G$) and updating
+$G$ (freezing $D$)}.
 
 \footnotetext{Although Adam is a commonly utilized optimizer; \textbf{RMSProp}
 has been observed to perform better in GAN setups.}
 
-\paragraph{Theoretical convergence.}
+\paragraph{Theoretical convergence.} Are there any theoretical guarantees that
+GAN training will converge?
 
-\begin{figure}[ht]
-  \includegraphics[width=\linewidth]{images/optimal_discriminator.png}
-  \caption{\textbf{Optimal discriminator}: if the images are clearly real and
-  the generator is doing an awful job, the probability would be 1. If the
-generator is perfect, the discriminator assigns the probability of 0.5,
-maximally confusing the discriminator (i.e. 0.2/(0.2+0.2))}
-\end{figure}
+\begin{center}
+  \includegraphics[width=0.95\linewidth]{images/optimal_discriminator.png}
+  \includegraphics[width=0.95\linewidth]{images/optimal_generator1.png}
+  \includegraphics[width=0.95\linewidth]{images/optimal_generator2.png}
+\end{center}
 
-With an optimal discriminator for a fixed generator, the generator is driven
-to match 
+\begin{itemize}
+    \item \textbf{Optimal discriminator}: 
 
-but where the generator go if we have an optimal discriminator?
+        For a fixed generator $G$, the discriminator has a closed-form optimal solution:
+        $$
+        D^*(x)=\frac{p_{real}(x)}{p_{real}(x)+p_{gen}(x)}
+        $$
+        Intuitively:
+        \begin{itemize}
+            \item If the images are clearly real and the generator is performing poorly (i.e., $p_{gen}(x)$ is very small where $p_{real}(x)$ is large), then $D^*(x)\approx 1$.
+            \item If the generator perfectly matches the real distribution, so that $p_{gen}(x)=p_{real}(x)$, then
+                $$
+                D^*(x)=\frac{p}{p+p}=\frac{1}{2},
+                $$
+                meaning that the discriminator is maximally confused and cannot distinguish real from fake samples.
+        \end{itemize}
 
-\begin{figure}[ht]
-  \includegraphics[width=\linewidth]{images/optimal_generator1.png}
-  \includegraphics[width=\linewidth]{images/optimal_generator2.png}
-  \caption{\textbf{Optimal generator}:}
-\end{figure}
+    \item \textbf{Optimal generator:}  
 
+        If we plug the optimal discriminator $D^*$ into the generator
+        loss, it becomes
+        $$
+        L_G = -2\, D_{JS}\!\left(p_{\text{real}} \parallel p_{\text{gen}}\right) + \log 4
+        $$
+        Therefore, training the generator is equivalent to minimizing the
+        Jensen–Shannon divergence between the real and generated
+        distributions.
 
-$$L_{G}=-2\ D_{JS}(p_{real}(x)\parallel p_{gen}(x))+\log 4$$
-The loss that an optimal generator is trying to maximize is
-\underline{maximized}.
+        Since the Jensen–Shannon divergence is \textbf{non-negative}, and it
+        is equal to zero if and only if
+        $$
+        p_{\text{real}}(x) = p_{\text{gen}}(x) \quad \text{for all } x.
+        $$
+        the minimum value of the loss is achieved exactly when the two
+        distributions perfectly coincide.
+\end{itemize}
 
-Since the Jensen-Shannon divergence is \textbf{non-negative}, the maximum
-value of the loss is achieved when the divergence is \textbf{zero}, i.e., when
-$p_{real}(x)=p_{gen}(x)$ for each $x$.
+So, in theory, the GAN loss can yield  a \textbf{perfect discriminator and
+generator}: the generator exactly matches the real data distribution, and the
+discriminator outputs $1/2$ everywhere.
 
-So, in theory, the GAN loss can yield a \textbf{perfect discriminator and
-generator}. In practice, however, both the discriminator $D$ and the generator
-$G$ are neural networks with finite capacity and fixed architectures, so there
-is no guarantee that they can represent the optimal functions. Second,
-training is performed using alternating minimization which does not guarantee
-convergence to theoretical optimum.
+In practice, however, several limitations arise. First, both the discriminator
+$D$ and the generator $G$ are neural networks with finite capacity and fixed
+architectures, so there is no guarantee that they can learn the perfect
+functions.
 
-In the GAN papers the architectures were MLPs, the first improvement was to
-make this convolutional working on architecture By Alec Radford, the guy at
-openai behind the first iterations of chatgpt
+Second, training is performed using \underline{alternating minimization},
+which does not guarantee convergence to a Nash equilibrium. A Nash equilibrium
+means that both players in the game are at their optimum: neither of them can
+change their strategy without worsening their own objective.
 
+In the original GAN paper by Ian Goodfellow, the architectures for both the
+generator and the discriminator were simple MLPs.
+
+The first big improvement was to make the architecture convolutional. This was
+done in the DCGAN paper by Alec Radford at OpenAI.
+
+The idea is the following: the latent vector $z$ is first projected with a
+fully connected layer and reshaped into a small tensor. Then it is passed
+through a CNN that progressively upsamples the representation using transposed
+convolutions, until we obtain the final image.
+
+The discriminator is also convolutional. It takes the image as input and
+applies strided convolutions to progressively downsample it, finally
+outputting the probability that the image is real or generated. To improve
+stability, they used Leaky ReLU  discriminator, batch normalization in
+most layers, and strided convolutions instead of pooling.
+
+In the paper they stressed how hard GANs are to train. Training is very
+unstable and without proper design the generator just produce random noise. 
+
+To stabilize training they used:
+\begin{itemize}
+    \item Batch normalization in both the generator and the discriminator
+    \item Strided convolutions instead of pooling
+    \item \texttt{Leaky ReLU} in the discriminator for all layer 
+    \item \texttt{ReLU} in the generator for all layers except for the output, which
+        uses \texttt{Tanh}
+\end{itemize}
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/dcgan.png}
 \end{center}
 
-In the paper they mentioned how hard was to train this thing, in fact they
-used leaky relu, batch norm everywhere, strided conv or otherwise random noise
-would come from the generator
-
 \begin{center}
   \includegraphics[width=\linewidth]{images/dcgan_results.png}
 \end{center}
 
-Like Word2vec where if we take king, and we subtract men and we add woman we
-have an embedding similar to queen, here we are able to do something similar
-using latents that give raise to average latent that give rise smiling woman etc 
+Similar to Word2Vec, where subtracting the embedding for ``man'' from ``king''
+and adding ``woman'' yields a vector close to ``queen'', we can perform
+analogous operations in the latent space of GANs.  
 
-By computing directions in the latent space and applying them to new sample we
-can show that the latent space of GANs is well-behaved
+For example, by computing the average latent vector of smiling women,
+subtracting the average latent of neutral women, and adding the average latent
+of neutral men, we can generate images of smiling men. Similarly, we can
+interpolate between latent vectors to manipulate poses.
+
+In general, by computing directions in the latent space and applying them to
+new samples, we can show that the latent space of GANs is well-behaved.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/dcgan_latent_interpolation.png}
@@ -5759,17 +5829,42 @@ diversity of the true data distribution.
   \includegraphics[width=0.5\linewidth]{images/mode_dropping_collapse.png}
 \end{center}
 
-Both real and synthetic images lie on low-dimensional manifolds within the
-high-dimensional image space. By design, the generator produces samples from
-such a low-dimensional manifold. However, if we take two randomly chosen
-low-dimensional subspaces, it is very likely that they do not overlap. When a
-generator, especially in the early stages of training, has not learned yet to
-to approximate the real data distribution, the two distributions are very
-likely to don't overlap.
+\begin{center}
+  \includegraphics[width=\linewidth]{images/why_does_mode_dropping_happen.png}
+\end{center}
 
-Since GANs minimize the JS divergence, when these distributions are disjoint
-reaches its maximum value of $\log2$, making the gradient signal
-non-informative for training the generator.
+To obtain the optimal generator, we need to optimize both of the KL
+divergences described above.
+
+The first KL divergence is between the probability of real data $p_{real}$ and
+the mixture.  This term can only be large if $p_{gen}$ is low, which happens
+in regions of the space with real examples but no generated samples.  In other
+words, it is responsible for \textbf{coverage}.
+
+The second KL divergence is the dual: it is high when $p_{\text{real}}$ is
+low. In plain English, this corresponds to generating images in areas where
+there are no real examples, i.e., producing \textbf{unrealistic samples}.
+
+The problem is that the generator can only directly influence the second term.
+As a result, it can achieve a low loss value by improving quality alone,
+without improving coverage. This explains why \textbf{mode dropping} or
+\textbf{mode collapse} can emerge.
+
+Moreover, both real and synthetic images lie on low-dimensional manifolds
+within the high-dimensional image space. By design, the generator produces
+samples from such a low-dimensional manifold. However, if we take two randomly
+chosen low-dimensional subspaces, it is very likely that they do not overlap.
+When a generator, especially in the early stages of training, has not learned
+yet to to approximate the real data distribution, the two distributions are
+very likely to don't overlap.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/why_does_mode_dropping_happen2.png}
+\end{center}
+
+\hl{Since GANs minimize the JS divergence, when these distributions are
+disjoint reaches its maximum value of $\log2$, making the gradient signal
+non-informative anymore for training the generator}.
 
 This issue can be empirically verified with a simple experiment:
 Freeze a well-trained generator and train a new discriminator from scratch.
@@ -5786,41 +5881,43 @@ the generator is effectively cut off from improving anymore. Therefore, this
 explains why training GANs is so difficult: it must maintains a delicate
 balance between generator and discriminator.
 
-\paragraph{Wasserstein GAN.}
+\paragraph{Wasserstein GAN.} Wasserstein GANs (WGANs) are used as the default
+loss for GANs because they address some of the limitations of the original
+formulation. Instead of using the JS divergence, WGANs use the Wasserstein
+distance to compare distributions. This provides a meaningful gradient signal
+even when the two distributions are completely disjoint.
 
-the default loss for GANs
+The Wasserstein distance can be formulated as an optimization problem—a linear
+programming problem—with both a primal and a dual form. In practice, the dual
+form is much easier to solve. In the dual form, \hl{the objective is simply to
+maximize the mean response of the discriminator on real images minus the mean
+response on generated images}. Minimizing this objective is equivalent to
+minimizing the Wasserstein distance. Conceptually, the discriminator
+approximates the distance and behaves as a \underline{value} function.
 
-Instead of using the ${JS}$ divergence we must use the so called Wasserstein
-distance to compare distribution that gives good signal even if we are in this
-situation, which is an optimization problem, linear programming problem, there
-is primal form and also the dual form , it's way easier to solve in the dual
-form. and it turns out that just the 
+Since this is a constrained optimization problem, the discriminator is subject
+to a constraint on the magnitude of its gradient. Early implementations
+enforced this by \textit{clipping} the weights, while later methods often
+apply a \textit{gradient penalty} instead.
 
-mean response of the discriminator on the real images - mean response of the
-discriminator on the generator images 
+When training, the Wasserstein objective is used as the loss function for SGD.
+The discriminator--here called the critic--is trained to provide meaningful
+gradients that reflect the Wasserstein distance between real and generated
+data. 
 
-that the objective function that the dual is optimizing for 
+Unlike a standard discriminator, the critic does not output probabilities, but
+instead produces scores. For the generator, we only consider the generated
+images and perform gradient descent on the critic scores. In other words, the
+generator is updated to improve its outputs so that the critic assigns higher
+scores
 
-to minimize the Wasserstein distance 
+This gives much more \underline{robust training}, and monitoring the loss
+actually makes sense now--the better the loss, the better the generated images
+are.
 
-subject to (because it is linear programming problem with constraints)
-
-the magnitude of the gradient of this function the discriminator shouldn't be
-to big , they clip to a certain constant 
-
-the gradients of the discriminator of that loss 
-
-use it as loss function as SGD
-
-notice that f function shouldn't output probabilities but output logits 
-
-and I think for this reason that the discriminator isn't called discriminator
-but critic 
-
-we gain a lot of robustness (not so much in the quality)
-
-and now monitoring the loss is way more meaningful, the better the loss, the
-better are images
+\begin{center}
+  \includegraphics[width=\linewidth]{images/wasserstein_gan.png}
+\end{center}
 
 \paragraph{ProGAN: How to Generate High-Resolution Images.} To generate
 high-resolution images, we can use a \textbf{progressive training strategy}
@@ -5886,26 +5983,25 @@ produce a new latent vector $w$. This $w$ is then injected into multiple
 layers of the generator. The purpose of the mapping network is to improve
 \emph{disentanglement} of the latent space.
 
-
 \begin{figure}[ht]
     \includegraphics[width=\linewidth]{images/stylegan.png}
-    \caption{\small Not only does the model generate high-quality images, but its
-    latent space is also partially controllable. By extracting latent
-    codes corresponding to specific styles and injecting them at different
-    layers of the generator — from coarse to fine resolutions — we can control
-    the level of detail being transferred. Coarse layers influence
-    high-level attributes such as overall face shape or the presence of
-    eyeglasses, while fine layers control low-level details like color
-    scheme and texture. Finally, latent codes can be mixed across different
-    scales, allowing manipulation of both high-level and low-level
-    attributes.}
+    \caption{\small Not only does the model generate high-quality images, but
+        its latent space is also partially controllable. By extracting latent
+        codes corresponding to specific styles and injecting them at different
+        layers of the generator -- from coarse to fine resolutions -- we can
+        control the level of detail being transferred. Coarse layers influence
+        high-level attributes such as overall face shape or the presence of
+        eyeglasses, while fine layers control low-level details like color
+        scheme and texture. Finally, latent codes can be mixed across
+        different scales, allowing manipulation of both high-level and
+    low-level attributes.}
 \end{figure}
 
 The StyleGAN generator does not start from the latent vector $z$ directly.
 Instead, it begins from a learned \textbf{constant input} (\textit{const}): a
 fixed tensor at inference time, but trainable parameters during training. This
 constant can be seen as a set of \textit{templates} -- useful base patterns
-from which to generate images (e.g. general face structure).
+from which to generate images (e.g., general face structure).
 
 From this starting point, two sources of variation are introduced. In addition
 to the latent vector $w$ applied through the \textbf{AdaIN} layer,
@@ -5988,7 +6084,9 @@ corresponding ground-truth images in the dataset, ensuring consistency.
 
 The adversarial loss is particularly valuable in situations where supervision
 is imperfect, as it enables the generator to produce results that go beyond
-what pixel-wise losses can achieve. 
+what pixel-wise losses can achieve. In other words, rather than discarding
+supervision, this approach augments it with an adversarial loss to generate
+more realistic outputs.
 
 \paragraph{GigaGAN.} Before moving on to diffusion models -- the hottest topic
 at the moment -- it is worth mentioning \textit{GigaGAN}, presented at CVPR
@@ -6069,13 +6167,15 @@ in the figure, applied at generation time).
     \end{itemize}
 \end{notation}
 
-\paragraph{Forward process.} It is stochastic, not deterministic. It has
-\textbf{no learnable parameters}, only hyperparameters.
+\subsubsection{Forward process} 
+
+It is stochastic, not deterministic. It has \textbf{no learnable parameters},
+only hyperparameters.
 
 At each time step $t$, we sample Gaussian Noise $\epsilon_t\sim N(0;I).$
 
-We then update the latent by blending the previous latent $x_{t-1}$ with the
-samples noise. The ratio between keeping information from the old latent and
+We update the latent by blending the previous latent $x_{t-1}$ with the
+sampled noise. The ratio between keeping information from the old latent and
 injecting new noise is controlled by a hyperparameter $\beta_t$:
 \begin{equation}
    x_t = \sqrt{1-\beta_t}\,x_{t-1} + \sqrt{\beta_t}\,\epsilon_t,
@@ -6083,35 +6183,40 @@ injecting new noise is controlled by a hyperparameter $\beta_t$:
    \label{eq:forward_process}
 \end{equation}
 Sampling a vector $x$ from a Gaussian distribution with mean $\mu$ and
-covariance matrix $\Sigma$ can be realized by first sampling
+covariance matrix $\Sigma$ can be realized by first sampling noise from a
+standard normal distribution,
 $$
-y \sim N(0, I)
+y \sim N(0, I),
 $$
-from a standard Gaussian, and then setting
+and then transform it. Intuitively, $\Sigma^{1/2}$ shapes the noise: if the
+covariance matrix describes an elongated shape, our sample becomes elongated.
+Then, adding $\mu$ shifts the sample to the correct location.
 $$
 x = \mu + \Sigma^{1/2} y.
 $$
-If $\Sigma = \sigma^2 I$, then $\Sigma^{1/2} = \sigma I$, so the formula reduces to
+If we assume the covariance matrix is isotropic (diagonal with the same
+variance for every dimension), such that $\Sigma = \sigma^2 I$, then
+$\Sigma^{1/2} = \sigma I$. The formula simplifies to:
 $$
 x = \mu + \sigma y.
 $$
-Hence, from a probabilistic point of view, the latent vector at each time step
-follows a \textbf{multivariate Gaussian distribution}. Specifically, in the
-diffusion forward process we have
+From a probabilistic point of view, our diffusion update step follows this
+exact structure. Looking back at the forward process equation:
 $$
-x_t = \sqrt{1 - \beta_t}\, x_{t-1} + \sqrt{\beta_t}\, \epsilon_t, 
-\quad \epsilon_t \sim N(0, I).
+x_t = \underbrace{\sqrt{1 - \beta_t}\, x_{t-1}}_{\text{Mean } (\mu)} + \underbrace{\sqrt{\beta_t}}_{\text{Scale } (\sigma)}\, \underbrace{\epsilon_t}_{\text{Noise } (y)}.
 $$
-Therefore,
+Here, we can identify the term $\sqrt{1-\beta_t}\, x_{t-1}$ as the mean $\mu$,
+and $\sqrt{\beta_t}$ as the standard deviation $\sigma$. Consequently, the
+latent vector $x_t$ at each time step follows a conditional
+\textbf{multivariate Gaussian distribution}:
 $$
-x_t \;\sim\; q(x_t \mid x_{t-1}) 
+x_t \;\sim\; q(x_t \mid x_{t-1})
 = N\!\Big(\sqrt{1 - \beta_t}\, x_{t-1}, \; \beta_t I\Big).
 $$
-So: each latent $x_t$ is sampled from a Gaussian whose mean is a scaled
-version of the previous latent, and whose variance is controlled by $\beta_t$.
-
-The hyperparameters $\beta_1,\ldots,\beta_T\in[0,1)$ are the \textbf{noise
-schedule}.
+So each latent $x_t$ is sampled from a Gaussian distribution
+whose mean is a scaled version of the previous latent $x_{t-1}$, and whose
+variance is determined by $\beta_t$. The set of hyperparameters
+$\beta_1,\ldots,\beta_T\in[0,1)$ defines the \textbf{noise schedule}.
 
 We can think that, in order to obtain the latent at timestep $t$, we would need
 to repeatedly apply the forward process equation~\ref{eq:forward_process}.
@@ -6167,6 +6272,17 @@ $$q(x_T\mid x_0)=q(x_T)=N(0;I)$$
 So the forward process transforms an arbitrary (possible complex) distribution
 $q(x_0)$ into a standard Gaussian.
 
+Each step of the forward process is \textbf{stochastic}; therefore, even when
+starting from the same image $x_0$, we obtain different noisy
+images/pixels--i.e., distinct trajectories in latent space.
+
+\begin{figure}[ht]
+    \center
+    \includegraphics[width=0.8\linewidth]{images/trajectories.png}
+    \caption{The dashed bands enclose the region $\mu_t \pm 3\sigma_t$ of $q(x_t \mid
+    x_{t-1})$ at each time step $t$.}
+\end{figure}
+
 \begin{example*}
     Consider a one-dimensional signal as the distribution of a single pixel’s
     intensity across the dataset.
@@ -6183,19 +6299,9 @@ $q(x_0)$ into a standard Gaussian.
     \end{center}
 \end{example*}
 
-Each step of the forward process is \textbf{stochastic}; therefore, even when
-starting from the same image $x_0$, we obtain different noisy
-images/pixels--i.e., distinct trajectories in latent space.
+\subsubsection{Reverse process}
 
-\begin{figure}[!ht]
-  \includegraphics[width=\linewidth]{images/trajectories.png}
-  \caption{The dashed bands enclose the region $\mu_t \pm 3\sigma_t$ of $q(x_t \mid
-  x_{t-1})$ at each time step $t$.}
-\end{figure}
-
-\paragraph{Reverse process.}
-
-We are interested in the reverse process distribution:
+We are interested in reverse the process:
 $$
 q(x_{t-1} \mid x_t).
 $$
@@ -6203,102 +6309,126 @@ By Bayes’ rule:
 $$
 q(x_{t-1} \mid x_t) = q(x_t \mid x_{t-1}) \,\frac{q(x_{t-1})}{q(x_t)}.
 $$
-The forward process $q(x_t \mid x_{t-1})$ is known, but the priors
-$q(x_{t-1})$, $q(x_t)$ are intractable because they depend on the unknown data distribution.
+The forward process $q(x_t \mid x_{t-1})$ is known. However, $q(x_{t-1})$,
+$q(x_t)$ are intractable since they depend on the unknown data distribution
+$p_{real}$.
 
-To make this tractable, we use the fact that during training we also know $x_0$.
+Therefore, directly applying Bayes' rule in this form is not useful.
 
-Conditioning on $x_0$:
+During training, we also have access to the original data point $x_0$. This
+allows us to make the reverse conditional tractable by conditioning on $x_0$.
+
+We therefore consider:
+$$
+q(x_{t-1}\mid x_t,x_0)
+$$
+Applying Bayes's rule again,
 $$
 q(x_{t-1} \mid x_t, x_0) = q(x_t \mid x_{t-1},x_0) \,\frac{q(x_{t-1} \mid x_0)}{q(x_t \mid x_0)}.
 $$
-Since the forward process is a Markov chain, each step depends only on the previous step. Therefore:
+Since the forward process is a Markov chain, each step depends only on the
+previous step. Hence, 
 $$
 q(x_{t-1} \mid x_t, x_0) = q(x_t \mid x_{t-1}) \,\frac{q(x_{t-1} \mid x_0)}{q(x_t \mid x_0)}.
 $$
 Here:
 \begin{itemize}
-    \item $q(x_t \mid x_{t-1})$: diffusion kernel (Gaussian, known
-        mean/variance), e.g.
+    \item $q(x_t \mid x_{t-1})$: Forward process, i.e. Gaussian distribution
+        with known mean and variances
         $$
         q(x_t \mid x_{t-1}) = N\!\big(\sqrt{1-\beta_t}\,x_{t-1},\;\beta_t I\big),
         $$
-    \item $q(x_t \mid x_0)$, $q(x_{t-1} \mid x_0)$: also diffusion kernels,
-        (Gaussians with known means and variances) e.g.
+    \item $q(x_t \mid x_0)$, $q(x_{t-1} \mid x_0)$: Diffusion kernels, i.e.
+        Gaussians with known means and variances
         $$
         q(x_t \mid x_0) = N\!\big(\sqrt{\alpha_t}\,x_0,\; (1-\alpha_t)I\big).
         $$
 \end{itemize}
 
-After some algebra, we obtain:
+Since the product and ratio of Gaussians remain Gaussian, the reverse
+conditional admits a closed-form expression:
 $$
-q(x_{t-1} \mid x_t, x_0) = 
-N\!\Bigg( 
-\frac{\sqrt{1-\beta_t}\,(1-\alpha_{t-1})}{1-\alpha_t} \,x_t \;+\;
-\frac{\beta_t\sqrt{\alpha_{t-1}}}{1-\alpha_t} \,x_0,\;
-\frac{\beta_t(1-\alpha_{t-1})}{1-\alpha_t)} I
-\Bigg)
+q(x_{t-1} \mid x_t, x_0)
+=
+\mathcal{N}\!\left(
+\frac{1-\alpha_{t-1}}{1-\alpha_t}\sqrt{1-\beta_t}\, x_t
++
+\frac{\sqrt{\alpha_{t-1}}}{1-\alpha_t}\,\beta_t\, x_0,
+\;
+\frac{\beta_t(1-\alpha_{t-1})}{1-\alpha_t}\mathbf{I}
+\right)
 $$
-At generation time, however, the original image is unknown. In this case, when
-we cannot compute something directly, we instead learn it from data.
+At generation time, we cannot directly remove noise from $x_t$ by referencing
+the real image, since the ground truth is not available. However, during
+training, we can leverage the known clean image to derive an expression for
+the probability of a less noisy latent given a noisier latent and the ground
+truth.
 
-$$p(x_{t-1}\mid x_t)$$ will not, in general be Gaussian. However, the authors
-of the original diffusion paper showed that in the limit $\beta_t\to0$, the
-reverse process can be approximated by a Gaussian distribution. Thus, if the
-noise schedule $\{ \beta_t\}$ is sufficiently small and the number of steps
-$T$ is large, we can approximate the reverse process using Gaussians.
+To perform the reverse process at generation time, we must \textbf{learn it
+from data}. Being a generative model, it outputs probability distributions,
+which we assume to be Gaussian.
 
-We then define:
+$p(x_{t-1} \mid x_t)$ is not, in general, Gaussian. However, the authors of
+the original diffusion paper showed that in the limit $\beta_t \to 0$, the
+reverse process can be approximated by a Gaussian distribution. Therefore, if
+the noise schedule $\{\beta_t\}$ is sufficiently small and the number of steps
+$T$ is large, the reverse process can be effectively approximated using
+Gaussians.
+
+We define:
 $$
 p(x_T) :=^{def} N(0, I) = q(x_T),
 $$
+so that the starting point is a Gaussian. For the reverse steps, we define:
 $$
-p(x_{t-1} \mid x_t) :=^{def} N \big(\mu_t(x_t; \theta_t), \, \sigma_t^2 I \big), 
-\quad \forall t = T, \ldots, 1.
+p(x_{t-1} \mid x_t) :=^{def} N \big(\mu_t(x_t; \theta_t), \, \sigma_t^2 I \big), \quad \forall t = T, \ldots, 1.
 $$
-Here:
+Each reverse step is therefore Gaussian, with a mean predicted by a neural
+network:
 \begin{itemize}
-    \item The neural network, parametrized by $\theta_t$, is used to predict
-        the mean $\mu_t(x_t;\theta_t)$ of the reverse distribution;
-    \item The variance term $\sigma_t$ can be fixed or alternatively learned
-        jointly with the mean.
+    \item The neural network, parametrized by $\theta_t$, predicts the mean
+        $\mu_t(x_t; \theta_t)$ of the reverse distribution.
+    \item It can also be used to predict the variance $\sigma_t^2$; in the
+        original DDPM, the variance was fixed, while modern variants often
+        learn it.
 \end{itemize}
 
-\paragraph{Training.}
-At timestep $t$, the neural network is parametrized by $\theta_t$, so in
-theory each step of the process can have its own set parameters.
+\subsubsection{Training}
 
-Training is performed by maximizing the log-likelihood of the probability
-density function over the set of real images $\{ x_{0}^{(i)}\}_{i=1}^I$:
+We assume that for each timestep $t$, the neural network is parametrized by
+$\theta_t$. While parameters can be shared across time, theoretically each
+step of the process can possess its own set.
 
-$$\theta_{1}^{*},\ldots,\theta_{T}^{*}=\text{argmax}_{\theta_1,\ldots,\theta_T}\sum_{i=1}^I\log
-p(x_{0}^{(i)}\mid \theta_1,\ldots,\theta_T$$
+The training of the model is performed by maximizing the log-likelihood of the
+probability of the real images in the dataset, denoted as
+$\{x_{0}^{(i)}\}_{i=1}^I$:
+$$
+\theta_{1}^{*},\ldots,\theta_{T}^{*}=\text{argmax}_{\theta_1,\ldots,\theta_T}\sum_{i=1}^I\log
+p(x_{0}^{(i)}\mid \theta_1,\ldots,\theta_T
+$$
+Intuitively, we want to learn parameters such that the model assigns high
+probability to the real training data (the images we observe). However, the
+model does not generate $x_0$ directly; it introduces \textbf{latent
+variables} $(x_1, \dots, x_T)$ for each sample $x_0$, representing
+progressively noisier versions of the image along the diffusion process.
 
-That is: we want the model to assign high probability to the real training
-data.
-
-For a given sample $x_0$, the model also involves latent variabiles
-$(x_1,\ldots,x_T)$ that represent the progressively noisier versions of the
-image.
-
-So the model defines a joint distribution:
+Using these latents, the model defines a \textbf{joint distribution}
+representing the probability of the entire chain (the image and all its noisy
+versions):
 
 \begin{center}
-  \includegraphics[width=\linewidth]{images/diffusion_training1.png}
+  \includegraphics[width=\linewidth]{images/diffusion_trainin1.png}
 \end{center}
 
-To compute the probability of the observed data $x_0$, we must
-\textbf{marginalize over all latent variables};
+To find the probability of just the observed data $x_0$ (the marginal
+likelihood), we must \textbf{marginalize over all latent variables}.
+Intuitively, this means we must sum up the probabilities of all possible
+``paths'' (sequences of noise) that could lead to our image $x_0$:
 $$
 p(x_{0}^{(i)}\mid\theta_1,\ldots,\theta_T)=\int p(x_0,x_1,\ldots,x_T\mid
 \theta_1,\ldots,\theta_T)dx_1\ \ldots\ dx_{T}
 $$
-But this integral is intractable:
-\begin{itemize}
-    \item there are many latents ($T$ timesteps);
-    \item each latent $x_t$ is as high-dimensional as the image itself
-    \item and the conditionals have no closed-form solution
-\end{itemize}
+Directly calculating this integral is intractable.
 
 \footnote{\begin{itemize}
         \item \textit{Chain rule of probability}: any joint probability
@@ -6309,9 +6439,10 @@ But this integral is intractable:
 \end{itemize}}
 
 The log-likelihood is also called \textbf{evidence}. The \textbf{Evidence
-Lower Bound (ELBO)} is a lower bound on this log-likelihood. If we push the
-lower bound higher, then the likelihood itself is also forced higher. So by
-maximizing the ELBO, we indirectly maximize the likelihood.
+Lower Bound (ELBO)} is a lower bound on this log-likelihood and it will be our
+loss. If we push the lower bound higher, then the likelihood itself is also
+forced higher. So by maximizing the ELBO, we indirectly maximize the
+likelihood.
 
 We start from the intractable form:
 $$
@@ -6331,9 +6462,9 @@ $$
    \left[ \frac{p(x_0, x_1, \ldots, x_T \mid \theta_1, \ldots, \theta_T)}
               {q(x_1, \ldots, x_T \mid x_0)} \right]
 $$
-Since the logarithm is a \textbf{concave function}, we can apply
-\textbf{Jensen’s inequality}. In general, if $f(\cdot)$ is concave, Jensen’s
-inequality states:
+Since the logarithm is a \textbf{concave function}, the points connecting it
+are below the function , we can apply \textbf{Jensen’s inequality}. In
+general, if $f(\cdot)$ is concave, Jensen’s inequality states:
 $$
 f\big(\mathbb{E}[Z]\big) \;\;\geq\;\; \mathbb{E}[f(Z)].
 $$
@@ -6352,6 +6483,1004 @@ This allows us to move the logarithm inside the expectation:
 concave function \emph{first} and then average, I stay on or above the curve.
 This illustrates Jensen's inequality.}
 \end{figure}
+
+\begin{figure}[!ht]
+    \center
+    \includegraphics[width=\linewidth]{images/elbo_1.png}
+    \includegraphics[width=\linewidth]{images/elbo_2.png}
+    \includegraphics[width=\linewidth]{images/elbo_3.png}
+\end{figure}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_final_loss.png}
+\end{center}
+
+So we start from the ELBO:
+\begin{align}
+\mathrm{ELBO}(\theta_1, \dots, \theta_T)
+&=
+\mathbb{E}_{q(x_1 \mid x_0)}
+\left[
+\log p(x_0 \mid x_1, \theta_1)
+\right]
+\\
+&\quad
+-
+\sum_{t=2}^{T}
+\mathbb{E}_{q(x_t \mid x_0)}
+D_{\mathrm{KL}}
+\left(
+q(x_{t-1} \mid x_t, x_0)
+\;\|\;
+p(x_{t-1} \mid x_t, \theta_t)
+\right).
+\end{align}
+
+To turn this into something we can minimize, we approximate the expectations
+with Monte Carlo (we sample $x_t$), and we use the fact that all the involved
+distributions are Gaussians.
+
+Now, the KL divergence between two Gaussians can be computed in closed form.
+Since in our case the covariance is fixed, the KL reduces to:
+\begin{itemize}
+    \item a squared difference between the means,
+    \item plus a constant term (that we can ignore during optimization).
+\end{itemize}
+
+So:
+\begin{align}
+D_{\mathrm{KL}}
+=
+\frac{1}{2\sigma_t}
+\left\|
+\underbrace{
+\mathbb{E}_{q(x_{t-1} \mid x_t, x_0)}[x_{t-1}]
+}_{\text{ground truth}}
+-
+\underbrace{
+\mu_t(x_t; \theta_t)
+}_{\text{network prediction}}
+\right\|^2
++ C.
+\end{align}
+
+The blue term in the slide is the ground-truth mean, which we can compute
+analytically because $q(x_{t-1} \mid x_t, x_0)$ has a closed-form expression.
+The orange term is the mean predicted by the network.
+
+So for all timesteps $t = 2, \dots, T$, training boils down to an $L^2$ loss between:
+\begin{itemize}
+    \item something we can compute analytically,
+    \item and something the network predicts.
+\end{itemize}
+
+Then there is the special case $t = 1$.
+
+The first term of the ELBO:
+\begin{align}
+\mathbb{E}_{q(x_1 \mid x_0)}
+\left[
+\log p(x_0 \mid x_1, \theta_1)
+\right]
+\end{align}
+
+is the green reconstruction term in the slide.
+
+This corresponds to reconstructing $x_0$ from $x_1$.
+So this is the ``real'' reconstruction loss.
+
+Hence the final loss is:
+\begin{itemize}
+    \item one reconstruction term (green),
+    \item plus a sum of KL terms (blue vs.\ orange) for $t = 2, \dots, T$.
+\end{itemize}
+
+In practice, since $T$ is large (e.g.\ 999 steps), the reconstruction term at
+$t = 1$ is often ignored or heavily down-weighted, because it is just one term
+compared to hundreds or thousands of KL terms.
+
+So effectively, training becomes matching the predicted Gaussian mean
+to the true posterior mean at every diffusion step.
+
+\emph{So we want to push up the log-likelihood of the data. We don’t have a
+closed-form expression for it, but we do have a closed-form expression for a
+lower bound.}
+
+\emph{And this lower bound basically boils down to a mean squared error: we can
+compute the ground-truth mean analytically, and we train the network to get as
+close as possible to it.}
+
+\emph{Given a noisy sample $x_t$, the network should predict the corresponding less
+noisy latent in such a way that its predicted mean matches the true
+conditional mean.}
+
+But predicting a general property the mean of a distribution given a one
+sample is an hard problem, so in the original paper the authors tried another
+parametrization, what if I try predict the noise that $x_t$ has
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/predict_noise1.png}
+  \includegraphics[width=\linewidth]{images/predict_noise2.png}
+\end{center}
+
+Given the expression for $x_0$, which depends only on $x_t$ and the noise that
+was added to it, $\epsilon_t$, we can plug that expression back and, after
+some algebra, rewrite it in terms of $x_t$ and $\epsilon_t$.
+
+At this point, instead of letting the neural network directly predict $\mu_t$
+and supervising it to match the ground-truth mean, we change parametrization:
+the network now predicts the noise $\epsilon_t$ that was added to the latent
+$x_t$, at timestep $t$.
+
+Using the closed-form formula, we can reconstruct the mean from the predicted
+noise.
+
+If we plug this parametrization into the loss, it ends up with an $l_2$ loss
+between:
+\begin{itemize}
+    \item the true noise that was added, and 
+    \item the noise predicted by the network.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_training_algorithm.png}
+\end{center}
+
+So how do we actually train diffusion model?
+\begin{itemize}
+    \item We sample Gaussian noise (with the same dimensionality as the image) 
+    \item We apply the scaling factors dictated by the diffusion process.
+    \item We sample a real image and scale it according to the forward process
+        coefficients.
+    \item We sum the scaled image and the scaled noise -- this gives us $x_t$.
+    \item We feed $x_t$ (together with the timestep $t$) into the neural
+        network, which tries to estimate the noise.
+    \item We compute an $l_2$ loss between the ground-truth noise and the
+        predicted noise.
+\end{itemize}
+
+Obviously, we cannot train $T$ different neural networks -- one per timestep.
+Instead, we use a single network whose parameters are shared across all
+timesteps, and we condition it on $t$.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_unet.png}
+\end{center}
+
+Since diffusion is a dense prediction task (we predict noise for every pixel),
+the architecture used is a U-Net, but with several modifications:
+\begin{itemize}
+    \item The contrastive path (encoder) is based on a ResNet backbone, rather than
+        plain convolutional blocks.
+    \item When the spatial resolution becomes small (e.g., $32\times32$ or
+        lower), it becomes computationally feasible to apply \textbf{global
+        self-attention}. 
+
+        To apply self-attention:
+        \begin{itemize}
+            \item The 3D activation tensor ($H$,$W$,$C$) is flattened into a
+                2D tensor.
+            \item Each spatial position (pixel) becomes a token.
+            \item The tensor becomes a sequence of $HW$ tokens, each with $C$
+                channels.
+            \item self-attention is applied over this sequence.
+            \item The output is reshaped back to the original spatial
+                dimensions.
+        \end{itemize}
+
+        \begin{center}
+            \includegraphics[width=\linewidth]{images/diffusion_unet2.png}
+        \end{center}
+    \item Then we have to condition the network on the timestep $t$.
+
+        The timestep $t$ is an integer from 1 to 1000. We represent it using
+        positional encoding, similarly to Transformers. So $t$ is mapped into
+        a high-dimensional vector using sinusoidal embeddings, and then this
+        embedding is further processed by a small MLP to make it more
+        expressive.
+
+        The question is how to make the network aware of this time information.
+
+        \begin{itemize}
+            \item A first approach is the following: between the residual
+                blocks, we inject the time embedding by concatenating it to
+                every spatial location of the activation map. 
+
+                \begin{center}
+                    \includegraphics[width=\linewidth]{images/time_conditioning1.png}
+                \end{center}
+
+            \item A later paper suggested that it is better to condition on
+                time in a way similar to StyleGAN. Instead of using Group
+                Normalization, we replace it with Adaptive Group Normalization
+                (similar to AdaIN) in residual blocks. In this case, the time
+                embedding is used as the style vector to generate scale and
+                shift parameters that modulate the normalized activations,
+                i.e., it controls the mean and variance of the features.
+
+                \begin{center}
+                    \includegraphics[width=\linewidth]{images/time_conditioning2.png}
+                \end{center}
+        \end{itemize}
+\end{itemize}
+
+\subsubsection{Inference}
+
+\begin{figure}[ht]
+    \center
+    \includegraphics[width=\linewidth]{images/diffusion_inference.png}
+    \caption{
+        The standard deviation is a hyperparameter during the inference
+        process.
+    }
+\end{figure}
+
+During inference we use the trained noise predictor, i.e., a neural network that,
+given a noisy latent variable $x_t$, estimates the noise component $\hat{\epsilon}_\theta(x_t, t)$
+that was added at timestep $t$.
+
+From this prediction, we can compute the mean $\mu_t(x_t, t)$ of the reverse
+distribution $p_\theta(x_{t-1} \mid x_t)$. Once the mean is obtained, we sample
+from the corresponding Gaussian distribution using the standard reparameterization:
+$$
+x_{t-1} = \mu_t + \sigma_t \epsilon,
+\qquad
+\epsilon \sim N(0, I).
+$$
+At inference time, we start from pure Gaussian noise $x_T \sim N(0, I)$ and
+iteratively apply the reverse process for $t = T, \dots, 2$.
+
+At each step:
+\begin{itemize}
+    \item we predict the noise from $x_t$,
+    \item compute the mean $\mu_t$ of the reverse distribution,
+    \item sample $x_{t-1}$ from the Gaussian defined by $\mu_t$ and $\sigma_t$.
+\end{itemize}
+
+When we reach $t = 1$, we do not inject additional noise. Instead of sampling,
+we directly use the predicted mean, obtaining the most likely clean sample $x_0$.
+This works because, during training, the model has learned the Gaussian
+distribution of the previous timestep conditioned on $x_t$.
+
+\begin{figure}[ht]
+    \center
+    \includegraphics[width=\linewidth]{images/diffusion_results.png}
+    \caption{
+        In the original formulation, generating CIFAR-10 images required approximately one week
+        of computation. Despite being an early attempt, diffusion models achieved performance
+        comparable to well-established GANs and obtained the best FID score at the time.
+    }
+\end{figure}
+
+$\alpha_t$, which is related to the forward process, controls how much of the
+original input we retain and how much we add.
+\begin{itemize}
+    \item When $\alpha_t$ is very big, we mostly keep the original image.
+    \item When $\alpha_t$ is very small, we mostly have noise.
+\end{itemize}
+
+\paragraph{Improving scheduler.} However, $\alpha_t$ is not very nice in
+practice, because it decreases too fast: it quickly goes to values very close
+to 0. This means the signal is lost pretty early in the diffusion process.
+
+An improvement is to use a \textbf{cosine schedule} for $\bar{alpha}_t$, and
+then derive from it:
+$$
+\beta_t=1-\frac{\alpha_t}{\alpha_{t-1}}
+$$
+With the cosine schedule, the signal is decreases more smoothly across
+timesteps instead of collapsing too quickly.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_improve_scheduling.png}
+\end{center}
+
+Be aware that in the \texttt{diffusers} library the default scheduler is
+usually the original linear one, so you may want to change it.
+
+\subsubsection{DDIM}
+
+The biggest disadvantage of diffusion models compared to GANs is that they are
+super slow at generation time. While GANs generate a sample in a single
+forward pass, diffusion models require many iterative denoising steps.
+
+\textbf{DDIM} is a way to sample faster from diffusion models. If we keep
+thinking in terms of a Markov chain with many steps, there is no way to avoid
+having a Markovian reverse process: each step depends only on the previous
+one. So if we keep that interpretation, we are stuck with many sequential
+steps.
+
+Therefore, we need to \emph{change the interpretation of the forward model}.
+
+In the Markovian case,
+$$
+q(x_t\mid x_{t-1})
+$$
+depends only on $x_{t-1}$.
+
+In DDIM, they do not want to change everything or retrain the model. They want
+to use already trained diffusion models. The change is how we interpret the
+sampling process.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/ddim_non_markovian.png}
+\end{center}
+
+Here, when we sample $x_2$, it does not depend only on $x_1$, but also on
+$x_0$. Similarly, $x_3$ depends on the previous state but also on $x_0$. More
+generally, every timesteps depends on the previous state, but also directly on
+$x_0$.
+
+So the process is not strictly Markovian anymore: the past is influencing the
+present through the dependence on $x_0$.
+
+Looking at our loss:
+$$
+L(\theta_1, \dots, \theta_T)
+=
+\sum_{i=1}^{I}
+\left(
+    \sum_{t=1}^{T}
+    \frac{\beta_t^2}{\alpha_{t-1}(1 - \beta_t)}
+    \left\|
+    \epsilon_t\!\left(
+        \underbrace{
+            \sqrt{\alpha_t}\, x_0^{(i)} + \sqrt{1 - \alpha_t}\,\epsilon
+        }_{\text{A sample from } q(x_t \mid x_0)}
+        \,;\, \theta_t
+    \right)
+    - \epsilon
+    \right\|^2
+\right)
+$$
+A key observation is that the training loss depends only on the
+\textbf{marginal distribution} $q(x_t\mid x_0)$ and not on full distribution
+$q(x_{1:T}\mid x_0)$. The loss depends on what $x_t$ looks given $x_0$, but it
+\emph{does not depend on how we transitioned between intermediate steps}.
+
+This has an important consequence: there may exist \textit{different forward
+processes} that produce the same marginal distribution $q(x_t\mid x_0)$. 
+So the Markovian process is therefore a convenient construction, but it is not
+the only possible one. This means that we can modify the inference process, as
+long as it preserve the same marginal distribution.
+
+Let's define a new family of forward distributions. It's a family because we
+have a hyperparameter, $\sigma$, which is a vector of size equal to
+the number of timesteps, controlling the distributions to use:
+\begin{equation}
+q_{\sigma}(x_{1:T}\mid x_0) := 
+q_{\sigma_T}(x_T \mid x_0) 
+\prod_{t=2}^{T} q_{\sigma_t}(x_{t-1} \mid x_t, x_0)
+\end{equation}
+which factorizes into a \textbf{non-Markovian chain}.
+
+Now, there is a peculiar choice of $\sigma^t$, such that the mean is chosen so
+that, when we compute the marginal $q_{\sigma_t}(x_t\mid x_0)$, we get
+\textbf{exactly the same distribution as in DDPM}:
+$N(\sqrt{\alpha_t}x_0;(1-\alpha_t)I)$.
+
+The forward process in this family is:
+\begin{equation}
+    q_{\sigma_t}(x_{t-1} \mid x_t, x_0) =
+    N \Bigg(
+        \sqrt{\alpha_{t-1}} x_0 
+        + \sqrt{1 - \alpha_{t-1} - \sigma_t^2} \, 
+        \frac{x_t - \sqrt{\alpha_t} x_0}{\sqrt{1 - \alpha_t}}, 
+        \; \sigma_t^2 I
+    \Bigg)
+\end{equation}
+
+The DDPM forward process can be obtained with a specific choice of $\sigma$.
+
+This is nice because now I can take a \textbf{pretrained DDPM model} and use
+it with this new forward process exactly as before. Not only that, this
+forward process is \textbf{indexed by} $\sigma$ -- the standard deviation. If
+I make $\sigma_t\to0$, each transition becomes a \textbf{Dirac delta centered
+on the main}, i.e. the process becomes \textbf{deterministic}. Starting from
+the same latent , the output is now deterministic rather than probabilistic --
+it always returns the mean.
+
+What changes in the reverse process? We don't need to retrain the DDPM model
+that estimates the noise $\epsilon_t(x_t;\theta)$.
+
+Recall the usual diffusion kernel:
+$$
+x_t=\sqrt{\alpha_t}x_0+\sqrt{1-\alpha_t}\epsilon_t
+$$
+and from this, we can estimate $x_0$ via the model $f_{\theta}$:
+$$
+\hat{x}_{\theta}=f_{\theta}(x_t)=\frac{x_t-\sqrt{\alpha_{t-1}}}{\sqrt{\alpha_t}}
+$$
+This gives an estimate of $x_0$, but it does not mean we can reconstruct $x_0$
+in one step -- we still need multiple steps in the reverse process.
+
+We can now define the new reverse process by plugging the marginal of the
+forward process from above. Whenever $x_0$ appears in the conditional
+$q_{\theta}(x_{t-1}\mid x_t,x_0)$, we instead use our \textbf{estimate}.
+$\hat{x}_0=f_{\theta}(x_t)$
+
+\begin{equation}
+    \begin{aligned}
+        p_{\theta}(x_{t-1}\mid x_t) &= q_{\theta}(x_{t-1}\mid x_t,f_{\theta}(x_t)) \\
+                                    &= \mu_{q_\sigma} + \Sigma_{q_\sigma} \epsilon \\
+                                    &= \left( \sqrt{\alpha_{t-1}} \hat{x}_0 + \sqrt{1-\alpha_{t-1}-\sigma_t^2} \, \frac{x_t - \sqrt{\alpha_t} \hat{x}_0}{\sqrt{1-\alpha_t}} \right) + \sigma_t \epsilon \\
+                                    &= \frac{\sqrt{\alpha_{t-1}} (x_t - \sqrt{\alpha_{t-1}} \epsilon_t(x_t;\theta))}{\sqrt{\alpha_t}} + \sqrt{1-\alpha_{t-1}-\sigma_t^2} \, \epsilon_t(x_t;\theta) + \sigma_t \epsilon
+    \end{aligned}
+\end{equation}
+
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{images/ddim_skip_steps.png}
+\end{center}
+
+We can further modify the forward process by \textbf{skipping multiple steps
+at once} during sampling.
+
+There exists a family of forward processes that, instead of moving from $t$ to
+$t-1$, directly move from $t$ to $t-k$. These processes are parameterized by
+$\sigma$ and all produce the same marginal distribution $q(x_t \mid x_0)$.
+Thus, the forward process becomes:
+$$
+q_{\sigma}(x_{t-k}\mid
+x_t,x_0)=N(\sqrt{\alpha_{t-k}}x_0+\sqrt{1-\alpha_{t-k}-\sigma^{2}_{t}}\frac{x_t-\sqrt{\alpha_t}x_0}{\sqrt{1-\alpha_t},\sigma^2_tI})
+$$
+At inference time we can choose:
+\begin{itemize}
+    \item The number of inference steps $S$ (e.g., 50 instead of 1000),
+    \item The level of stochasticity controlled by $\sigma_t$.
+\end{itemize}
+
+Moreover, instead of defining an arbitrary vector $\sigma_t$, DDIM introduces
+a single parameter $\eta\in [0,1]$ that controls the amount of stochasticity:
+$$
+\sigma_t(\eta)
+=
+\eta
+\sqrt{\frac{1-\alpha_{t-1}}{1-\alpha_t}}
+\sqrt{1-\frac{\alpha_t}{\alpha_{t-1}}}
+$$
+\begin{itemize}
+    \item $\eta=1\to$ we recover the original DDPM.
+    \item $\eta=0\to$ the process becomes fully deterministic.
+\end{itemize}
+
+\textbf{Deterministic  sampling significantly improved FID}, especially in
+accelerated sampling. When using the full number of steps (e.g., 1000), the
+difference between stochastic and deterministic sampling becomes small. Of
+course, as image resolution increases, the number of required steps becomes
+more important.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/ddim_results.png}
+\end{center}
+
+\paragraph{Conditioning} So far, we have described \textbf{unconditional
+generation}, where the model generates samples purely from noise. However, in
+practice we usually want to \textbf{control the generation process} by
+specifying some condition $c$.
+
+Mathematically, the diffusion formulation remains the same, but the model is
+now conditioned also on $c$. Instead of predicting $\epsilon_{\theta}(x_t,t)$
+we predict $\epsilon_{\theta}(x_t,t,c)$, where $c$ is the condition.
+
+What can be the condition? One possibility is the \textbf{annotations of the
+dataset}, for example class labels. In this case we use the pairing $(x,c)$
+during training to learn a class-conditioned generator. 
+
+Typically, the class label (encoded as a one-hot vector) is first processed
+through a few linear layers. The resulting embedding is then combined with the
+timestep positional encoding. This joint conditioning vector is injected into
+the network by concatenating it to the feature maps at every spatial location
+of the activation tensor.
+
+But the condition can also be \textbf{another image}. In this case we must
+provide that image already at training time. An example is
+\textbf{super-resolution}: the model receives a low-resolution image and
+learns to generate a higher-resolution version.
+
+Compared to GANs, where higher resolution was obtained with progressive
+growing, diffusion models often use a \textbf{stack of models}. For example:
+\begin{itemize}
+    \item a first model generates a $32\times32$ image,
+    \item a second model takes that $32\times32$ image and generates a
+        $64\times64$ version,
+    \item $\ldots$
+\end{itemize}
+
+At each stage, the upsampled image generated by the previous model is given as
+conditioning input at all timesteps, together with $x_t$.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/class_conditioning.png}
+\end{center}
+
+\paragraph{Score functions}
+
+There are more advanced ways to perform class conditioning than the ones
+presented earlier. To understand them, we first introduce the concept of
+\textbf{score functions}.
+
+Any probability density function $p(x)$ can be represented through its
+\textbf{score function}:
+$$
+s(x)=\nabla_x\log p(x)
+$$
+The score function is the \textbf{gradient of the log-density with respect to
+the input} $x$.
+\begin{itemize}
+    \item $p(x)$ is a scalar.
+    \item The gradient with respect to $x$ is a \textbf{vector} with the same
+        dimensionality as the data space (e.g., image space).
+\end{itemize}
+
+There is a one-to-one mapping between a probability density and its score
+function. If the distribution changes, the score function changes accordingly.
+
+Why is this approach nicer than using pure probabilities? Although they encode
+the same information, they do not depend on the normalizing constant. Many
+problems with working directly with probabilities arise from this constant,
+which ensures that all probabilities sum to 1. The normalizing constant is a
+global property--it depends on all values across the entire space. As a
+result, any local change requires updating the constant. Moreover, computing
+or estimating the normalizing constant is often intractable.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/score_function.png}
+\end{center}
+
+The score functions tells us the \textbf{direction of steepest increase of
+log-density}. It can be interpreted as a \textbf{vector field over the entire
+space} (of images), where:
+\begin{itemize}
+    \item Vectors point toward regions of higher probability.
+    \item The vectors guide samples toward the \textbf{modes} of the
+        distribution.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.35\linewidth]{images/vector_field.png}
+\end{center}
+
+We can generate samples from a score function using \textbf{Langevin
+dynamics}:
+$$
+x_{t-1}=x_t+c\nabla_x\log p(x)+\sqrt{2c}\epsilon
+$$
+\begin{itemize}
+    \item Start from a random point $x_t$.
+    \item Move in the direction of the score.
+    \item Add noise to keep the process stochastic.
+\end{itemize}
+
+The process would climb toward a mode.
+
+Score functions are not used everywhere because estimating them accurately is
+inherently difficult. To learn the score function, we train a neural network
+using samples drawn from the data distribution. However, sampling naturally
+concentrates on high-probability regions, since that is where most of the data
+lies. Consequently, the model learns a good approximation of the score only in
+these dense regions, while receiving very little information about low-density
+areas.
+
+The problem becomes particularly relevant during generation. Using Langevin
+dynamics, we typically start the sampling process from a random point in the
+space. These initial points are very likely to lie in low-density regions of
+the true data distribution—precisely where the score estimate is unreliable.
+If the gradient is poorly estimated in those regions, the sampling procedure
+may follow incorrect directions, fail to converge to a high-probability area,
+and ultimately produce unrealistic or ``garbage'' images.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/score_functions_pitfall.png}
+\end{center}
+
+A possible solution is to perturb the data points by adding anise and train
+the score-based model on these noisy samples instead of directly on the
+original data distribution. In this setting, the model does not learn the
+score of $p_{real}$ itself, but rather the score of a modified version of the
+distribution obtained after injecting noise.
+
+Adding noise increases the support of the distribution. The noisy data spreads
+probability mass into regions that originally had very low density, allowing
+the model to observe and learning meaningful gradients in area that were
+previously underrepresented.
+
+However, this introduces a problem. If we add a large amount of noise, we
+cover low-density regions more effectively and improve stability, but we
+significantly distort the original data distribution. On the other hand, if we
+add only a small amount of noise, the corruption of the original distribution
+is minimal, but the model still struggles to learn reliable score estimates in
+low-density regions.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/score_functions_add_noise.png}
+\end{center}
+
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/score_functions_multiple_scales.png}
+\end{center}
+
+Instead of relying on a single score function, we can train \textbf{multiple
+score functions at different noise scales} and sample using \textbf{annealed
+Langevin dynamics}. We start with the model trained on very noisy samples,
+which roughly improves the sample, then gradually switch to models trained on
+lower noise levels, each step refining it more and bringing it closer to the
+mode. This process is similar to progressively \textbf{denoising}.
+
+We can actually see why diffusion models are score estimators. For a Gaussian:
+$$
+x \sim p(x) = \mathcal{N}(\mu, \sigma^2 I) \quad \rightarrow \quad s(x) = \nabla_x \log p(x)
+$$
+we compute:
+$$
+\begin{aligned}
+s(x) &= \nabla_x \log \Big( \frac{1}{C} e^{-\frac{(x-\mu)^2}{2\sigma^2}} \Big) \\
+     &= \nabla_x \log \frac{1}{C} + \nabla_x \Big( -\frac{(x-\mu)^2}{2\sigma^2} \Big) \\
+     &= 0 - \frac{x-\mu}{\sigma^2} \\
+     &= - \frac{x-\mu}{\sigma^2}
+\end{aligned}
+$$
+The log of a product becomes a sum, and since the gradient is linear, it
+distributes across the sum. The gradient of a constant disappears.
+
+Now, if we sample from a Gaussian as $x = \mu + \sigma \epsilon$, with
+$\epsilon \sim \mathcal{N}(0,I)$, then $\epsilon = \frac{x-\mu}{\sigma}$.
+Substituting, we get:
+$$
+s(x) = -\frac{x-\mu}{\sigma^2} = -\frac{\epsilon}{\sigma}
+$$
+So the score function is basically \textbf{the noise we added, rescaled by
+\(\sigma\)}. Since diffusion models approximate this Gaussian, in particular 
+$$
+q(x_t \mid x_0) = \mathcal{N}(\sqrt{\alpha_t} x_0, (1-\alpha_t) I),
+$$
+the score function at time $t$ becomes:
+$$
+s_t(x_t;\theta) = -\frac{\epsilon_t(x_t;\theta)}{\sqrt{1-\alpha_t}}
+$$
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_as_score_functions.png}
+\end{center}
+
+An interesting way to interpret diffusion models is in terms of the image
+manifold. Real images occupy a tiny manifold in the high-dimensional input
+space--most points in this space are completely unrealistic.
+
+In the forward process, adding noise at different scales pushes the data off
+the manifold into unrealistic regions, while in the reverse process, the model
+learns a score function that \textbf{points back toward the manifold},
+gradually increasing the likelihood of realistic images.
+
+From another perspective, DDPM sampling is like annealed Langevin dynamics,
+except that Langevin has a hyperparameter $c$ controlling the noise level,
+whereas diffusion models fix these parameters with the noise schedule. That
+makes diffusion a bit simpler to use in practice.
+
+\subsubsection{Guidance}
+
+We want to steer a diffusion model toward generating samples of a specific
+class, while also controlling the \textbf{trade-off between realism and
+coverage}.
+
+In GANs, it was observed that if you constrain the latent vector to lie in
+higher-probability regions (for example within $\pm0.5\sigma$), you obtain
+much more realistic samples. However, you lose coverage: diversity decreases.
+So \textbf{truncated latent sampling} gives a realism-coverage trade-off.
+
+In diffusion models, however, the ``latent'' is not a latent in the same
+sense. It is simply Gaussian noise progressively denoised. Therefore,
+truncating this latent does not work.
+
+One way to obtain a similar realism–coverage trade-off in diffusion models is
+through \textbf{classifier guidance}.
+
+Recall that diffusion models can be interpreted as score estimators.
+They learn to approximate
+$$
+\epsilon_\theta(x_t,t)
+\propto
+-\sqrt{1-\alpha_t}\,\nabla_{x_t}\log p(x_t).
+$$
+During sampling, we follow trajectories in image space.
+At each step, the model pushes the point toward higher-density regions
+of the data distribution.
+
+Suppose we want to generate samples from a specific class $c$.
+
+A first way is to embed the class id through an MLP and concatenate it to the
+activations inside the network. In this way, the model is aware of the class
+we want to generate.
+
+However, it was found that:
+\begin{itemize}
+    \item This does not always strongly enforce the class condition.
+    \item It does not provide a mechanism to trade realism and coverage.
+\end{itemize}
+
+Another way to condition on a class ID is to introduce a classifier \textbf{of
+latents}, which computes
+$$
+p_{\text{cls}}(c \mid x_t, t).
+$$
+This classifier estimates the probability that the noisy latent $x_t$ belongs
+to class $c$ at noise level $t$, and can be used to steer the sampling
+trajectories toward images that are classified as the desired class $c$.
+
+Given such a classifier on latents, we would like the denoising process
+to approximate the score function of the \emph{joint distribution}
+between the generated image and the class label, namely $p(x,c)$.
+In this way, the sampling dynamics are guided not only toward regions of
+high data density, but specifically toward regions where the target class
+$c$ has high probability.
+
+Since diffusion models are score estimators, we define the guided noise
+prediction as
+$$
+\epsilon_t^{\text{cls}}(x_t,c;\theta)
+=
+-\sqrt{1-\alpha_t}\,\nabla_{x_t} \log p(x,c).
+$$
+Now we rewrite the joint distribution using the product rule:
+$$
+p(x,c) = p(x_t)\, p_{\text{cls}}(c \mid x_t,t).
+$$
+Taking the logarithm of a product gives the sum of the logarithms:
+$$
+\log p(x,c)
+=
+\log p(x_t)
++
+\log p_{\text{cls}}(c \mid x_t,t).
+$$
+The gradient is a linear operator, therefore we can distribute it:
+$$
+\nabla_{x_t} \log p(x,c)
+=
+\nabla_{x_t} \log p(x_t)
++
+\nabla_{x_t} \log p_{\text{cls}}(c \mid x_t,t).
+$$
+Substituting into the definition of the guided score:
+$$
+\epsilon_t^{\text{cls}}(x_t,c;\theta)
+=
+-\sqrt{1-\alpha_t}
+\left(
+\nabla_{x_t} \log p(x_t)
++
+\nabla_{x_t} \log p_{\text{cls}}(c \mid x_t,t)
+\right).
+$$
+Now we observe something important.
+
+The first term is exactly the score of the data distribution,
+which the diffusion model already learns:
+$$
+-\sqrt{1-\alpha_t}\,\nabla_{x_t} \log p(x_t)
+=
+\epsilon_t(x_t;\theta).
+$$
+Therefore we obtain
+$$
+\epsilon_t^{\text{cls}}(x_t,c;\theta)
+=
+\epsilon_t(x_t;\theta)
+-
+\sqrt{1-\alpha_t}\,
+\nabla_{x_t} \log p_{\text{cls}}(c \mid x_t,t).
+$$
+This shows that classifier guidance consists of:
+\begin{itemize}
+    \item The standard diffusion score (data likelihood term),
+    \item Plus an additional term that pushes the sample toward regions
+    where class $c$ has high probability.
+\end{itemize}
+
+If the classifier is a neural network, we can compute
+$$
+\nabla_{x_t}\log p_{\text{cls}}(c \mid x_t,t)
+$$
+by backpropagating with respect to the \emph{input} $x_t$. Therefore, we can
+modify the trajectory in image space, steering the Langevin dynamics toward
+the desired class.
+
+In practice, we introduce a hyperparameter $w$ controlling how strongly
+we follow the classifier direction:
+$$
+\tilde{\epsilon}(x_t)
+=
+\epsilon_\theta(x_t)
+-
+w \sqrt{1-\alpha_t}
+\nabla_{x_t}\log p_{\text{cls}}(c \mid x_t,t).
+$$
+The parameter $w$ achieves the realism--coverage trade-off like in GANs.
+
+\begin{figure}
+  \includegraphics[width=\linewidth]{images/classifier_guidance_results.png}
+  \caption{
+  Comparison of the realism--coverage trade-off across different generative models.
+  GANs with truncated latent sampling produce highly realistic samples,
+  but with significantly reduced coverage (low diversity).
+  Unconditional diffusion models (e.g., ADM) achieve much higher diversity,
+  although with slightly lower realism compared to truncated GANs.
+  However, coverage is still not as broad as in the true data distribution,
+  indicating a shrinkage of modes.
+  Classifier guidance allows one to move along the realism--coverage spectrum:
+  by increasing the guidance strength, FID improves (higher realism),
+  at the cost of reduced diversity.
+  }
+\end{figure}
+
+\paragraph{Classifier-free Guidance}
+
+One major limitation of classifier-guided diffusion is that we need to train
+a separate classifier on noisy latents. This means a different classifier
+must be trained for each dataset.
+
+Classifier-free guidance avoids this by leveraging the conditional diffusion
+model itself. Consider the Bayes decomposition of the classifier term:
+$$
++w\nabla_{x_t}\log p_{cls}(c\mid x_t)=+w\nabla_{x_t}\log p(x_t\mid c)\frac{p(c)}{p_{x_t}}
+$$
+and distribute the log and the gradient, we get
+$$
++w \nabla_{x_t}\log p(x_t\mid c)+w\nabla_{x_t}\log p(c) - w\nabla_{x_t}\log
+p(x_t)
+$$
+Since the class probability $p(c)$ does not depend on the noisy latent $x_t$,
+its gradient vanishes:
+$$
++w \nabla_{x_t}\log p(x_t\mid c)+0- w\nabla_{x_t}\log
+p(x_t)
+$$
+Here, the first term corresponds to the conditional generation, and the second
+term corresponds to unconditional generation. This shows that we can achieve
+the same effect as classifier guidance by using a conditional model (for
+$p(x_t \mid c)$) and an unconditional model (for $p(x_t)$). In the Langevin
+dynamics, we move toward the conditional model and away from the unconditional
+model.
+
+A naive implementation would require training two separate diffusion models:
+one conditional and one unconditional. To avoid this, we can train a
+\emph{single model} that is sometimes conditioned and sometimes unconditioned.
+
+Concretely:
+\begin{itemize}
+    \item During training, for each sample with class $c$, we randomly discard the
+        class information with a certain probability (controlled by a
+        hyperparameter).  
+    \item When the class is discarded, the one-hot class vector becomes a
+        \emph{zero vector}, and the model is trained as if it were
+        unconditional.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/classifier_free_guidance1.png}
+\end{center}
+
+At sampling time, we run two models following the described procedure: we
+compute the denoising vector with the class (conditional) and without the
+class (unconditional), and then move in the direction:
+$$
+\text{conditional score} - \text{unconditional score}.
+$$
+\begin{center}
+  \includegraphics[width=\linewidth]{images/classifier_free_guidance2.png}
+\end{center}
+
+\paragraph{Text conditioning}
+
+The way this is implemented is as follows: you provide a prompt, which is
+encoded using a text-processing neural network--usually CLIP. Its interaction
+with the UNet happens through a \textbf{cross-attention}, typically at
+resolutions where attention is feasible.
+
+Similar to self-attention in UNet, we take the activation map and flatten it
+into a 1D sequence of tokens. From the text encoder, we obtain a sequence of
+tokens. Notably, we don’t just use the \texttt{<EOS>} token as a global
+embedding; we want the full set of tokens to capture all textual details. In
+the cross-attention, the activation tokens act as queries, while the CLIP
+tokens act as keys and values. The attention updates the queries, which are
+then reshaped back to the original spatial dimensions of the activation map.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_text_conditioning.png}
+\end{center}
+
+This approach is typically paired with classifier-free guidance, which
+involves two models: one conditioned on the prompt and one with no text (an
+empty caption). This can be extended to negative prompts, which specify what
+the model should avoid. Negative prompts are particularly useful for steering
+the model away from undesired outputs.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/diffusion_text_image_generation.png}
+\end{center}
+
+\paragraph{Latent diffusion models}
+
+Until recently, training diffusion models was extremely resource-intensive,
+and only top companies could afford it. To democratize this technology,
+\textbf{latent diffusion models} were introduced.
+
+The key insight is that images are highly redundant, so working directly in
+pixel space is inefficient. Instead, we can \textbf{compress} images using an
+\textbf{autoencoder}: the encoder maps an image to a smaller latent
+representation that retains all essential content, and the decoder
+reconstructs the original image from this latent. The \textbf{autoencoder is
+trained first}, before any diffusion process is applied. Once trained,
+generating an image is equivalent to generating a latent, which the decoder
+then converts into a full-resolution image.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/latent_diffusion_models1.png}
+\end{center}
+
+This allows us to work with compact latent representations (e.g.,
+$32\times32$) instead of full-resolution images. The diffusion process is then
+applied \emph{entirely} in this latent space:
+\begin{itemize}
+    \item \textbf{Training}: input images are encoded into latents via the
+        autoencoder, and the diffusion process operates only on these latents.
+        \emph{Only the encoder is used during training}.
+    \item \textbf{Inference}: the generative model produces latents, which are
+        then passed through the decoder to generate the final image.
+\end{itemize}
+
+This latent diffusion model, combined with text prompting, powered the first
+two iterations of Stable Diffusion.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/latent_diffusion_models2.png}
+\end{center}
+
+\paragraph{ControlNet} One follow-up to Stable Diffusion was the recognition
+that, while text prompts are powerful, fully specifying everything we want
+with text alone is difficult due to inherent ambiguity. ControlNet addresses
+this by allowing additional conditioning—such as a Canny edge map, a pose, or
+even dual conditions combined with text—providing fine-grained control over
+the generation.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/control_net1.png}
+\end{center}
+
+The architecture works as follows: we have a UNet operating in the latent
+space of Stable Diffusion, which remains frozen during this process--you don’t
+modify the original Stable Diffusion weights. Then, a copy of the \textbf{UNet
+encoder} is created, and only this copy receives the conditional input. This
+encoder is fine-tuned so it can interpret the condition and contribute
+effectively to the \textbf{skip connections}. The outputs from the ControlNet
+encoder are \textbf{summed into the skip connections}, influencing the decoder
+without altering the original UNet.
+
+For example, Stable Diffusion Canny is a Stable Diffusion model enhanced with
+a ControlNet block that takes a Canny edge map as input. Each possible type of
+condition--pose, depth map, segmentation mask, etc.--can have its own
+ControlNet block to guide generation.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/control_net2.png}
+\end{center}
+
+Lastly, as a hint about the latest iteration, \textbf{Stable Diffusion 3}
+explored several innovations. It experimented with transformers, such as
+\textbf{DiT}, instead of UNets, and considered a generalization of diffusion
+models. Since diffusion can be seen as modeling trajectories, methods like
+rectified flow suggest the possibility of supervising these trajectories
+directly. Additionally, to better understand and leverage text prompts, the
+model moved beyond CLIP and incorporated large language models (LLMs) for
+richer text conditioning.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/stable_diffusion3_1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/stable_diffusion3_2.png}
+\end{center}
 
 \cleardoublepage
 
