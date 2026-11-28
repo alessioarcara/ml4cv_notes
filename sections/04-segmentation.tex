@@ -1,0 +1,904 @@
+% !TEX root = ../cv.tex
+\section{Segmentation}
+
+\subsection{Semantic segmentation}
+
+\begin{center}
+    \includegraphics[width=0.7\linewidth]{images/semantic_segmentation.png}
+\end{center}
+
+The task involves taking an input image and generating an output image where
+each pixel is labeled with one of predefined categories $[1,\ldots,C]$. In
+other words, we have a fixed set of categories, and our goal is to assign a
+class to every pixel.
+
+%this task is difficult because we have different region of interest, and we
+%have to reason locally like over the edge while also reason globally over the
+%image to assign the right class
+%
+%Datasets 
+%Pascal2, old dataset 11540 images, 6929 segmenation mask, 20 categories 
+%kind easy, just 2-3 classes over an image  
+%a lot of background, strong photography bias
+%there are also boundary pixels which are not considered for evaluation, the
+%boundary of objects are not label. 
+%The hardest part is to get the boundary pixels right
+%
+%the more modern dataset where all they report their result is Ade20k way more
+%complex than pascal
+%lot of small objects, lot different scenes, not strong photography bias,  
+%more categories
+%lot of images but not as many as image classification because of the cost for
+%annotation 
+%
+%Indeed there are market for annotation where companies sells their service to
+%annotate data and it is way way more costly than classification
+%
+%
+%there are also specialized datasets for restricted domain like for
+%autonomous driving 
+%cityscapes dataset 
+%very small, usually we pretrain on CoCO dataset and finetune on cityscapes 
+%
+%since it is recorded images are from an europe to have more diversified view
+%we have also mapillary vistas, they have data from all continents, like in
+%africa, south america,
+%and that's important because the difference in signs
+
+\paragraph{Metric.} We borrow a metric from object detection, specifically the
+Intersection over Union (IoU), but applied at the \underline{pixel level} for
+semantic segmentation.
+
+Although this metric is simple, it does not correlate well with the subjective
+perception of segmentation quality. The typical range of IoU values in our
+context varies from 50 to 80.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/pixel_iou.png}
+\end{center}
+
+\paragraph{Kinect.}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/what_kinect_sees.png}
+\end{center}
+
+One of the most successful segmentation algorithms was developed for the
+Kinect controller, used with the Xbox gaming console. The goal of this device
+was to compute a skeleton to interpret user interactions with the game.
+
+The segmentation algorithm was applied to depth data, which was easier to
+segment compared to RGB data. Depth data was generated using an infrared
+projector and infrared camera, which analyzed the distribution of infrared
+patterns to compute depth information.
+
+The skeleton is identified by determining the positions of the joints. Once
+the depth map of a person is obtained, it is segmented into body parts. The
+joints are then located using a mass-center algorithm, such as the mean shift
+method.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_pipeline.png}
+\end{center}
+
+Developing a solution for a commercial product like the Kinect is very
+different from downloading a dataset and trying to outperform a benchmark. A
+problem for such applications is the lack of pre-existing datasets. Where do
+you get the data, and how do you collect it for a task like this?
+
+RGB images were not a viable option due to the vast variability in color and
+texture caused by factors such as clothing, hair, and skin. By using depth
+data, the problem was simplified as it reduced these variations; however,
+variations in body shapes still remained.
+
+To tackle this problem, they used motion capture (mo-cap) systems, widely used
+in the film industry. These systems employed high-frame-rate cameras to
+estimate 3D joint position by tracking bright markers on costumes. Using
+mo-cap systems, they simulated diverse scenarios of user interaction with the
+Kinect, such as driving, dancing, kicking, running, and navigating menus.
+These sequences were recorded, generating a dataset of 100K diverse poses.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_data_collection.png}
+\end{center}
+
+However, the 100k poses dataset does not cover the full range of possible
+poses. To achieve invariance to camera pose, body shape, and size, the
+researchers simulated data by creating synthetic models with diverse shapes,
+genders, and ages. By creating these synthetic bodies, they constructed an
+augmented dataset with free labels, as synthetic models allow for the
+assignment of arbitrary joint annotations.
+
+A key insight from their approach is that acquiring the right data is
+essential for success. They treated the data acquisition process as an active
+part of the improvement loop rather than a fixed step. For example, during
+their initial iteration, they observed that many poses were missing from their
+mocap database. Instead of modifying the model to handle these gaps, they
+focused on collecting additional data to cover the missing poses.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_synthetic_annotated_data.png}
+\end{center}
+
+To extract geometric information about objects in a scene, depth-based
+features can be computed using simple comparisons on a depth map. At a given
+position $x$, two offsets are defined, each pointing to specific relative
+locations around $x$. The depth values at these offset positions are read, and
+the difference between these depth values is used as a feature.
+
+To make these features invariant to the object distance from the camera, the
+offsets are normalized with respect to the depth at $x$. Without this
+normalization, the same object (e.g., a face) positioned at different
+distances in two depth images ($D$ and $D'$) would produce inconsistent
+feature values.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_depth_comparison_features.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/kinect_depth_invariant_offsets.png}
+\end{center}
+
+\paragraph{Random forests.} Decision trees and random forests were used to
+segment the depth map in Kinect. While decision trees are good due to their
+ability to handle non-linear data and lack of requirement for normalization,
+they are inherently unstable classifiers. Small perturbations in the training
+data can lead to significantly different trees.
+
+To reduce this variance, ensemble methods like random forests are used. A
+random forest trains $N$ decision trees on \underline{different randomized
+subsets} of the dataset and aggregates their predictions. As shown in Figure
+\ref{fig:bagging_reduce_variance}, this concept can be visualized with
+individual decision tree predictions represented as orange dots. When these
+predictions are averaged (represented by the red dot), and if they are
+uncorrelated—that is, they make different types of errors—the overall error of
+the ensemble approaches zero as more trees are added. Since decision trees are
+inherently unstable, the resulting trees are likely to differ significantly,
+with the well-placed hope that their errors will be uncorrelated.
+
+\begin{figure}
+    \center
+    \label{fig:bagging_reduce_variance}
+    \includegraphics[width=\linewidth]{images/bagging_reduce_variance.png}
+\end{figure}
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/bagging_random_forest.png}
+    \includegraphics[width=\linewidth]{images/random_forests2.png}
+    \caption{Random forests}
+\end{figure}
+
+However, if the dataset contains a strongly predictive feature, all the trees
+are likely to focus on it, resulting in similar splits. This reduces the
+diversity among the trees. To address this, random forests introduce an
+additional source of randomness by selecting a \underline{random subset of
+features at each split}. By dropping a certain percentage of features, the
+trees are forced to explore different patterns in the data, promoting
+diversity and reducing correlation among them.    
+
+Random forests are considered a robust baseline, especially for tabular data,
+due to their following properties: 
+
+\begin{itemize}
+    \item \textbf{Fast}: The individual trees can be trained and evaluated in
+        parallel.
+    \item \textbf{Ease of hyperparameter tuning}: they are robust to
+        hyperparameter\\ choices, making them easy to optimize.
+    \item \textbf{Interpretability}: they provide insights into the data
+        through feature importance and contributions across all trees.
+\end{itemize}
+
+There is the idea to use simulators to generate extensive labeled data, and
+one of the best resources for photorealistic simulations, where significant
+investments have been made, is modern video games. Through reverse engineering
+of video game renderers, it is possible to extract detailed information about
+the scenes. This allows the harvest of perfectly labeled, pixel-precise
+datasets for objects in these simulated environments.\footnote{“Playing for
+Benchmarks” by Stephan R. Richter, Zeeshan Hayder, and Vladlen Koltun (ICCV
+2017)}
+
+How well will a model trained on video game data perform in the real world?
+Surprisingly, considering the zero cost, models trained on synthetic video
+game data can achieve good results. That said, there is an inevitable gap
+between the frames generated by video games and those captured by real-world
+cameras.
+
+The gap leads to the field of \textbf{domain adaptation}, which tries to
+address the challenge of leveraging a large amount of synthetic data alongside
+a limited amount of real-world data.
+
+We bring up this topic because our company is exploring AI solutions for
+scenarios where data is unavailable.
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/playing_for_labels.png}
+\end{center}
+
+The first approach explored involved extracting a patch for each location,
+passing it through a backbone network to extract features, and attaching a
+task-specific head. For example, in Pascal segmentation with 21 classes, the
+extracted features were used to \underline{classify the central pixel} of the
+patch. This is repeated by \underline{sliding the window} across the image to
+classify every pixel. As expected, this method proved to be extremely slow.
+
+What remains from these studies is the choice of the loss function, which is
+typically computed as the sum of the classification loss across all pixels.
+Common options include cross-entropy, binary cross-entropy, or focal loss, the
+latter being particularly useful for addressing class imbalance. Another
+alternative is the Dice loss, which is closely related to the IoU.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/semantic_segmentation_sliding_window.png}
+\end{center}
+
+\paragraph{Fully Convolutional Network (FCN).} To efficiently compute the
+segmentation output, the backbone should be run only once. When applied to the
+full image, the backbone generates activations with significantly more
+channels than the input but at a much lower spatial resolution.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/ssegmentation_upsampling1.png}
+\end{center}
+
+How do we transition from these activations to the desired output, given the
+mismatch in both spatial resolution and the number of channels?
+
+\begin{itemize}
+    \item To address the mismatch in the number of channels, a pointwise
+        convolution is applied to adjust the activation channels to match the
+        number of classes, $C$. In FCN terminology, this is known as the
+        \textit{scoring layer}, as it assigns a score for every class at every
+        spatial entry. 
+\end{itemize}
+
+\begin{center}
+    \includegraphics[width=\linewidth]{images/ssegmentation_upsampling2.png}
+\end{center}
+
+\begin{itemize}
+    \item To recover fine-grained, full resolution outputs from the coarse
+        spatial resolution, we need to perform an \textbf{upsampling operation}.
+        Upsampling methods include nearest-neighbor interpolation, which
+        creates a ``Minecraft-like'' blocky effect, and bilinear
+        interpolation, which introduces some blurring.
+\end{itemize}
+
+\begin{center}
+    \includegraphics[width=0.75\linewidth]{images/ssegmentation_upsampling3.png}
+\end{center}
+
+The logits, which are the activations after the scoring layer, are upsampled
+for each class to match the desired output size. While the results are
+acceptable, the output appears coarse because the logits originate from
+heavily downsampled activations. The upsampling operation simply spreads this
+coarse information across the full resolution, limiting the level of detail
+that can be recovered.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/fcn_32.png}
+\end{center}
+
+To improve the results, we use a \textbf{pyramid of activations} from the
+backbone network. Instead of upsampling only the coarsest logits at stage $L$
+(stride 32), we also upsample logits from intermediate stages, such as $L-1$
+(stride 16). In practice, coarser logits are upsampled by a factor of 2 and
+then added to the logits from the preceding stage. These combined logits are
+then further upsampled to achieve the full resolution. By incorporating logits
+from the previous stage and performing more gentle upsampling, we obtain finer
+details and improved results.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/fcn_16.png}
+\end{center}
+
+To improve the output further, we can also incorporate logits from stage $L-2$
+(stride 8) using the same strategy: gradual upsampling and addition to the
+logits of the previous stage, followed by a final upsampling step. While
+strides of 32,16 and 8 are beneficial, incorporating further stages was not,
+as they contain low-level features, producing more noise than
+useful signal.
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{images/fcn_outputs.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/fcns_ablations.png}
+\end{center}
+
+While we can visually assess an improvement in the output, the mIoU shows only
+a marginal improvement of 1\%. This highlights that mIoU does not strongly
+correlate with how we perceive good segmentation. The reason is that the mIoU
+calculates an average score over all pixels, meaning that if the majority of
+pixels are segmented correctly, the mIoU score will be high, even if the
+boundaries—which are important for quality segmentation—are poorly defined.
+
+Several ablation studies were conducted:
+\begin{itemize}
+    \item ``At-once'' training (simultaneous backbone and head training) and
+        staged training (initially freezing the backbone) showed no
+        statistically significant performance differences. However,
+        fine-tuning the backbone with ImageNet weights proves to be essential,
+        particularly for tasks or datasets that differ from the pretraining.
+    \item Removing coarser activations severely degraded segmentation
+        performance. Coarser logits contribute most to the segmentation, while
+        fine-grained logits refine the boundaries.
+\end{itemize}
+
+\paragraph{Transposed convolutions.} In the FCN paper, the authors suggested a
+way to learn upsampling. However, they opted not to use it, as in the logit
+space, it did not provide benefits over simple upsampling.
+
+Previously, we encountered learned downsampling through standard convolutions
+with a stride $>1$. Now, we want to design an operation that performs the
+opposite: increasing the spatial dimensions of activations using learnable
+weights.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/transposed_conv_motivation.png}
+\end{center}
+
+Consider a $5\times5$ input image (25 elements) and a $3\times3$ kernel (9
+elements). Convolution can be represented as a matrix multiplication, where
+the kernel is converted into a $9\times25$ matrix $K$ using a Toeplitz matrix
+representation, and the input image is flattened into a vector. Multiplication
+by the transposed matrix $K^T$ expands, rather than reduces, the spatial
+dimensions with learnable parameters, which is exactly what we want.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/transposed_conv_matrix.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/learnable_upsampling.png}
+\end{center}
+
+Transposed convolutions can be realized without explicitly materializing the
+gigantic transposed matrix by using a \textbf{fractional stride}.
+Specifically, applying a stride of $\frac{1}{2}$ pixel on the input is
+equivalent to applying a stride of 2 pixels on the output.  
+
+To perform the operation, the kernel is moved across the \underline{output} by
+2 pixels for each corresponding pixel in the input. The kernel values are then
+multiplied by the value of the input image at the central location. Where the
+kernels overlap in the output, the resulting values are summed to produce the
+final output pixel, as illustrated in the figure below.  
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/transposed_convolution1.png}
+\end{center}
+\begin{center}
+  \includegraphics[width=\linewidth]{images/transposed_convolution2.png}
+\end{center}
+
+Typically, transposed convolutions are initialized with weights for bilinear
+upsampling. This is because the goal of transposed convolutions is often
+upsampling, and bilinear initialization provides a better starting point for
+this purpose.
+
+One downside of transposed convolution is that in image transformation tasks,
+other than segmentation, it can create visible checkerboard artifacts. These
+artifacts are due to the nature of how transposed convolutions work: some
+output pixels are the result of a single kernel placement, while others are
+obtained by summing two overlapping kernels. For image transformation tasks
+where checkerboard artifacts are undesirable, a simple non-learned upsampling
+method is typically used, followed by a standard convolution (also known as a
+\textbf{resize
+convolution})\footnote{\url{https://distill.pub/2016/deconv-checkerboard/}}.
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/transposed_convolution_checkerboard_artifacts.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/transposed_convolution_vs_resize_convolution.png}
+\end{center}
+
+\paragraph{U-Net.} The U-Net architecture popularized the use of transposed
+convolutions for upsampling activations. It features \textbf{a symmetric
+structure} comprising two main modules: the \textbf{encoder} and the
+\textbf{decoder}. The encoder functions as a standard backbone, extracting
+semantic information, while the decoder restores full spatial resolution using
+transposed convolutions to increase spatial dimensions\footnote{The decoder
+    uses $2\times2$ stride-2 transposed convolutions for upsampling, halving
+simultaneously the number of channels. Additionally, normal $3\times3$
+convolutions are used for further feature refinement.}.
+
+\begin{itemize}
+    \item Each activation from a stage in the encoder is connected to the
+        corresponding resolution in the decoder via skip connections. These
+        connections in U-Net use \underline{concatenation} instead of
+        summation (as in FCNs), although it doesn't matter too much in
+        practice.     
+    \item In the original U-Net implementation, \textit{valid} convolutions
+        (no padding) were used instead of \textit{same} convolutions (with
+        padding). As a result, each $3\times3$ convolution reduces the spatial
+        dimensions, and cropping was required to align encoder and decoder for
+        each skip. Modern implementations often replace valid convolutions
+        with same convolution, removing the need for cropping. 
+    \item A scoring layer at the end of the network outputs the desired number
+        of channels. According to the intuition of the authors, scoring only
+        at the end enables the model to use both high-level semantics and
+        low-level features. This may improve the level of detail in the
+        boundaries, allowing the model, for example, to leverage edge
+        information for precise segmentation.
+    \item U-Net typically uses a conventional backbone like VGG, but it can be
+        upgraded to incorporate skip connections like ResNet. 
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/u-net.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/unet_results.png}
+\end{center}
+
+\paragraph{Dilated convolutions.}
+
+When classifying a pixel, two key dimensions come into play:
+\begin{itemize}
+    \item \textbf{What (Semantic Information)}: Requires a large receptive field to understand the global context.
+    \item \textbf{Where (Spatial Precision)}: Necessary to maintain spatial accuracy.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/what_vs_where.png}
+\end{center}
+
+Stacking multiple $3\times3$ convolutional layers increases the receptive field by
+two pixels with each additional layer. While this method effectively enlarges
+the receptive field, it quickly becomes computationally expensive.
+
+To rapidly expand the receptive field, downsampling is often used to
+eventually capture global context. However, downsampling introduces blur,
+making it difficult to precisely delineate object boundaries.
+
+Predicting from the final stage $L$ provides rich semantic information due to
+the depth of processing and a large receptive field but results in spatially
+coarse outputs. On the other hand, using activations from intermediate stages
+offers better resolution but has a smaller receptive field and lacks
+sufficient semantic information.
+
+This raises the question: Are the classification backbones we currently use
+optimal for dense tasks like semantic segmentation?
+
+Ideally, we want \textit{high spatial resolution} to work at the pixel level,
+a \textit{large receptive field} to understand global context, but
+\textit{constant cost}. 
+
+To achieve this, we use an additional hyperparameter in convolutional layers
+known as the \textbf{dilation rate} $r$. The dilation rate introduces gaps
+(holes) in the convolutional kernel by inserting $r-1$ zeros between each
+kernel weight. By processing only the non-zero, dilated kernel weights, the
+number of FLOPs remains the same as that of standard convolutions.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/dilated_convolution1.png}
+\end{center}
+
+\begin{mdframed}
+    
+By stacking dilated convolutions with \textit{exponentially increasing
+dilation rate} $r_l=2^{l-1}$, the receptive field grows exponentially with the
+number of layers, while the \textit{number of parameters grows linearly}, and
+\textit{resolution is not reduced}. At level $l$ the receptive field of an
+activation is given by:
+
+$$(2^{l+1}-1)\times(2^{l+1}-1)$$
+\end{mdframed}
+
+\begin{figure}[hb!]
+    \center 
+    \includegraphics[width=\linewidth]{images/dilated_convolution2.png}
+    \caption{At level 3, the receptive field is $15\times 15$, while with
+        dense $3\times 3$ convolutions it would have been $7\times 7$}
+\end{figure}
+
+In this way, we can, in principle, avoid the need for downsampling. However,
+the computational cost is no longer constant, as it increases due to the need
+to process more locations at higher spatial resolutions. While stride can be
+reduced, some stride may still be necessary to maintain low computational
+cost.
+
+We can modify a standard pretrained backbone to a dilated one in a way that
+doesn't require retraining the network; instead, we use the same kernel
+weights. We remove the stride (typically located in the first block of a
+stage) and apply dilation in all subsequent convolutions within the stage.
+Since the initial stages do not significantly contribute to improved
+segmentation quality (as observed in FCN), a total stride of 16 or 8 is
+usually used. For this reason, dilation is typically applied only to the last
+two stages.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/dilated_resnet.png}
+\end{center}
+
+\paragraph{DeepLabV3.} Dilated convolutions are a key component of DeepLabV3,
+a reference network for semantic segmentation. Its encoder employs a ResNet
+with dilated convolutions, while the decoder introduces a special module
+called \textbf{Atrous Spatial Pyramid Pooling (ASPP)} to robustly handle
+objects at varying scales. ASPP applies multiple parallel $3\times3$
+convolutions with increasing dilation rates to capture spatial context at
+different scales. The outputs from these atrous convolutions are concatenated,
+and a scoring layer processes the combined features.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deeplab_aspp.png}
+\end{center}
+
+Both output strides 16 and 8 are utilized in training. The training begins
+with stride 16, allowing for faster training and larger batch sizes. Once this
+phase is complete, fine-tuning is performed using stride 8 to produce more
+detailed outputs.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deeplabv3.png}
+\end{center}
+
+\paragraph{DeepLabV3+.} As highlighted in the DeepLabV3+ paper, the original
+decoder module, which performs upsampling by a factor of 16 (assuming an
+output stride of 16), may struggle to accurately recover fine object
+segmentation details. To address this limitation, a \underline{better decoder}
+is introduced to refine segmentation. In the decoder design, the encoder
+features are first bilinearly upsampled by a factor of 4. These upsampled
+features are then concatenated with the corresponding low-level features from
+the network backbone (e.g., the Conv2 layer in ResNet-101 before striding). To
+reduce the channel count of the low-level features to either 48 or 32 (as this
+yields better results), a $1 \times 1$ convolution is applied. This reduction
+is essential, as low-level features often have a high number of channels
+(e.g., 256 or 512), which can overshadow the richer encoder features
+(typically 256 channels in the model). After the concatenation, we apply a few
+$3\times3$ convolutions to refine the features followed by another simple
+bilinear upsampling by a factor of 4.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deeplabv3+_architecture.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deeplabv3+.png}
+\end{center}
+
+\subsection{Instance segmentation}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/instance_segmentation.png}
+\end{center}
+
+Semantic segmentation does not differentiate between different instances of
+the same class. On the other hand, object detection identifies distinct
+instances of classes but represents their shapes only roughly using bounding
+boxes. The overlap between these tasks, instance segmentation, is the need to
+find and separate individual objects (as in object detection) while also
+providing segmentation masks for their silhouettes (as in semantic
+segmentation).
+
+To achieve instance segmentation, there are two main approaches:
+\begin{enumerate}
+    \item \textit{Top-down}: improving object detectors by adding a
+        segmentation mask prediction.
+    \item \textit{Bottom-up}: improving segmentation methods by using an
+        object detector to separate blobs into distinct instances.
+\end{enumerate}
+
+Historically, most early methods followed the bottom-up approach. However, the
+introduction of \textbf{Mask R-CNN} demonstrated that a top-down approach
+could be highly effective for instance segmentation.
+
+\begin{mdframed}
+    When bounding boxes fail to accurately represent the shapes of objects,
+    top-down approaches become less effective. For instance, in X-ray imaging for
+    catheter detection, bottom-up approaches often yield significantly better
+    results.
+\end{mdframed}
+
+\paragraph{Mask R-CNN.}
+The following is a recap of how Faster R-CNN operates:
+\begin{enumerate}
+    \item A backbone feature extractor processes the full image, producing a
+        feature pyramid with activations at multiple levels.
+    \item A Region Proposal Network (RPN) operates on each level of the
+        pyramid to generate proposals, associating proposals with the
+        appropriate pyramid level based on their size.
+    \item For each proposal, a fixed-size representation is extracted using
+        the Region of Interest (RoI) pooling layer, which crops and warps
+        convolutional features in the proposal.
+    \item These features are then processed by a per-region network to
+        compute:
+        \begin{itemize}
+            \item The output class of the object.
+            \item Bounding box corrections.
+        \end{itemize}
+\end{enumerate}
+Mask R-CNN extends Faster R-CNN with two modifications:
+\begin{enumerate}
+   \item It introduces a new branch for predicting segmentation masks for each
+       proposal. This branch is implemented as a small FCN.
+   \item It replaces the RoI Pooling layer with the \textbf{RoI Align layer}.
+\end{enumerate}
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/mask_rcnn.png}
+    \caption{Mask R-CNN}
+\end{figure}
+
+The RoI Pooling layer is responsible for taking the proposed regions and
+converting them into fixed-size representations. These proposals come from the
+activations outputs of the CNN. Since the proposals may not align perfectly
+with the grid of pixels at the resolution of the activations, RoI Pooling
+snaps the bounding boxes to match the grid. Afterward, each RoI is divided
+into a grid of sub-regions, the number of which corresponds to the desired
+fixed-size. Within each sub-region, the max pooling operation is applied to
+have a single value per sub-region.
+
+Spatially speaking, RoI Pooling introduces a lot of noise. One main issue is
+the snapping operation. While the snapping might seem small—just half a pixel
+in the activations—the activations have large strides, typically 16. As a
+result, the snapping error can translate to an offset up to 16 pixels in the
+input image. 
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/roi_pooling_layer2.png}
+    \caption{RoI Pooling layer}
+\end{figure}
+
+This kind of error might not affect bounding boxes much, but it's a big
+problem for tasks like segmentation that need to be precise at the pixel
+level. An error of 16 pixels can make the mask completely off. Furthermore,
+the way RoI pooling handles different areas within the sub-regions isn't ideal as well for
+pixel-level accuracy.
+
+The \textbf{RoI Align} avoids snapping coordinates to integers, instead
+maintaining floating-point coordinates. To compute a fixed-size output, the
+proposal region is divided into \underline{regular} sub-regions that align
+with the output grid. For each sub-region, a predefined number of sampling
+points are defined,  arranged in a grid pattern. At each sampling point,
+values are computed using bilinear interpolation based on the values of the
+neighboring pixels, effectively emulating a continuous spatial representation.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/roi_align2.png}
+    \includegraphics[width=\linewidth]{images/roi_align3.png}
+    \includegraphics[width=\linewidth,clip,trim=0 2px 0 0]{images/roi_align4.png}
+    \caption{RoI Align}
+\end{figure}
+
+Starting with a fixed-size representation, a small FCN is used to predict a
+binary mask for each class, with a resolution of $28\times28$. In this case,
+proposals ideally correspond to one object. This means we only need to
+determine whether each pixel belongs to the object (foreground) or not
+(background), rather than assigning a class to every pixel. This is done using
+a sigmoid function to turn scores into probabilities, followed by
+thresholding.
+
+The authors of the paper demonstrated empirically that this approach produces
+significantly better results compared to treating it as multilabel problem
+with softmax.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/mask_rcnn_sigmoid_vs_softmax.png}
+\end{center}
+
+\begin{itemize}
+    \item At \underline{test time}, the class predicted by the classification
+        head is used to select the corresponding channel in the scoring
+        tensor.
+    \item At \underline{training time}, the ground-truth class is used to
+        supervise only the channel corresponding to that class. In other
+        words, only the predicted mask $\hat{m}^{c^{GT}}$ corresponding to the
+        correct class $c^{GT}$ contributes to the loss.
+        $$L_{mask}(\theta;c^{GT},m^{GT})=\frac{1}{28\times28}\sum_{u=0}^{27}\sum_{v=0}^{27}BCE(\hat{m}^{c^{GT}}_{u,v},m_{u,v}^{GT})$$
+        Here, binary cross-entropy is used, as this is a binary classification
+        problem.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/mask_rcnn_fcn.png}
+\end{center}
+
+Since the size of the object in the input image can vary, we use the bounding
+box predicted by the bounding box correction head to warp the mask. This
+ensures that the mask aligns correctly with the object in the image.
+
+\begin{figure}[hb!]
+    \center
+    \includegraphics[width=\linewidth]{images/mask_rcnn_keypoint_detection.png}
+    \caption{Human pose estimation}
+\end{figure}
+
+This flexible design was taken as inspiration to solve many other problems.
+For example, this approach can be easily extended to tasks such as human pose
+estimation. A new head can be added to output $K$ one-hot $m \times m$ binary
+masks, each corresponding to a keypoint. In each mask, a single pixel is
+labeled as the foreground, indicating the precise position of that keypoint.
+
+\subsection{Panoptic segmentation}
+
+In panoptic segmentation, every pixel in an image belongs to a class, which
+can be either \textbf{things} or \textbf{stuff}. Semantic segmentation treats
+things as stuff.
+
+\begin{itemize}
+    \item Things are \textit{countable} objects like cars or people
+        that need to be separated into individual instances.
+    \item Stuff refers to \textit{uncountable} areas like trees or roads,
+        where separating individual parts is not needed.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/panoptic_segmentation.png}
+\end{center}
+
+The first attempt was to extend Mask R-CNN by adding the ability to predict
+classes for pixels not associated with ``things''. Mask R-CNN already handles
+``things'' through its mask head for each proposal. For all other pixels, we
+utilize the FPN. All feature maps are resized to the same resolution—typically
+an intermediate one—and then concatenated. This combined representation is fed
+into a ``Stuff FCN'', which is a larger FCN than the mask FCN since it
+processes the entire image at once. This network acts as a segmentation
+network, producing predictions for all remaining pixels. 
+
+\begin{figure}
+   \center 
+   \includegraphics[width=\linewidth]{images/panoptic_feature_pyramid_network.png}
+   \caption{Panoptic Feature Pyramid Network}
+\end{figure}
+
+This is just an example--we won't cover panoptic methods in the context of
+CNNs. Instead, we'll explore how transformers are used to solve this task of
+segmentation.
+
+\paragraph{Per-Pixel Classification is Not All You Need for Semantic
+Segmentation.}
+
+Semantic segmentation is commonly solved using CNNs by taking an input image,
+predicting $K$ logits for each pixel, and supervising these logits using
+pixel-level cross-entropy. In contrast, instance/panoptic segmentation
+partitions the image into $N$ masks which are classified.
+
+A similar mechanism can be applied to semantic segmentation. Instead of
+directly predicting $K$ logits for each pixel, we generate $K+1$ (including
+background) binary masks, each as large as the input image. For each binary
+mask, we predict a corresponding class label. By merging these binary masks,
+the full segmentation of the image is obtained. In this case, a binary mask
+loss is applied to each mask, and a classification loss is used for each
+prediction.
+
+With this \textbf{mask classification} method, we achieve a unified approach
+to handle all kinds of segmentation.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/mask_segmentation.png}
+\end{center}
+
+Mask classification is particularly well-suited for transformers. In DETR, the
+features extracted by the backbone from the input image are reframed into a
+sequence of tokens of dimension $d$. These features are used as keys and
+values for cross-attention, alongside $N$ queries, where $N$ is a
+hyperparameter that determines the maximum number of objects that can be
+detected in an image.
+
+The decoder processes these $N$ queries in parallel, producing $N$ outputs
+simultaneously. For DETR, these outputs represent object categories and
+bounding boxes. In contrast, \textbf{MaskFormer} outputs object
+classes and corresponding binary masks. Queries that do not correspond to any
+object are assigned a ``no object'' label by the model.
+
+\begingroup\let\thefootnote\relax\footnotetext{Unlike DETR, which computes assignment
+    costs using bounding boxes, MaskFormer uses masks for assignments.
+    Furthermore, MaskFormer does not enforce mutual exclusivity among mask
+    predictions, as this has been found to be empirically beneficial. The
+$L_{mask}$ component of the loss is a combination of focal loss and dice loss.
+For more details, see \url{https://arxiv.org/pdf/2107.06278}}\endgroup
+
+To achieve this: (1) a fully connected layer outputs $N\times(C+1)$
+probabilities for all the queries (where $C+1$ includes the ``no object''
+class $\emptyset$); (2) An \sout{MLP} outputs $H\times W$ binary
+probabilities, which are reshaped into masks the size of the input image,
+indicating whether the pixel belongs to the foreground or background for a
+given mask.
+
+However, this relies on spatially coarse features to predict pixel-precise
+binary masks, as the decoder does not alter the resolution. This makes precise
+predictions unlikely to succeed. To address this, a \textbf{pixel decoder} is
+added to upsample the extracted features back to the spatial resolution of the
+input image (or close to it, depending on the chosen stride). The pixel
+decoder outputs \textbf{pixel embeddings}, represented by $E$-channel features
+that describe each pixel.
+
+The decoder outputs $N\times E$ \textbf{mask embeddings} through an MLP,
+describing the masks. The mask embeddings are matched with the pixel
+embeddings via a \textbf{dot} product along the $E$-dimension. This outputs a
+tensor of shape $N\times \frac{H}{S_{out}}\times \frac{W}{S_{out}}$, where
+$S_{out}$ is the stride at the output resolution. This dot product result is
+then passed through a sigmoid function to produce binary masks.
+
+\begin{figure}
+    \center
+    \includegraphics[width=\linewidth]{images/mask_former1.png}
+    \includegraphics[width=\linewidth]{images/mask_former2.png}
+    \caption{MaskFormer architecture}
+\end{figure}
+
+At \textit{inference time}, MaskFormer outputs $N$ logit vectors and $N$
+binary masks. To determine the class assignment for each pixel, classes are
+first assigned to masks by applying an $argmax$ operation on each logit
+vector, yielding $N$ classes with their associated probabilities. For each
+pixel, the probability of the most likely class, $p_i(c_i)$, is multiplied by
+the corresponding binary mask probability, $m_i(u,v)$. The pixel is then
+assigned to the query that maximizes this product across all queries. If there
+are two different queries predicting the same class, they are treated as
+distinct instances, with the final assignment depending on which query won
+(this problem does not occur in semantic segmentation, where we have one query
+for each class).
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/mask_former_inference.png}
+\end{center}
+
+MaskFormer showed that a single architecture could handle all segmentation
+tasks. However, it lags behind when compared to specialized architectures
+tailored for specific tasks, especially in scenarios involving small
+objects where its performance is weaker. Training it is also hard and requires
+costly hardware, such as a minimum of 32 GB of VRAM to process a single image.
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/mask_former_not_sota.png}
+\end{center}
+
+\paragraph{Mask2Former.} Mask2Former, the second iteration of MaskFormer,
+addressed its predecessor's limitations and achieves significantly better
+performance. Its key changes include: 
+\begin{itemize}
+    \item It improves small object detection by attending to features at
+        different resolutions within the pixel decoder, rather than relying
+        solely on the coarse features extracted by the CNN.
+    \item The cross-attention mechanism in MaskFormer required extended
+        training to determine which pixels to attend to. Mask2Former resolves
+        this by incorporating masks into cross-attention, which accelerates
+        convergence and improves performance.
+\end{itemize}
+
+\begin{figure}
+    \center
+    \includegraphics[width=0.8\linewidth]{images/mask2former.png}
+    \caption{Mask2Former Architecture}
+\end{figure}
+
+Despite its unified approach, Mask2Former still relies on task-specific
+supervision to achieve SOTA results. Ideally, we aim for a model that, when
+trained, performs well across all segmentation tasks. A follow-up model,
+\textbf{OneFormer}, is based precisely on this idea.
+
+\cleardoublepage
+
+\subsection{Appendix}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix1.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix2.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix3.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix4.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/segmentation_appendix5.png}
+\end{center}
+
+\cleardoublepage
+

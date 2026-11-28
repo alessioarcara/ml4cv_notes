@@ -23,7 +23,8 @@ Vision course at the University of Bologna.
 
 | Path           | Description                    |
 | -------------- | ------------------------------ |
-| `cv.tex`       | The notes                      |
+| `cv.tex`       | Main file: title page and TOC  |
+| `sections/`    | One LaTeX file per chapter     |
 | `settings.tex` | Preamble: packages and styling |
 | `images/`      | Figures used in the notes      |
 
