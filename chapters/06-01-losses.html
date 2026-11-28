@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6.1 Losses – Machine Learning for Computer Vision</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/06-02-clip.html" rel="next">
+<link href="../chapters/06-00-introduction.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-0a6b7249c26820e032cb0bd839ff02b1.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-5ccb035bea26c1e21f80f44cf7c27909.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-aa873432a3c62897e6c2091c0d30a948.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-5ccb035bea26c1e21f80f44cf7c27909.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script>
+  window.MathJax = { tex: { tags: 'ams' } };
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../site.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/06-00-introduction.html">6. Metric Learning</a></li><li class="breadcrumb-item"><a href="../chapters/06-01-losses.html"><span class="chapter-title">6.1 Losses</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Machine Learning for Computer Vision</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Machine Learning for Computer Vision</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">1. Optimizers</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-01-momentum.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 Momentum</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-02-adaptive-learning-rates.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Adaptive learning rates</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">2. Architectures</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-01-convolutional-neural-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-02-transformers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Transformers</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">3. Object detection</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-02-viola-jones.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Viola Jones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-object-detection-with-cnns.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Object detection with CNNs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-01-two-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.1 Two-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-02-one-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.2 One-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-03-class-imbalance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.3 Class imbalance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-04-centernet.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.4 CenterNet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-object-detection-as-set-prediction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Object detection as set prediction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-01-limitations-of-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.1 Limitations of DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-02-deformable-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.2 Deformable DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-03-dab-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.3 DAB-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-04-dn-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.4 DN-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-05-dino.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.5 DINO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-06-converging-paths.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.6 Converging paths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-05-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">4. Segmentation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-01-semantic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Semantic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-02-instance-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Instance segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-03-panoptic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.3 Panoptic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-04-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.4 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">5. Depth Estimation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-01-monodepth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Monodepth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-02-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">6. Metric Learning</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-01-losses.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">6.1 Losses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-02-clip.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 CLIP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-03-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">7. Generative models</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-02-generative-adversarial-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.2 Generative Adversarial Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-diffusion-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3 Diffusion models</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-01-forward-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.1 Forward process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-02-reverse-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.2 Reverse process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-03-training.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.3 Training</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-04-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.4 Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-05-ddim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.5 DDIM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-06-guidance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.6 Guidance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#contrastive-loss." id="toc-contrastive-loss." class="nav-link active" data-scroll-target="#contrastive-loss.">Contrastive loss.</a></li>
+  <li><a href="#triplet-loss." id="toc-triplet-loss." class="nav-link" data-scroll-target="#triplet-loss.">Triplet loss.</a></li>
+  <li><a href="#semi-hard-negative-mining." id="toc-semi-hard-negative-mining." class="nav-link" data-scroll-target="#semi-hard-negative-mining.">Semi-hard Negative Mining.</a></li>
+  <li><a href="#facenet." id="toc-facenet." class="nav-link" data-scroll-target="#facenet.">FaceNet.</a></li>
+  <li><a href="#arcface-loss." id="toc-arcface-loss." class="nav-link" data-scroll-target="#arcface-loss.">ArcFace loss.</a></li>
+  <li><a href="#n-pairsinfoncent-xent-loss." id="toc-n-pairsinfoncent-xent-loss." class="nav-link" data-scroll-target="#n-pairsinfoncent-xent-loss.">N-pairs/InfoNCE/NT-Xent loss.</a></li>
+  <li><a href="#a-metric-learning-reality-check." id="toc-a-metric-learning-reality-check." class="nav-link" data-scroll-target="#a-metric-learning-reality-check.">A metric learning reality check.</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/06-00-introduction.html">6. Metric Learning</a></li><li class="breadcrumb-item"><a href="../chapters/06-01-losses.html"><span class="chapter-title">6.1 Losses</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">6.1 Losses</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="contrastive-loss." class="level2">
+<h2 class="anchored" data-anchor-id="contrastive-loss.">Contrastive loss.</h2>
+<p>The naive way of constructing the loss for metric learning is to directly map the definition of metric learning into the loss. Given <span class="math inline">\(d(x^{(i)},x^{(j)})=\lVert f(x^{(i)})-f(x^{(j)})\rVert_2\)</span>, then the loss can be defined as:</p>
+<p><span class="math display">\[L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)})-
+f(x^{(j)})\rVert_2^2 &amp; \text{if }y^{(i,j)}=+1 \\
+- \lVert f(x^{(i)})-f(x^{(j)})\rVert_2^2 &amp;\text{if }y^{(i,j)}=0
+\end{cases}\]</span></p>
+<p>The first term is bounded, while the second is <u>unbounded</u>, which is super bad since the model will try to push clusters far away, even when they are already far enough.</p>
+<div class="center">
+<p><img src="../images/l2_normalization.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>Even with <span class="math inline">\(l_2\)</span> normalization and constraining representations on a hypersphere –an essential step to prevent arbitrary distance magnitudes– the issue persists. To address this, we introduce a hyperparameter called the <strong>margin</strong> <span class="math inline">\(m\)</span>. The margin defines a threshold beyond which no additional gain is achieved by increasing the distance between clusters of different classes. It tells the model: “If the clusters are farther apart than this margin, stop pushing them.” <span class="math display">\[L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)})-
+        f(x^{(j)})\rVert_2^2 &amp; \text{if }y^{(i,j)}=+1 \\
+        \max(0,m- \lVert f(x^{(i)})-f(x^{(j)})\rVert_2)^2 &amp;\text{if }y^{(i,j)}=0
+    \end{cases}\\
+\]</span> <span class="math display">\[=y^{(i,j)}\lVert f(x^{(i)})-f(x^{(j)})\rVert_2^2+(1-y^{(i,j)})\max(0,m-\lVert
+f(x^{(i)})-f(x^{(j)})\rVert_2)^2\]</span> Additionally, <strong>a positive margin</strong> <span class="math inline">\(m^+\)</span> can be introduced to the positive branch to prevent intra-class from collapsing to the same points.</p>
+</section>
+<section id="triplet-loss." class="level2">
+<h2 class="anchored" data-anchor-id="triplet-loss.">Triplet loss.</h2>
+<p>The contrastive loss achieves what we want <strong>indirectly</strong> by reasoning over pairs of images. In contrast, the triplet loss addresses this more <strong>directly</strong> by considering a triplet of images–an anchor, a positive and a negative–better fulfilling both requirements simultaneously. While the contrastive loss can either pull positive pairs closer or push negative pairs farther apart, the triplet loss does both simultaneously, resulting in a more effective and easier-to-learn objective.</p>
+<p><span class="math display">\[\lVert f(P)-f(A)\rVert_2^2&lt;\lVert f(N)-f(A)\rVert_2^2\]</span></p>
+<p>However, embeddings are not perfect, and some negative samples may fall within the region defined by the anchor. This can lead to less robust results. Moreover, this formulation is also prone to collapse. To address this, a margin is introduced to enforce a stronger separation:</p>
+<p><span class="math display">\[\lVert f(P)-f(A)\rVert_2^2+m&lt;\lVert f(N)-f(A)\rVert_2^2\]</span> <span class="math display">\[\lVert f(P)-f(A)\rVert_2^2-\lVert f(N)-f(A)\rVert_2^2+m&lt;0\]</span> <span class="math display">\[L(A,P,N)=\max(0,\lVert f(P)-f(A)\rVert_2^2-\lVert f(N)-f(A)\rVert_2^2+m)\]</span></p>
+<p>The margin <span class="math inline">\(m\)</span> ensures that negative samples are pushed far enough from the anchor by at least a minimum distance <span class="math inline">\(m\)</span>. Once the condition is satisfied (i.e., the loss becomes 0), the triplet is considered “inactive”, and the optimization process focuses on other triplets.</p>
+<p>Unlike the contrastive loss, which requires two hyperparameters (one for positive and one for negative margins), the triplet loss achieves similar behavior with a single margin <span class="math inline">\(m\)</span>.</p>
+<div class="center">
+<div class="minipage">
+<div class="center">
+<p><img src="../images/naive_triplet_loss.png" class="img-fluid" style="width:55.0%"></p>
+</div>
+</div>
+<div class="minipage">
+<div class="center">
+<p><img src="../images/triplet_loss_margin.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+</div>
+</div>
+</section>
+<section id="semi-hard-negative-mining." class="level2">
+<h2 class="anchored" data-anchor-id="semi-hard-negative-mining.">Semi-hard Negative Mining.</h2>
+<p>Generating all possible triplets from the negative samples includes a large number of <em>easy negatives</em>. These negatives lie far outside the hypersphere defined by the anchor-positive distance plus a margin. These samples do not contribute to the loss function, as their loss is zero. As a result, passing these negatives through the network and computing their gradients is inefficient, as they produce no useful gradients for learning, resulting in a slower convergence.</p>
+<p>To address this, training with triplet loss requires identifying <em>meaningful negatives</em> while avoiding unhelpful ones. The goal is to compute the loss only on “active triplets” — triplets that contribute to the learning process. Instead of random selection, we focus on negatives that satisfy the following condition:</p>
+<p><span class="math display">\[\lVert f(P)-f(A)\rVert_2^2&lt;\lVert f(N)-f(A)\rVert_2^2&lt;\lVert
+f(P)-f(A)\rVert_2^2+m\]</span></p>
+<p>Negatives satisfying this condition are referred to as <strong>semi-hard negatives</strong>. These negatives lie within the range defined by the positive-to-anchor distance and the positive-to-anchor distance plus the margin.</p>
+<p>Using <em>hard negatives</em> for training might seem beneficial, however, empirical trials show that including such examples often leads to unstable training. This can be because hard negatives might be mislabeled due to imperfections in the dataset or because the images are of such low quality that they become unrecognizable. Consequently, pursuing hard negatives proves to be counterproductive, making the training process unnecessarily hard and less effective.</p>
+<div class="center">
+<p><img src="../images/semihard_negative_mining.png" class="img-fluid" style="width:90.0%"></p>
+</div>
+<p>Metric learning methods, unlike softmax loss in classification tasks, are very fragile and require “babysitting”, particularly during the triplet creation process. Poor sampling can result in significantly different outcomes.</p>
+</section>
+<section id="facenet." class="level2">
+<h2 class="anchored" data-anchor-id="facenet.">FaceNet.</h2>
+<p>Figure <a href="#fig:facenet_architecture" data-reference-type="ref" data-reference="fig:facenet_architecture">1</a> shows the FaceNet architecture, which uses the Inception V1 backbone with two key changes. First, some pooling layers in the Inception modules are replaced with <span class="math inline">\(l_2\)</span> pooling instead of max pooling. Second, the output embeddings are normalized by dividing them by their <span class="math inline">\(l_2\)</span> norm, making them lie on a unit hypersphere for better similarity comparisons. The architecture does not include a classification head; instead, the final fully connected layer reduces the embedding size for efficient representation.</p>
+<div id="fig:facenet_architecture" class="quarto-figure quarto-figure-center anchored">
+<figure class="figure">
+<p><img src="../images/facenet_architecture.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>FaceNet architecture</figcaption>
+</figure>
+</div>
+<p>Although the improvement may seem relatively small, it occurs within the highest accuracy region (above 99%), as shown in Figure <a href="#fig:facenet_results" data-reference-type="ref" data-reference="fig:facenet_results">2</a>, which includes the most challenging examples, making the improvement particularly significant. Furthermore, while DeepID2 relies on a <u>small</u> training dataset combined with extensive engineered post-processing, FaceNet achieves its results using only cropped face images but uses a significantly <u>larger</u> training dataset with 8M identities.</p>
+<p>However, it remains unclear whether FaceNet’s improvement can be attributed to the introduction of the triplet loss or the utilization of a large training dataset. As shown in Figure <a href="#fig:facenet_results" data-reference-type="ref" data-reference="fig:facenet_results">2</a>, while the size of the training dataset significantly impacts performance, the gains diminish as the dataset continues to grow.</p>
+<div id="fig:facenet_results" class="quarto-figure quarto-figure-center anchored">
+<figure class="figure">
+<p><img src="../images/facenet_results.png" class="img-fluid figure-img" style="width:85.0%"></p>
+<figcaption>FaceNet vs DeepID2</figcaption>
+</figure>
+</div>
+<p>The errors observed from FaceNet on the LFW dataset, as depicted in Figure <a href="#fig:facenet_errors" data-reference-type="ref" data-reference="fig:facenet_errors">[fig:facenet_errors]</a>, highlight hard examples where faces are hardly distinguishable or due to noise, such as the presence of additional faces within the images. Furthermore, Figure <a href="#fig:facenet_clustering" data-reference-type="ref" data-reference="fig:facenet_clustering">3</a>, which shows FaceNet’s clustering performance on a personal collection of Google employee photos, reveals invariance to occlusion, lighting, pose, and even age.</p>
+<figure id="fig:facenet_clustering" class="figure">
+<img src="../images/facenet_errors.png" class="figure-img"> <img src="../images/facenet_personalcollection.png" class="figure-img">
+<figcaption>
+FaceNet Clustering on Personal Collection
+</figcaption>
+</figure>
+</section>
+<section id="arcface-loss." class="level2">
+<h2 class="anchored" data-anchor-id="arcface-loss.">ArcFace loss.</h2>
+<p>Since the embeddings are <span class="math inline">\(l_2\)</span> normalized, denoted as <span class="math inline">\(\tilde{f}(x)\)</span>, they lie on a hypersphere with a radius of 1. Another way to compare these embeddings is by computing the angle between them, using the cosine similarity, which simplifies to a dot product because of normalization.</p>
+<div class="center">
+<p><img src="../images/hypersphere_cosine.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p><em>Observation</em>: A linear classifier processes an input image <span class="math inline">\(x\)</span> by multiplying it with a weight matrix <span class="math inline">\(W\)</span>, producing a set of scores. Each column of <span class="math inline">\(W\)</span> can be viewed as a “template”. The matrix multiplication can then be interpreted as “template matching” computing correlations between the input <span class="math inline">\(x\)</span> and the templates in <span class="math inline">\(W\)</span> (these templates slides over the full image).</p>
+<p>If the columns of <span class="math inline">\(W\)</span> are also <span class="math inline">\(l_2\)</span>-normalized, the templates are projected onto the hypersphere, as shown in the figure aside. Therefore, for an image belonging to a specific identity, its embedding will form a small angle with the template embedding for that identity.</p>
+<p>By keeping the last FC layer of a CNN and normalizing it column-wise, the layer computes angular distances between templates and embeddings. This allows for the use of cross-entropy loss, avoiding many of the pitfalls associated with contrastive and triplet losses.</p>
+<figure class="figure">
+<p>
+<img src="../images/arcface_linear1.png" style="width:90.0%" alt="image" class="figure-img"> <img src="../images/arcface_linear2.png" style="width:90.0%" alt="image" class="figure-img"> <img src="../images/arcface_linear3.png" style="width:90.0%" alt="image" class="figure-img">
+</p>
+</figure>
+<p>To obtain well-separated clusters in the embedding space, ArcFace modifies the training process by introducing an adjustment to the ground-truth class. Specifically, it adds a margin to the angle between the embedding and the template of its correct class, effectively pushing embeddings farther apart.</p>
+<div class="center">
+<p><img src="../images/arcface_training.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<div class="center">
+<p><img src="../images/softmax_arcface.png" class="img-fluid" style="width:60.0%"></p>
+</div>
+<p>This adjustment is applied only during training. At test time, the classification head is again discarded, leaving only the input embeddings <span class="math inline">\(\tilde{f}(x)\)</span>.</p>
+</section>
+<section id="n-pairsinfoncent-xent-loss." class="level2">
+<h2 class="anchored" data-anchor-id="n-pairsinfoncent-xent-loss.">N-pairs/InfoNCE/NT-Xent loss.</h2>
+<p>Triplet loss, traditionally defined based on <span class="math inline">\(l_2\)</span> distance, can be reformulated in its angular form as follows:</p>
+<p><span class="math display">\[L_{\text{angular\_triplet}}(A,P,N)=\max(0,\tilde{f}(A)^T\tilde{f}(N)-\tilde{f}(A)^T\tilde{f}(P))\]</span></p>
+<div class="center">
+<p><img src="../images/angular_triplet1.png" class="img-fluid" style="width:70.0%"></p>
+</div>
+<p>One problem in using triplet loss is the selection of negative samples, as it heavily depends on the choice of these negatives. Selecting negatives that are either too “easy” or too “hard” can result in suboptimal learning outcomes. Easy negatives contribute nothing to the gradient, while hard negatives can destabilize the training process.</p>
+<p>To address this issue, the triplet loss can be extended by incorporating multiple negatives. Instead of sampling a single negative, a set of negatives can be considered, reducing the likelihood of encountering such extreme cases.</p>
+<div class="center">
+<p><img src="../images/npair_loss.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>We could think of using the <span class="math inline">\(\max\)</span> operator to include multiple negatives as follows:</p>
+<p><span class="math display">\[\begin{aligned}
+&amp;L_{n+1-\text{tuples}}(A,P,N_1,\ldots,N_n)=\\
+&amp;\quad\max(0,\,\tilde{f}(A)^T\tilde{f}(N_1)-\tilde{f}(A)^T\tilde{f}(P),\,\ldots,\\
+&amp;\qquad\tilde{f}(A)^T\tilde{f}(N_n)-\tilde{f}(A)^T\tilde{f}(P))
+\end{aligned}\]</span></p>
+<p>However, if we extend the triplet loss in this way, the gradient focuses solely on the hardest negative– the maximally violating pair; thereby neglecting the benefit of considering multiple negatives.</p>
+<div class="center">
+<p><img src="../images/cross_entropy_loss.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>As seen above, the <span class="math inline">\(logsumexp\)</span> can be used as a smooth, differentiable, and numerically stable approximation of the maximum operator. By switching the <span class="math inline">\(\max\)</span> operator with <span class="math inline">\(logsumexp\)</span>, we ensure that the gradient propagates to all the negatives.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../images/soft_maximum.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Soft Maximum</figcaption>
+</figure>
+</div>
+<p>Using the <span class="math inline">\(logsumexp\)</span> formulation, we derive the negative log of the softmax, which corresponds to the cross-entropy loss. However, this is not the same cross-entropy loss as used in ArcFace (which operates over identity scores). Instead, this formulation computes the cross-entropy loss based on the similarities between the anchor and both the positive and negative samples. Consequently, the resulting loss function can effectively handle a variable number of negative samples.</p>
+<p>Since we have a softmax operation, we showed that softmax inherently sparsifies, focusing on the most influential terms. However, if we want to effectively backpropagate across a larger number of negatives, we need to adjust the softmax behavior by using a <strong>temperature</strong> parameter <span class="math inline">\(\tau\)</span>. This parameter scales the differences between the dot products.</p>
+<p><span class="math display">\[L_{\text{NT-Xent}}(A, P, N_1, \ldots, N_n) =
+-\log\left(\frac{e^{\frac{\tilde{f}(A)^T
+\tilde{f}(P)}{\tau}}}{e^{\frac{\tilde{f}(A)^T \tilde{f}(P)}{\tau}} +
+\sum_{i=1}^n e^{\frac{\tilde{f}(A)^T \tilde{f}(N_i)}{\tau}}}\right)\]</span></p>
+<p>This loss benefits from having large batch sizes.</p>
+</section>
+<section id="a-metric-learning-reality-check." class="level2">
+<h2 class="anchored" data-anchor-id="a-metric-learning-reality-check.">A metric learning reality check.</h2>
+<p>There are many papers about metric learning, each proposing different loss functions. However, it’s often unclear whether the improvements come from the loss function itself or other factors such as the backbone architecture, training recipe, or hyperparameters.</p>
+<p>A recent study sought to address this by controlling many variables to isolate the effects of different loss functions. The results indicate that using metric learning as an objective is more effective than pretraining with standard cross-entropy loss. Interestingly, the choice of a specific metric learning loss appears not to matter significantly. However, this does not imply that all loss functions are equivalent. In fact, the effectiveness of a loss function can depend on factors such as the training recipe or the backbone architecture. For example, it is known that NT-Xent performs better with larger minibatch sizes.</p>
+<p>Generally, for those with the resources to run large batches, such as those with 32k entries, NT-Xent is a preferred option. Its simplicity lies in being hyperparameter-free, as its temperature parameter is backpropagatable and can be learned during training. On the other hand, those with limited computational resources may find ArcFace to be a good alternative. With some margin tuning, it delivers competitive performance.</p>
+<div class="center">
+<p><img src="../images/metric_learning_realitycheck.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>Metric learning, particularly valuable for <strong>open-world problems</strong> where the gallery evolves dynamically, has diverse applications. These include fine-grained content-based image retrieval (CBIR), re-identification in tracking systems by computing embeddings to match individuals across cameras, and zero-shot or few-shot learning. One of the most well-known applications of metric learning is CLIP.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../chapters/06-00-introduction.html" class="pagination-link" aria-label="Introduction">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">Introduction</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/06-02-clip.html" class="pagination-link" aria-label="6.2 CLIP">
+        <span class="nav-page-text"><span class="chapter-title">6.2 CLIP</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

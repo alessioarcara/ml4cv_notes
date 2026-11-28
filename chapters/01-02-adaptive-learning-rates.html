@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>1&nbsp; Optimizers – Machine Learning for Computer Vision</title>
+<title>1.2 Adaptive learning rates – Machine Learning for Computer Vision</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -33,8 +33,8 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../chapters/02-architectures.html" rel="next">
-<link href="../index.html" rel="prev">
+<link href="../chapters/02-00-introduction.html" rel="next">
+<link href="../chapters/01-01-momentum.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -284,7 +284,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/01-optimizers.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/01-00-introduction.html">1. Optimizers</a></li><li class="breadcrumb-item"><a href="../chapters/01-02-adaptive-learning-rates.html"><span class="chapter-title">1.2 Adaptive learning rates</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -318,48 +318,298 @@ window.Quarto = {
  <span class="menu-text">Machine Learning for Computer Vision</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">1. Optimizers</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/01-optimizers.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></span></a>
+  <a href="../chapters/01-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/02-architectures.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></span></a>
+  <a href="../chapters/01-01-momentum.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 Momentum</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/03-object-detection.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  <a href="../chapters/01-02-adaptive-learning-rates.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">1.2 Adaptive learning rates</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">2. Architectures</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/04-segmentation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  <a href="../chapters/02-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/05-depth-estimation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></span></a>
+  <a href="../chapters/02-01-convolutional-neural-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/06-metric-learning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Metric Learning</span></span></a>
+  <a href="../chapters/02-02-transformers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Transformers</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">3. Object detection</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/07-generative-models.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Generative models</span></span></a>
+  <a href="../chapters/03-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-02-viola-jones.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Viola Jones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-object-detection-with-cnns.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Object detection with CNNs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-01-two-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.1 Two-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-02-one-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.2 One-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-03-class-imbalance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.3 Class imbalance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-04-centernet.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.4 CenterNet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-object-detection-as-set-prediction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Object detection as set prediction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-01-limitations-of-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.1 Limitations of DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-02-deformable-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.2 Deformable DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-03-dab-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.3 DAB-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-04-dn-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.4 DN-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-05-dino.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.5 DINO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-06-converging-paths.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.6 Converging paths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-05-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">4. Segmentation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-01-semantic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Semantic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-02-instance-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Instance segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-03-panoptic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.3 Panoptic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-04-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.4 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">5. Depth Estimation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-01-monodepth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Monodepth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-02-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">6. Metric Learning</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-01-losses.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 Losses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-02-clip.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 CLIP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-03-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">7. Generative models</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-02-generative-adversarial-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.2 Generative Adversarial Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-diffusion-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3 Diffusion models</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-01-forward-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.1 Forward process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-02-reverse-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.2 Reverse process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-03-training.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.3 Training</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-04-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.4 Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-05-ddim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.5 DDIM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-06-guidance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.6 Guidance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
     </ul>
     </div>
 </nav>
@@ -370,8 +620,12 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#momentum" id="toc-momentum" class="nav-link active" data-scroll-target="#momentum"><span class="header-section-number">1.1</span> Momentum</a></li>
-  <li><a href="#adaptive-learning-rates" id="toc-adaptive-learning-rates" class="nav-link" data-scroll-target="#adaptive-learning-rates"><span class="header-section-number">1.2</span> Adaptive learning rates</a></li>
+  <li><a href="#adagrad." id="toc-adagrad." class="nav-link active" data-scroll-target="#adagrad.">AdaGrad.</a></li>
+  <li><a href="#rmsprop." id="toc-rmsprop." class="nav-link" data-scroll-target="#rmsprop.">RMSProp.</a></li>
+  <li><a href="#adam-adaptive-moments." id="toc-adam-adaptive-moments." class="nav-link" data-scroll-target="#adam-adaptive-moments.">ADAM (ADAptive Moments).</a></li>
+  <li><a href="#adamw." id="toc-adamw." class="nav-link" data-scroll-target="#adamw.">AdamW.</a></li>
+  <li><a href="#muon." id="toc-muon." class="nav-link" data-scroll-target="#muon.">Muon.</a></li>
+  <li><a href="#an-active-area-of-research." id="toc-an-active-area-of-research." class="nav-link" data-scroll-target="#an-active-area-of-research.">An active area of research.</a></li>
   </ul>
 </nav>
     </div>
@@ -379,9 +633,9 @@ window.Quarto = {
 <main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default">
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/01-00-introduction.html">1. Optimizers</a></li><li class="breadcrumb-item"><a href="../chapters/01-02-adaptive-learning-rates.html"><span class="chapter-title">1.2 Adaptive learning rates</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></h1>
+<h1 class="title"><span class="chapter-title">1.2 Adaptive learning rates</span></h1>
 </div>
 
 
@@ -398,118 +652,6 @@ window.Quarto = {
 </header>
 
 
-<p>A key difference between deep learning and traditional (shallow) machine learning lies in optimization. In machine learning, optimization is more like a black box you can trust – the problem is usually convex, there is one global minimum, and well-known procedures can reliably reach it. As a result, optimization tends to produce stable results with little variance.</p>
-<p>In contrast, in deep learning, the optimization process itself can significantly affect the results achieved.</p>
-<p>The basic optimization algorithm we’ve encountered so far is <strong>Gradient Descent</strong>. In gradient descent we compute the gradient of the loss function with respect to the model parameters. The gradient points in the direction of the steepest ascent of the loss function. To minimize the loss, we move in the <strong>opposite direction</strong> of the gradient. While the gradient indicates <em>which way</em> to move, it does not specify <em>how far</em> to move; this step size is controlled by a hyperparameter called the <strong>learning rate</strong>.</p>
-<p>In <strong>batch gradient descent</strong>, the gradient is computed using the entire training dataset, which can be computationally prohibitive for large datasets. To address this, <strong>stochastic gradient descent (SGD)</strong> is used. In <strong>mini-batch SGD</strong>, the gradient is computed over a small, randomly selected subset (mini-batch) of the training data rather than the full dataset. This yields a noisy approximation of the true gradient. When the mini-batch consists of a single data point (e.g., one image) the method is referred to as <strong>online SGD</strong>.</p>
-<p>The SGD introduces several hyperparameters:</p>
-<ul>
-<li><p>How do we initialize the weights?</p>
-<p>In modern neural networks, pretrained weights are often used as initialization, thereby reducing the importance of the weights initialization.</p></li>
-<li><p>How long should we train for?</p>
-<p>We typically use <strong>early stopping</strong> to prevent overfitting. Training is halted once performance on a validation set stops improving, which also serves as a form of regularization.</p></li>
-<li><p>What should be the size of the step we take, i.e.&nbsp;the learning rate?</p></li>
-<li><p>What is the optimal mini-batch size?</p>
-<p>A good rule of thumb is to use the largest batch size that fits into the GPU memory (usually a power of 2). While larger batches reduce noise in the gradient estimation, smaller batches introduce more noise in the gradient, which can act as a form of regularization and improve generalization.</p></li>
-</ul>
-<p>Although SGD is effective, it also has its limitations. One of the key challenges is that SGD performs well in “spherical” landscapes. But what does this mean?</p>
-<p>In the context of a convex loss function, where the curvature of the landscape is like a paraboloid, SGD performs well. In this case, no matter where we start or which direction we move, the rate at which the loss decreases is the same. However, it may be slow to converge toward the minimum. We can tune the learning rate to make it converge faster.</p>
-<figure data-latex-placement="!ht" class="figure">
-<img src="../images/sgd_spherelandscape.png" style="width:50.0%" class="figure-img">
-<figcaption>
-a 2D visualization of a loss landscape, either using two parameters or after dimensionality reduction for visualization purposes. Each point corresponds to a different set of model parameters, while the color intensity represents the loss value – the darker the region, the lower the loss.
-</figcaption>
-</figure>
-<p>In the case of a canyon-shaped loss landscape, where the loss increases much more steeply in some directions than in others, SGD can begin to overshoot, causing oscillations. These oscillations occur along the directions where the loss is steep, but despite this, while the model is still moving towards the minimum, its progress becomes much slower.</p>
-<div class="center">
-<p><img src="../images/sgd_canyonlandscape.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>However, we never observe the full multidimensional loss landscape directly. In practice, we only see the loss value over time–a one-dimensional summary of a highly complex optimization process, which can obscure underlying issues. For instance, in the training curve, we often notice a sharp initial drop in loss followed by a very long period of slow improvement. This might prompt the idea of increasing the learning rate to speed up convergence, but doing so would be detrimental since it will cause the model to diverge.</p>
-<div class="center">
-<p><img src="../images/sgd_divergence.png" class="img-fluid" style="width:50.0%"></p>
-</div>
-<p>The real problem isn’t simply the oscillations, but the fact that they force us to use a smaller learning rate to prevent divergence, thereby increasing training time.</p>
-<p>A possible solution is to use <strong>second-order methods</strong>, such as <strong>Newton’s optimization method</strong>, which is derived from the root-finding Newton method. Like gradient descent, it uses the first derivative to understand the direction of steepest descent, but it also incorporates the <strong>second derivative</strong>, which captures the function curvature.</p>
-<p>The parameters are updated iteratively according to the rule:</p>
-<p><span class="math display">\[x_{t+1}=x_t-\frac{f'(x_t)}{f''(x_t)}\]</span></p>
-<p>Notice that there is <strong>no explicit learning rate</strong> in this update rule.</p>
-<p>The intuition behind this comes from the <strong>Taylor expansion of <span class="math inline">\(f(x)\)</span></strong> around the point <span class="math inline">\(x_t\)</span>:</p>
-<p><span class="math display">\[f(x_t+\Delta x)\approx f(x_t)+f'(x_t)\Delta x + \frac{1}{2}
-f''(x_t)(\Delta x)^2\]</span></p>
-<p>Here, the Taylor expansion locally approximates <span class="math inline">\(f(x)\)</span> with a <strong>parabola</strong> around <span class="math inline">\(x_t\)</span>. Instead of directly minimizing the original function, Newton’s method finds the <strong>minimum of this parabola</strong>, which yields the update rule above when setting the derivative of the approximation to zero.</p>
-<p>The term <span class="math inline">\(\frac{1}{f''(x)}\)</span> acts as an <strong>adaptive learning rate</strong>, <strong>rescaling</strong> the step size based on the curvature of the function.</p>
-<ul>
-<li><p>In regions of <strong>high curvature</strong> (steep areas), <span class="math inline">\(f''(x_t)\)</span> is large, leading to smaller updates.</p></li>
-<li><p>In regions of <strong>low curvature</strong> (flatter areas), <span class="math inline">\(f''(x_t)\)</span> is small, resulting in larger updates.</p></li>
-</ul>
-<div class="center">
-<p><img src="../images/netwon_method.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<figure data-latex-placement="!ht" class="figure">
-<img src="../images/newton_step_landscape.png" style="width:50.0%" class="figure-img">
-<figcaption>
-For quadratic functions, second-order methods converge in one step, without requiring the learning rate at all
-</figcaption>
-</figure>
-<p>We still need to introduce the learning rate for non-quadratic functions. In this case, the update rule for the multivariate, non-quadratic case becomes:</p>
-<p><span class="math display">\[x_{t+1}=x_t-lr H_{f}^{-1}(x_t)\nabla f(x_t)\]</span></p>
-<p>The problem with using second-order methods is that, in the multivariate case, we need to divide by the second derivative – that is, multiply by the inverse of the Hessian matrix <span class="math inline">\(H_f\)</span>, which contains all possible second-order derivatives of a multivariate function: <span class="math display">\[H_f(\mathbf{x}) =
-\begin{bmatrix}
-\frac{\partial^2 f}{\partial x_1^2}(\mathbf{x}) &amp;
-\frac{\partial^2 f}{\partial x_1 \partial x_2}(\mathbf{x}) &amp;
-\cdots &amp;
-\frac{\partial^2 f}{\partial x_1 \partial x_k}(\mathbf{x}) \\[1em]
-\vdots &amp; \ddots &amp; \vdots &amp; \vdots \\[1em]
-\frac{\partial^2 f}{\partial x_k \partial x_1}(\mathbf{x}) &amp;
-\frac{\partial^2 f}{\partial x_k \partial x_2}(\mathbf{x}) &amp;
-\cdots &amp;
-\frac{\partial^2 f}{\partial x_k^2}(\mathbf{x})
-\end{bmatrix}\]</span> For example, consider ResNet-50, which has approximately 25 million parameters. In this case, the Hessian would be a <span class="math inline">\(25M\times25M\)</span> matrix, requiring <span class="math inline">\(O(k^2)\)</span> memory to store and <span class="math inline">\(O(k^3)\)</span> operations to invert – even with the most efficient algorithms. Since optimization is iterative, this inversion would need to be performed for every mini-batch, making it unfeasible.</p>
-<p>More efficient algorithms, such as <strong>L-BFGS</strong>, can reduce both memory and computation requirements by approximating the Hessian. However, even these methods become impractical for modern deep networks trained with mini-batches. Moreover, L-BFGS works well in batch optimization, but is highly sensitive to the noise introduced when computing stochastic gradients.</p>
-<p>However, these second-order methods give us an important hint: if we can somehow approximate or emulate the <em>preconditioning</em> effect of the Hessian – that is, make the gradient more “well-behaved” – in a cheaper and more efficient way, we can obtain some of the benefits of second-order methods without paying their full computational cost.</p>
-<section id="critical-points" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="critical-points">Critical points</h4>
-<p>are points where the gradient is zero, but they are not necessarily global minima – they can also be saddle points or local minima that attract the optimization process and cause it to stall.</p>
-<p>For a long time, it was believed that this was the main reason why training neural networks is difficult. In high-dimensional space, saddle points are much more common in the loss landscape than minima. Intuitively, when we pick directions at random, it’s much more likely that some directions will increase the function’s value while others will decrease it, rather than all directions leading to an increase – which makes finding true minima increasingly unlikely as dimensionality grows. After AlexNet, however, it’s still not entirely clear whether saddle points actually pose a significant problem in practice or not.</p>
-</section>
-<section id="momentum" class="level2" data-number="1.1">
-<h2 data-number="1.1" class="anchored" data-anchor-id="momentum"><span class="header-section-number">1.1</span> Momentum</h2>
-<p>What we want to avoid are oscillations during optimization – they force us to use very small learning rates, which in turn slow down convergence.</p>
-<p>We can think of the optimization trajectory as the path of a ball rolling down a surface after initialization. A real ball has <strong>mass</strong>, so it also has <strong>inertia</strong> – meaning it tends to keep moving in the same direction instead of instantly changing course. If the surface suddenly tilts in a slightly different direction, the ball won’t immediately follow the new slope; instead, it will gradually turn as its existing momentum slows and the new forces act on it.</p>
-<p>If we can emulate this behavior in our optimization process, we can give the parameter updates some form of “resistance” to sudden directional changes, while still allowing them to accelerate along consistent, steep directions.</p>
-<p>This physical intuition – giving the optimization some inertia – is exactly what leads to the concept of <strong>momentum</strong><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>, where we <strong>memorize</strong> a “velocity” term in SGD. The update rule becomes:</p>
-<p><span class="math display">\[v^{(t+1)}=\mu v^{(t)}-lr\nabla L(\theta^{(t)})\]</span> <span class="math display">\[\theta^{(t+1)}=\theta^{(t)}+v^{(t+1)}\]</span></p>
-<p>The parameter <span class="math inline">\(\mu\in[0,1)\)</span> is the momentum coefficient:</p>
-<ul>
-<li><p>When <span class="math inline">\(\mu=0\)</span>, the velocity term <span class="math inline">\(v^{(t+1)}\)</span> equals the current update step, and we recover standard SGD.</p></li>
-<li><p>For <span class="math inline">\(\mu &gt; 0\)</span>, <span class="math inline">\(v^{(t+1)}\)</span> contains a weighted average of the previous steps</p>
-<p><span class="math inline">\(\{-lr\nabla L(\theta^{(0)}),\ldots,-lr\nabla L(\theta^{(t-1)})\}\)</span>.</p></li>
-</ul>
-<p>Intuitively, if in two consecutive gradients, one is pointing to the left and one to the right, they partially cancel out, reducing oscillations. At the same time, if the gradient direction is consistent, the update doesn’t depend only on the current gradient but also on the accumulated previous ones, so the motion accelerates. This means we move faster toward the minimum while dampening oscillations. Moreover, momentum also mitigates the impact of noise in stochastic gradient estimates by keeping a more consistent direction across mini-batches.</p>
-<p>Each optimizer defines its own update dynamics, and thus the same hyperparameters cannot be directly transferred between optimizers. In particular, the learning rate is optimizer-specific: for example, when using momentum compared to vanilla SGD, a smaller learning rate is typically required to compensate for the accumulating effect of past gradients.</p>
-<p>Finally, momentum helps in cases of poor conditioning of the Hessian matrix – that is, when the loss landscape has elongated valleys or “canyons”.</p>
-<p><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
-<div class="center">
-<p><img src="../images/momentum.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<section id="nesterov-momentum" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="nesterov-momentum">Nesterov Momentum</h4>
-<p><span class="math display">\[v^{(t+1)}=\mu v^{(t)}-lr\nabla L(\theta^{(t)}{\color{red}+\mu v^{(t)}})\]</span> <span class="math display">\[\theta^{(t+1)}=\theta^{(t)}+v^{(t+1)}\]</span></p>
-<p>Unlike momentum, Nesterov momentum computes the gradient not at the current parameters, but at a <strong>lookahead position</strong> – a point slightly ahead in the direction of the accumulated momentum, <span class="math inline">\(\theta^{(t)}+\mu v^{(t)}\)</span>.</p>
-<p>This <em>lookahead</em> step allows the optimizer to adjust more responsively if it is moving toward a suboptimal direction. As a result, Nesterov momentum reacts better to changes in the gradients and tends to overshoot less compared to the standard momentum.</p>
-<div class="center">
-<p><img src="../images/nesterov_method.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/nesterov_momentum.png" class="img-fluid" style="width:75.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/nesterov_ex.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-</section>
-</section>
-<section id="adaptive-learning-rates" class="level2" data-number="1.2">
-<h2 data-number="1.2" class="anchored" data-anchor-id="adaptive-learning-rates"><span class="header-section-number">1.2</span> Adaptive learning rates</h2>
 <p>A different paradigm from momentum to improve plain vanilla SGD is to define <strong>per-parameter adaptive learning rates</strong>, where each parameter has its own learning rate that adapts during training.</p>
 <p>Although it’s often said that adaptive methods have no learning rate, this is not true – they do have a <strong>base learning rate</strong>. What these methods actually do is adjust this base rate independently for each parameter during training.</p>
 <p>The main issue with plain SGD is that it doesn’t handle differences in curvatures across parameters – some directions in the loss landscape may steep, while other are relatively flat. Ideally, we’d like to take small steps along steep directions and larger steps along flat ones. If we could see the loss surface (like in the below figure showing axes aligned with curvature), the solution would be trivial: just use different learning rates across dimensions.</p>
@@ -517,8 +659,8 @@ For quadratic functions, second-order methods converge in one step, without requ
 <p><img src="../images/adaptive_lr.png" class="img-fluid" style="width:75.0%"></p>
 </div>
 <p>In practice, however, we approximate this curvature information from the gradients themselves. The magnitude of each gradient component provides an indication of how steep the loss is along that dimension. When we <u>consistently</u> observe large gradients for certain parameters, their learning rates are decreased; when gradients remain small, the learning rates can be increased.</p>
-<section id="adagrad." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="adagrad.">AdaGrad.</h4>
+<section id="adagrad." class="level2">
+<h2 class="anchored" data-anchor-id="adagrad.">AdaGrad.</h2>
 <p>AdaGrad is the first method to introduce that idea. Like in momentum, we maintain an additional buffer during the iterations, but instead of storing a moving average of the gradients, we accumulate the <strong>squared magnitudes</strong> of the gradients over time.</p>
 <p>Formally, for each iteration we update: <span class="math display">\[\begin{array}{l}
 \text{where all quantities are \(N \times 1\) vectors} \\[1em]
@@ -536,8 +678,8 @@ For quadratic functions, second-order methods converge in one step, without requ
 <p><img src="../images/adagrad.png" class="img-fluid" style="width:60.0%"></p>
 </div>
 </section>
-<section id="rmsprop." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="rmsprop.">RMSProp.</h4>
+<section id="rmsprop." class="level2">
+<h2 class="anchored" data-anchor-id="rmsprop.">RMSProp.</h2>
 <p>We can fix AdaGrad’s problem by <strong>discounting the history</strong> – gradually forgetting older gradient values that are less relevant to the current dynamics.</p>
 <p>After all, if some components had large gradients a thousand iterations ago, that information may no longer be useful; what really matters is the <strong>recent behavior</strong> of the gradients.</p>
 <p>RMSProp introduces a parameter <span class="math inline">\(\beta\in[0,1]\)</span> that controls the <strong>decay rate</strong> of <span class="math inline">\(s^{(t)}\)</span> through an <strong>Exponential Moving Average (EMA)</strong>: <span class="math display">\[s^{(t+1)}
@@ -554,8 +696,8 @@ L(\theta^{(t)})\]</span> This way, the optimizer stays <strong>responsive</stron
 <p>We are considering only the magnitudes of the gradients, not their directions. When we introduce the gradient direction, momentum becomes valuable because when successive gradients disagree, they partially cancel out, dampening oscillations; when they agree, they reinforce each other, accelerating convergence.</p>
 <p>This behavior is completely lost in our current formulation. Our focus is on controlling steepness and improving numerical conditioning of the Hessian matrix. Nevertheless, the beneficial acceleration effect that comes from accumulating consistent gradients is lost – and there’s no reason we couldn’t add it back in.</p>
 </section>
-<section id="adam-adaptive-moments." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="adam-adaptive-moments.">ADAM (ADAptive Moments).</h4>
+<section id="adam-adaptive-moments." class="level2">
+<h2 class="anchored" data-anchor-id="adam-adaptive-moments.">ADAM (ADAptive Moments).</h2>
 <p>Adam extends RMSProp by also maintaining a running average of the gradients (a momentum-like term), thus trying to get the best of both worlds:</p>
 <p>We define two moving averages: <span class="math display">\[g^{(t+1)}=\beta_{1}g^{(t)}+(1-\beta_1)\nabla L(\theta^{(t)})\]</span> (momentum like term <span class="math inline">\(\to\)</span> running average of the gradients) <span class="math display">\[s^{(t+1)}=\beta_2s^{(t)}+(1-\beta_2)\nabla L(\theta^{(t)})\odot\nabla
 L(\theta^{(t)})\]</span> (RMSProp like term <span class="math inline">\(\to\)</span> running average of squared gradients)</p>
@@ -602,8 +744,8 @@ Comparison of optimizers. Proper hyperparameter tuning, especially of the learni
 </figcaption>
 </figure>
 </section>
-<section id="adamw." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="adamw.">AdamW.</h4>
+<section id="adamw." class="level2">
+<h2 class="anchored" data-anchor-id="adamw.">AdamW.</h2>
 <p><span class="math inline">\(l_2\)</span> regularization, also known as ridge regression, is a technique used to prevent model parameters from taking excessively large values. It does so by adding a penalty term that constrains the parameters within a hypersphere: <span class="math display">\[L(\theta;D_{train})=L_{task}(\theta;D_{train})+\frac{\lambda}{2}\lVert
 \theta\rVert_{2}^{2}\]</span> In deep learning, it goes under the name of <em>weight decay</em>. In plain SGD, after some algebraic manipulation, <em>regularization turns out to be equivalent to subtracting a small fraction of the weights at each step – hence the name decay</em>.</p>
 <div class="center">
@@ -616,8 +758,8 @@ Comparison of optimizers. Proper hyperparameter tuning, especially of the learni
 <p><img src="../images/adamw.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="muon." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="muon.">Muon.</h4>
+<section id="muon." class="level2">
+<h2 class="anchored" data-anchor-id="muon.">Muon.</h2>
 <p>Muon is a recent optimizer that combines <strong>momentum</strong> with a form of <strong>gradient preconditioning</strong>, but without using adaptive learning rates.</p>
 <p>It employs the <em>Newton–Schulz 5-step iteration</em> to approximate the nearest orthogonalized update matrix, thereby making the gradient components more independent and decorrelating the update directions.</p>
 <p>In Transformer models, gradients often exhibit a <strong>high condition number</strong>, meaning that the gradient matrix is nearly <strong>low-rank</strong>.</p>
@@ -649,8 +791,8 @@ Comparison of optimizers. Proper hyperparameter tuning, especially of the learni
 </div>
 </div>
 </section>
-<section id="an-active-area-of-research." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="an-active-area-of-research.">An active area of research.</h4>
+<section id="an-active-area-of-research." class="level2">
+<h2 class="anchored" data-anchor-id="an-active-area-of-research.">An active area of research.</h2>
 <div class="center">
 <p><img src="../images/optimizers_active_area_research.png" class="img-fluid" style="width:100.0%"></p>
 </div>
@@ -666,14 +808,6 @@ Another fascinating direction is that of <strong>learned optimizers</strong> –
 </figure>
 
 
-</section>
-</section>
-<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
-<hr>
-<ol>
-<li id="fn1"><p><a href="https://distill.pub/2017/momentum/" class="uri">https://distill.pub/2017/momentum/</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn2"><p>This was the algorithm used to train <em>AlexNet</em><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-</ol>
 </section>
 
 </main> <!-- /main -->
@@ -1092,13 +1226,13 @@ Another fascinating direction is that of <strong>learned optimizers</strong> –
   </script>
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
-      <a href="../index.html" class="pagination-link" aria-label="Machine Learning for Computer Vision">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Machine Learning for Computer Vision</span>
+      <a href="../chapters/01-01-momentum.html" class="pagination-link" aria-label="1.1 Momentum">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">1.1 Momentum</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../chapters/02-architectures.html" class="pagination-link" aria-label="Architectures">
-        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../chapters/02-00-introduction.html" class="pagination-link" aria-label="Introduction">
+        <span class="nav-page-text"><span class="chapter-title">Introduction</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>

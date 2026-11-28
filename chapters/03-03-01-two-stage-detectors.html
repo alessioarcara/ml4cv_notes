@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3.3.1 Two-stage detectors – Machine Learning for Computer Vision</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/03-03-02-one-stage-detectors.html" rel="next">
+<link href="../chapters/03-03-object-detection-with-cnns.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-0a6b7249c26820e032cb0bd839ff02b1.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-5ccb035bea26c1e21f80f44cf7c27909.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-aa873432a3c62897e6c2091c0d30a948.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-5ccb035bea26c1e21f80f44cf7c27909.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script>
+  window.MathJax = { tex: { tags: 'ams' } };
+</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../site.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/03-00-introduction.html">3. Object detection</a></li><li class="breadcrumb-item"><a href="../chapters/03-03-01-two-stage-detectors.html"><span class="chapter-title">3.3.1 Two-stage detectors</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Machine Learning for Computer Vision</a> 
+        <div class="sidebar-tools-main">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Machine Learning for Computer Vision</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">1. Optimizers</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-01-momentum.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 Momentum</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-02-adaptive-learning-rates.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Adaptive learning rates</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">2. Architectures</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-01-convolutional-neural-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-02-transformers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Transformers</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">3. Object detection</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-02-viola-jones.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Viola Jones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-object-detection-with-cnns.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Object detection with CNNs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-01-two-stage-detectors.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">3.3.1 Two-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-02-one-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.2 One-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-03-class-imbalance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.3 Class imbalance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-04-centernet.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.4 CenterNet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-object-detection-as-set-prediction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Object detection as set prediction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-01-limitations-of-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.1 Limitations of DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-02-deformable-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.2 Deformable DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-03-dab-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.3 DAB-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-04-dn-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.4 DN-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-05-dino.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.5 DINO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-06-converging-paths.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.6 Converging paths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-05-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">4. Segmentation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-01-semantic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Semantic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-02-instance-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Instance segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-03-panoptic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.3 Panoptic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-04-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.4 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">5. Depth Estimation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-01-monodepth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Monodepth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-02-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">6. Metric Learning</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-01-losses.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 Losses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-02-clip.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 CLIP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-03-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">7. Generative models</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-02-generative-adversarial-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.2 Generative Adversarial Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-diffusion-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3 Diffusion models</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-01-forward-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.1 Forward process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-02-reverse-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.2 Reverse process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-03-training.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.3 Training</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-04-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.4 Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-05-ddim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.5 DDIM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-06-guidance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.6 Guidance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#box-assignment-strategy" id="toc-box-assignment-strategy" class="nav-link active" data-scroll-target="#box-assignment-strategy">Box Assignment Strategy</a></li>
+  <li><a href="#training-rpns" id="toc-training-rpns" class="nav-link" data-scroll-target="#training-rpns">Training RPNs</a></li>
+  <li><a href="#bridging-the-spatial-gap" id="toc-bridging-the-spatial-gap" class="nav-link" data-scroll-target="#bridging-the-spatial-gap">Bridging the spatial gap</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/03-00-introduction.html">3. Object detection</a></li><li class="breadcrumb-item"><a href="../chapters/03-03-01-two-stage-detectors.html"><span class="chapter-title">3.3.1 Two-stage detectors</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">3.3.1 Two-stage detectors</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The first CNN-based architecture for object detection, <strong>R-CNN</strong>, utilizes Selective Search to generate approximately 2,000 region proposals from an input image. These proposals are warped into a fixed canonical shape (e.g., <span class="math inline">\(224\times224\)</span>) to match the input requirements of a backbone network, such as AlexNet. For each proposal, features are extracted and passed to two heads: one that assigns a class to the region and another that predicts <strong>bounding box corrections</strong> (deltas).</p>
+<p>Why use deltas? Since the Selective Search already provides an initial candidate box, the network only needs to refine these coordinates to fit more tightly around the object. Predicting these relative adjustments–rather than absolute coordinates–simplifies the task for the model to learn.</p>
+<div class="center">
+<p><img src="../images/region_based_cnn.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>In R-CNN, the network does not predict raw pixel shifts for the bounding boxes. Instead, bounding box corrections are parametrized based on two key observations:</p>
+<ul>
+<li><p>We want larger boxes to move their centers more than smaller ones for the same predicted value. If the network predicts a shift, we scale that shift by the box’s own width and height. This makes the learning process <em>scale-invariant</em>, meaning the network doesn’t have to learn different “strengths” of movement for different object sizes. <span class="math display">\[x = x_{SS} + w_{SS} \Delta \hat{x}\]</span> <span class="math display">\[y = y_{SS} + h_{SS} \Delta \hat{y}\]</span></p></li>
+<li><p>Neural networks are typically initialized with small weights, meaning that they naturally tend to output numbers close to zero at start. To handle this, we use <em>log-space scaling</em> for the width and height.</p>
+<p>The predicted corrections (<span class="math inline">\(\Delta \hat{w},\Delta \hat{h}\)</span>) are passed through an exponential function. This ensures that:</p>
+<ul>
+<li><p>If the network predicts 0, then <span class="math inline">\(\exp(0)=1\)</span>, and the box size remains unchanged.</p></li>
+<li><p>Positive predictions result in an increase in size.</p></li>
+<li><p>Negative predictions result in a reduction.</p></li>
+</ul>
+<p><span class="math display">\[w = w_{SS} \exp(\Delta \hat{w})\]</span> <span class="math display">\[h = h_{SS} \exp(\Delta \hat{h})\]</span></p></li>
+</ul>
+<p>By inverting these expressions, we can derive the <em>target deltas</em> that the network should output given a ground-truth box: <span class="math display">\[\begin{aligned}
+    \Delta x &amp;= (x_{GT} - x_{SS}) / w_{SS} \\
+    \Delta y &amp;= (y_{GT} - y_{SS}) / h_{SS} \\
+    \Delta w &amp;= \ln(w_{GT} / w_{SS}) \\
+    \Delta h &amp;= \ln(h_{GT} / h_{SS})
+\end{aligned}\]</span></p>
+<section id="box-assignment-strategy" class="level2">
+<h2 class="anchored" data-anchor-id="box-assignment-strategy">Box Assignment Strategy</h2>
+<p>The final step is determining which Selective Search proposals are responsible for predicting specific ground-truth objects during training:</p>
+<ul>
+<li><p><em>Positive samples</em>: we implement a “<em>nearness</em>” criterion using the IoU metric. For each Selective Search box, we find the ground-truth box with the <strong>most overlap</strong>. If the IoU between the proposal and this ground-truth is above a threshold, the proposal is assigned the “responsibility” of predicting that object. We then compute the target deltas and minimize the error between them and the predicted deltas.</p></li>
+<li><p><em>Negative samples</em>: All other Selective Search boxes are considered as <strong>background</strong>. These samples do not participate in the regression loss, only to the classification loss.</p></li>
+</ul>
+<figure data-latex-placement="!ht" class="figure">
+<img src="../images/region_cnn_pascal_results.png" class="figure-img">
+<figcaption>
+R-CNN results on the PASCAL VoC dataset. Much like AlexNet did on classification, R-CNN significantly outperformed previous methods based on shallow machine learning.
+</figcaption>
+</figure>
+<p>The primary limitation of the original R-CNN architecture is its extreme computational cost. The model performs a separate CNN forward pass for every single region proposal. With approximately 2,000 regions per image, the number of FLOPs explodes, making the inference process incredibly slow.</p>
+<div class="center">
+<p><img src="../images/rcnn_flops_limitation.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>Instead of processing region proposals individually, the CNN backbone (e.g., AlexNet layers up to <code>conv5</code>) is run only <strong>once on the entire image</strong>. For each proposal, we look at the features computed in this activation map and extract them using an operation called <strong>RoI Pool</strong>. This extracts a representation of a fixed size, which is necessary because variable-sized region proposals cannot be fed directly into the fully connected layers (<code>fc6+fc7</code>). These layers act as a small per-region network to output class and bounding box predictions.</p>
+<div class="center">
+<p><img src="../images/fast_rcnn.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>The RoI Pool layer begins by projecting the region corner coordinates onto the activation map. Since the resulting coordinates are floating-point numbers, they must be converted to integers by rounding them (“snapping”) to align with the feature map grid. While this seems like an innocent operation, it causes significant misalignment. Because of the large stride relative to the input image, a small rounding error in the activation space is amplified; shifting by a single pixel in the feature map might correspond to a displacement of 20 pixels in the original image.</p>
+<figure class="figure">
+<p>
+<img src="../images/roi_pool_layer1.png" alt="image" class="figure-img"> <img src="../images/roi_pool_layer2.png" alt="image" class="figure-img">
+</p>
+<figcaption>
+RoI Pool
+</figcaption>
+</figure>
+<p>The output spatial dimensions (e.g., <span class="math inline">\(H_o\times W_o=3\times3\)</span>) are hyperparameters. To determine them, we must look at the architecture of the network’s subsequent fully connected layer (e.g., <code>fc6</code> in AlexNet) and ensure that the flattened size of our RoI Pool output matches the number of input neurons that the layer expects.</p>
+<p>Once the output size <span class="math inline">\(H_o\times W_o\)</span> is fixed, the proposal region is divided into a grid of cells of that size. Since the region dimensions <span class="math inline">\(H_r\times W_r\)</span> are rarely perfectly divisible by the output dimensions, the grid cells are divided somewhat unevenly using an approximate procedure. For each grid cell, we apply <em>max pooling</em> to extract a single value.</p>
+<p>It is important to note that both the initial coordinate snapping and this approximate binning for max pooling introduce quantization errors, reducing the spatial precision of the features.</p>
+<div class="center">
+<p><img src="../images/fast_rcnn_flops.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<figure data-latex-placement="!ht" class="figure">
+<img src="../images/fast_rcnn_with_modern_backbones.png" class="figure-img">
+<figcaption>
+While originally designed with AlexNet, Fast R-CNN can be adapted for modern architectures like ResNet. In this configuration, the network is typically split: layers up to the end of Stage 3 are used as backbone, while the layers of Stage 4 and the final global average pooling are used as the per-region network.
+</figcaption>
+</figure>
+<p>Fast R-CNN uses the same bounding box correction mechanism as R-CNN, but it adopts a <strong>smooth L1 loss</strong> (also known as <strong>Huber loss</strong>) for regression.</p>
+<p>If we take the L2 loss, it grows with the square of the error. When we have hard-to-classify examples, they act as outliers and give rise to very high values in the loss. It is a nice thing to have when we are close to zero, because the network is forced to focus on the small remaining errors. However, when we have outliers, they generate massive gradients that can overwhelm the rest of the training signal. We do not want to focus on these outliers, and that is the main idea behind the Huber loss.</p>
+<p>The idea is simple: when we are far from zero, we stop using the L2 loss and switch to the L1 loss. The L1 loss gives the same gradient magnitude everywhere regardless of how large the error is.</p>
+<p>So the gradient is:</p>
+<ul>
+<li><p><em>Far from zero</em>: Clipped to a constant value (like L1), so outliers don’t explode the gradient.</p></li>
+<li><p><em>Close to zero</em>: Proportional to the error (like L2), ensuring smooth convergence.</p></li>
+</ul>
+<div class="center">
+<p><img src="../images/huber_loss.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>Despite the improvements introduced by Fast R-CNN, Selective Search remains a major bottleneck in terms of speed. In fact, Selective Search alone takes roughly 2 seconds per image, out of a total 2.3 second processing time. Moreover, Selective Search is a fixed, “hand-crafted” algorithm and cannot learn from data.</p>
+<p><strong>Faster R-CNN</strong> replaces Selective Search with the <strong>Region Proposal Network (RPN)</strong>. This allows the network to <em>learn</em> how to propose regions, making the entire object detection pipeline end-to-end trainable and significantly faster.</p>
+<p>The RPN is a small neural network that slides over the feature map produced by the backbone CNN. For every cell in the feature map of size <span class="math inline">\(H_L\times W_L\)</span>, the RPN outputs predictions through two fully convolutional heads:</p>
+<ul>
+<li><p><strong>Objectness score</strong>: A 2-channel output that predicts whether a region corresponds to a foreground object or background, resulting in an output of size <span class="math inline">\(H_L\times W_L\times 2\)</span>.</p></li>
+<li><p><strong>Proposal bounding box</strong>: A 4-channel output that predicts the coordinates for the proposal<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>, resulting in an output of size <span class="math inline">\(H_L\times W_L\times 4\)</span>.</p></li>
+</ul>
+<div class="center">
+<p><img src="../images/region_proposal_network1.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>However, regressing a bounding box from scratch is a difficult problem. Previously, this difficulty was mitigated by using Selective Search proposals as a starting point. The network only needed to <em>refine</em> existing bounding boxes rather than generate them from nothing. However, in Faster R-CNN, these external proposals no longer exist.</p>
+<p>To simplify the RPN job, we use <strong>Anchors</strong>–prespecified, <em>a priori</em> bounding boxes that serve as starting points. Instead of solving object detection from nothing, the RPN learns to <strong>correct</strong> these anchors. These priors are defined based on:</p>
+<ul>
+<li><p><em>Aspect ratios</em>: to handle square, horizontal, or vertical shapes.</p></li>
+<li><p><em>Scales</em>: to handle small, medium and large objects.</p></li>
+</ul>
+<p>So for every cell, the RPN outputs <span class="math inline">\(k\)</span> objectness scores and <span class="math inline">\(k\)</span> bounding-box corrections following the same parametrization used in R-CNN, where <span class="math inline">\(k\)</span> is the number of predefined anchors<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>. Each group of output channels corresponds to a specific anchor at that location.</p>
+<div class="center">
+<p><img src="../images/rpn_k_anchor_corrections.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<figure data-latex-placement="!ht" class="figure">
+<img src="../images/anchors_grid.png" style="width:50.0%" class="figure-img">
+<figcaption>
+Visualization of the anchor grid. For a feature map of size <span class="math inline"><em>H</em><sub><em>L</em></sub> × <em>W</em><sub><em>L</em></sub></span> and with <span class="math inline"><em>k</em></span> prespecified anchors per location, the RPN produces a total of <span class="math inline"><em>k</em><em>H</em><sub><em>L</em></sub><em>W</em><sub><em>L</em></sub></span> potential region proposals.
+</figcaption>
+</figure>
+<p>The RPN itself is implemented as a lightweight two-layer convolutional neural network. The final <code>Conv1x1</code> layers can be interpreted as sliding fully connected layers, similar to the idea introduced in <em>Network in Network</em>, applied densely across the feature map.</p>
+<div class="center">
+<p><img src="../images/RPN_implementation.png" class="img-fluid" style="width:50.0%"></p>
+</div>
+</section>
+<section id="training-rpns" class="level2">
+<h2 class="anchored" data-anchor-id="training-rpns">Training RPNs</h2>
+<p>With RPNs matching is more complex because we start with a dense grid of fixed anchors (<span class="math inline">\(k\)</span> per location). We must decide which of these anchors takes responsibility for predicting a specific object.</p>
+<p>Given an image and a ground-truth bounding box <span class="math inline">\(BB_{GT}\)</span>, we assign a label–positive, negative, or ignored–to each anchor <span class="math inline">\(BB_A\)</span> based on its IoU overlap:</p>
+<ol type="1">
+<li><p><strong>Positive anchors</strong>: We treat an anchor as a positive sample–meaning it is responsible for predicting that object–if either of the following conditions is met:</p>
+<ul>
+<li><p><em>High overlap</em>: The anchor has an <span class="math inline">\(\text{IoU} &gt; 0.7\)</span> with any GT box.</p></li>
+<li><p><em>Highest overlap (Fallback)</em>: If no anchor meets the 0.7 threshold for a specific ground-truth, we assign the anchor with the highest available IoU overlap to ensure that the object is not missed.</p></li>
+</ul></li>
+<li><p><strong>Negative anchors</strong>: If an anchor has an <span class="math inline">\(\text{IoU} &lt; 0.3\)</span> with all GT boxes, it is labeled as negative. These anchors are trained to predict “no object”.</p></li>
+<li><p><strong>Ignored anchors</strong>: Anchors that fall between these thresholds (<span class="math inline">\(0.3 \leq \text{IoU} \leq 0.7\)</span>) are considered ambiguous. We <strong>do not supervise</strong> these anchors, effectively excluding them from the loss calculation to prevent the network from learning on borderline cases.</p></li>
+</ol>
+<p>This strategy implies that multiple anchors can be supervised to predict the same ground truth object. We want every reasonable anchor to attempt the prediction; duplicate predictions will be filtered out later during inference using Non-Maximum Suppression (NMS).</p>
+<div class="center">
+<p><img src="../images/rpn_matching.png" class="img-fluid" style="width:25.0%"></p>
+</div>
+<div class="center">
+<p><img src="../images/faster_rcnn_results.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+</section>
+<section id="bridging-the-spatial-gap" class="level2">
+<h2 class="anchored" data-anchor-id="bridging-the-spatial-gap">Bridging the spatial gap</h2>
+<p>In standard Faster R-CNN, the RPN operates only on the last activation layer of the feature extractor. These features are semantically rich, as they encode high-level information that is well suited for classifying objects.</p>
+<p>However, these deep features suffer from <strong>very coarse spatial</strong> resolution due to the large stride of the network. As a result, if an object is smaller than the effective grid size at this stage, it may completely disappear, as its features are merged with the background.</p>
+<p>To achieve scale invariance, traditional computer vision algorithms like SIFT employ <strong>image pyramids</strong>. Rather than relying on a single input resolution, these methods construct a multi-scale representation by upsampling and downsampling the original image. Features are then computed independently at each level of the pyramid, ensuring the same set of features are robustly captured regardless of their size.</p>
+<div class="center">
+<p><img src="../images/image_pyramid.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>We could theoretically address this by running the CNN backbone on the same image resized to multiple scales. While this works, it requires recalculating the feature map for every scale, which increases the runtime significantly.</p>
+<p>A key observation is that a pyramidal structure already exists <em>inside</em> the CNN, where each stage produces feature maps with different strides and distinct characteristics. While the early stages possess the high spatial resolution necessary for reasoning about small objects, they consist primarily of low-level features. In contrast, the deeper layers become semantically enriched but lose the fine spatial details found at the start.</p>
+<p>Consequently, if we simply attach a Region Proposal Network (RPN) to every intermediate activation, we avoid the runtime penalty of image pyramids; however, as we move backward through the stages, the proposals become progressively worse because the quality of <strong>the features degrades</strong>.</p>
+<div class="center">
+<p><img src="../images/cnn_image_pyramid.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<div class="center">
+<p><img src="../images/cnn_stage_pyramid.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>So, what we really want is to run the backbone through the image only once for efficiency, but at the same time, we want to drastically increase the quality of the proposals we get when running RPN on those intermediate feature maps.</p>
+<p>The correct approach to achieve this is through <strong>Feature Pyramid Network</strong>.</p>
+<p>The question is: can we somehow combine these rich features with the previous shallower ones? Can we <strong>hallucinate</strong> activations that possess both high spatial resolution <em>and</em> a lot of semantic information? Can we design an operation that fuses the lower-semantic/higher-resolution activation from the previous stage with the rich features extracted from the last activation?</p>
+<div class="center">
+<p><img src="../images/feature_pyramid_network.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>To do this, we create the so-called “<strong>Top-down path</strong>”. Here is how the mechanism works:</p>
+<ul>
+<li><p>We start with high-level features (which have a lot of channels but just few pixels) and we <strong>upsample</strong> them–fixing the resolution so we can perform the addition.</p></li>
+<li><p>Simultaneously, we take the lower-level features (which have higher resolution but fewer channels) and pass them through a <code>Conv1x1</code>. This fixes the number of channels so it matches the layer above.</p></li>
+<li><p>Then, we simply <strong>sum</strong> them.</p></li>
+</ul>
+<p>After we have summed them, we perform a <code>Conv3x3</code>–also called a <strong>resize convolution</strong>–to reduce aliasing artifacts and smooth things a bit after the upsample.</p>
+<p>Finally, those fused activations are fed to the RPN. The anchors we use on those activations can be specialized:</p>
+<ul>
+<li><p>On the deep, low-resolution maps, we assign large anchor scales to detect larger objects, while varying the aspect ratios.</p></li>
+<li><p>On the early, high-resolution maps, we assign small anchor scales to detect smaller objects, using the same set of aspect ratios.</p></li>
+</ul>
+<div class="center">
+<p><img src="../images/fpn_operation.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>So now, the output of our feature extractor is no longer a single activation map, but a pyramid of activations. All these maps have the same number of channels, but the spatial resolution doubles at every level of the pyramid (as we go down).</p>
+<p>We run the RPN on each of those activations independently. Since we have a specific set of anchors assigned to each level based on their size, we get proposals for different scales from different levels.</p>
+<p>But here is the catch: if the RPN found a proposal using features from level <span class="math inline">\(P_3\)</span>, why not just extract features from <span class="math inline">\(P_3\)</span> for the next step?</p>
+<p>Remember that the RPN warps the anchor to fit the object better. Even if we start from a medium-sized anchor on <span class="math inline">\(P_3\)</span>, the resulting proposal might be much smaller than the anchor and end up being tiny. Thus, there is a rule to reassign the output of the RPN to a different level of the pyramid for the next step.</p>
+<div class="center">
+<p><img src="../images/faster_rcnn_with_fpn.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>Regardless of whether an FPN is utilized, these architectures fall under the umbrella of <strong>two-stage detectors</strong>. We can think of them as a <strong>two-layer cascade</strong>. The RPN acts as a preliminary filter, discarding “easy negatives” (background) while retaining the hardest-to-discriminate instances. The second stage then refines these proposals.</p>
+<p>To improve speed, the logical candidate for removal is the second stage. Since the RPN already successfully <strong>generates</strong> bounding box proposals from anchors, the second stage is primarily responsible for assigning class labels and further <strong>refining</strong> coordinates.</p>
+<p>Therefore, by eliminating the RoI Pooling and the per-region network (the second stage) and tasking the RPN with classification, the architecture evolves into a <strong>one-stage detector</strong>.</p>
+<div class="center">
+<p><img src="../images/from_two_to_one_stage_detectors.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+
+
+</section>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>The predicted bounding box is not constrained to lie within the sliding window and may extend over it.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>Only the top <span class="math inline">\(K\)</span> proposals with the highest objectness scores are selected for the next stage.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../chapters/03-03-object-detection-with-cnns.html" class="pagination-link" aria-label="3.3 Object detection with CNNs">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">3.3 Object detection with CNNs</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/03-03-02-one-stage-detectors.html" class="pagination-link" aria-label="3.3.2 One-stage detectors">
+        <span class="nav-page-text"><span class="chapter-title">3.3.2 One-stage detectors</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

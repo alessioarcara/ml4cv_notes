@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>5&nbsp; Depth Estimation – Machine Learning for Computer Vision</title>
+<title>4.3 Panoptic segmentation – Machine Learning for Computer Vision</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -33,8 +33,8 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../chapters/06-metric-learning.html" rel="next">
-<link href="../chapters/04-segmentation.html" rel="prev">
+<link href="../chapters/04-04-appendix.html" rel="next">
+<link href="../chapters/04-02-instance-segmentation.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -284,7 +284,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/05-depth-estimation.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/04-01-semantic-segmentation.html">4. Segmentation</a></li><li class="breadcrumb-item"><a href="../chapters/04-03-panoptic-segmentation.html"><span class="chapter-title">4.3 Panoptic segmentation</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -318,48 +318,298 @@ window.Quarto = {
  <span class="menu-text">Machine Learning for Computer Vision</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">1. Optimizers</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/01-optimizers.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></span></a>
+  <a href="../chapters/01-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/02-architectures.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></span></a>
+  <a href="../chapters/01-01-momentum.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 Momentum</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/03-object-detection.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  <a href="../chapters/01-02-adaptive-learning-rates.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Adaptive learning rates</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">2. Architectures</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/04-segmentation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  <a href="../chapters/02-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/05-depth-estimation.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></span></a>
+  <a href="../chapters/02-01-convolutional-neural-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/06-metric-learning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Metric Learning</span></span></a>
+  <a href="../chapters/02-02-transformers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Transformers</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">3. Object detection</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/07-generative-models.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Generative models</span></span></a>
+  <a href="../chapters/03-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-02-viola-jones.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Viola Jones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-object-detection-with-cnns.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Object detection with CNNs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-01-two-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.1 Two-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-02-one-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.2 One-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-03-class-imbalance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.3 Class imbalance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-04-centernet.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.4 CenterNet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-object-detection-as-set-prediction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Object detection as set prediction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-01-limitations-of-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.1 Limitations of DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-02-deformable-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.2 Deformable DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-03-dab-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.3 DAB-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-04-dn-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.4 DN-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-05-dino.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.5 DINO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-06-converging-paths.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.6 Converging paths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-05-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">4. Segmentation</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-01-semantic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Semantic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-02-instance-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Instance segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-03-panoptic-segmentation.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">4.3 Panoptic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-04-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.4 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">5. Depth Estimation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-01-monodepth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Monodepth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-02-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">6. Metric Learning</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-01-losses.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 Losses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-02-clip.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 CLIP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-03-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">7. Generative models</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-02-generative-adversarial-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.2 Generative Adversarial Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-diffusion-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3 Diffusion models</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-01-forward-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.1 Forward process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-02-reverse-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.2 Reverse process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-03-training.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.3 Training</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-04-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.4 Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-05-ddim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.5 DDIM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-06-guidance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.6 Guidance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
     </ul>
     </div>
 </nav>
@@ -370,8 +620,8 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#monodepth" id="toc-monodepth" class="nav-link active" data-scroll-target="#monodepth"><span class="header-section-number">5.1</span> Monodepth</a></li>
-  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix"><span class="header-section-number">5.2</span> Appendix</a></li>
+  <li><a href="#per-pixel-classification-is-not-all-you-need-for-semantic-segmentation." id="toc-per-pixel-classification-is-not-all-you-need-for-semantic-segmentation." class="nav-link active" data-scroll-target="#per-pixel-classification-is-not-all-you-need-for-semantic-segmentation.">Per-Pixel Classification is Not All You Need for Semantic Segmentation.</a></li>
+  <li><a href="#mask2former." id="toc-mask2former." class="nav-link" data-scroll-target="#mask2former.">Mask2Former.</a></li>
   </ul>
 </nav>
     </div>
@@ -379,9 +629,9 @@ window.Quarto = {
 <main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default">
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/04-01-semantic-segmentation.html">4. Segmentation</a></li><li class="breadcrumb-item"><a href="../chapters/04-03-panoptic-segmentation.html"><span class="chapter-title">4.3 Panoptic segmentation</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></h1>
+<h1 class="title"><span class="chapter-title">4.3 Panoptic segmentation</span></h1>
 </div>
 
 
@@ -398,270 +648,74 @@ window.Quarto = {
 </header>
 
 
-<p>Depth Estimation is the task of determining the distance of each pixel from the camera using one or more images. To recover the <span class="math inline">\(z\)</span>-coordinate of a 3D point, at least two images are required.</p>
-<p>In a stereo setup<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>, a 3D point <span class="math inline">\(P\)</span> is projected as two 2D points <span class="math inline">\(p_L\)</span> and <span class="math inline">\(p_R\)</span> in the left and right images, respectively. Because the cameras observe the scene from slightly different viewpoints, the horizontal coordinate <span class="math inline">\(u_L\)</span> of the point in the left image differs from the horizontal coordinate <span class="math inline">\(u_R\)</span> in the right image.</p>
-<div class="center">
-<p><img src="../images/deep_depth_estimation_task.png" class="img-fluid" style="width:75.0%"></p>
-</div>
+<p>In panoptic segmentation, every pixel in an image belongs to a class, which can be either <strong>things</strong> or <strong>stuff</strong>. Semantic segmentation treats things as stuff.</p>
 <ul>
-<li><p><span class="math inline">\(f\)</span> is the focal length of the camera</p></li>
-<li><p><span class="math inline">\(b\)</span> is the baseline, the distance between the optical sensors of the two cameras</p></li>
-<li><p><span class="math inline">\(d=u_L-u_R\)</span> is the disparity</p></li>
-</ul>
-<p>The depth <span class="math inline">\(Z\)</span> of the 3D point can be calculated using the formula:</p>
-<p><span class="math display">\[Z=\frac{b\cdot f}{d}\]</span></p>
-<p>The distance is inversely proportional to the disparity: the closer an object is, the larger the disparity. The numerator <span class="math inline">\(b\cdot f\)</span> is constant in a calibrated stereo system, since both the focal length and the baseline are known.</p>
-<p>Therefore, in stereo vision, once the system is calibrated, estimating the depth reduces to estimating the disparity. In practice, what we need to solve is the disparity problem: given a pixel in the left image, we must find the corresponding pixel in the right image. If we are able to correctly match a pixel in the left image with its corresponding pixel in the right image, we can read their horizontal coordinates, compute the disparity, and then compute <span class="math inline">\(Z\)</span>.</p>
-<p>While this is relatively straightforward for distinctive and easily recognizable pixels, it becomes challenging in uniform or textureless regions, where multiple pixels may look similar and ambiguities arise.</p>
-<div class="center">
-<p><img src="../images/deep_depth_estimation_correspondences.png" class="img-fluid" style="width:60.0%"></p>
-</div>
-<p>When we want to use deep learning for depth estimation, we suffer from a strong <strong>scarcity of labeled data</strong>. It is very, very hard to create depth labels. In many cases, it is practically impossible to recover dense and accurate depth from only two images.</p>
-<p>Yes, we can estimate sparse depth and use sparse supervision, but many regions cannot be determined reliably from stereo alone. One possible solution during data acquisition is to pair the RGB camera with another sensor, such as LiDAR or a Time-of-Flight camera.</p>
-<p>What we obtain from these sensors is still a measurement from another device. It is not true ground truth – it is as close as we can get, but it still contains noise and errors. Moreover, the depth provided by these sensors is usually sparse and often has a different resolution compared to the RGB images.</p>
-<p>Because of all these limitations, depth datasets are very small. For example, KITTI contains only about 200 training images and 200 test images. With such a small amount of data, we cannot train a deep network from scratch – the network would simply overfit badly.</p>
-<p>What researchers did to address this problem was to generate large amounts of synthetic data.</p>
-<p>The general lesson is the following:</p>
-<p>If in your problem real annotated data is very difficult or expensive to obtain, even simple or imperfect synthetic data is much better than having no data at all.</p>
-<p>So the strategy becomes:</p>
-<ul>
-<li><p>Create a large synthetic dataset,</p></li>
-<li><p>Pretrain the model on synthetic data,</p></li>
-<li><p>Fine-tune it on the specific real dataset.</p></li>
-</ul>
-<p>Traditional approaches, even if they are not competitive with neural networks in terms of performance, still have their own advantages when solving stereo vision. However, when we move to depth estimation from a single image, data-driven approaches become the only viable solution. From a mathematical standpoint, single-image depth estimation is an ill-posed problem.</p>
-<div class="center">
-<p><img src="../images/depth_one_i.png" class="img-fluid" style="width:50.0%"></p>
-</div>
-<p>Yet, humans can intuitively reconstruct the 3D structure of a scene from a single image, leveraging prior knowledge and experience of the 3D world. While this reconstruction is not precise at a centimeter or meter scale, humans are adept at understanding relative depth and segmenting scenes accordingly.</p>
-<p>Similarly, deep learning models exploit <strong>prior</strong> knowledge and learn patterns to perform depth estimation from single images. These models aim to mimic the human ability to infer depth, segment scenes, and provide relative depth placement, even in the absence of precise measurements.</p>
-<section id="monodepth" class="level2" data-number="5.1">
-<h2 data-number="5.1" class="anchored" data-anchor-id="monodepth"><span class="header-section-number">5.1</span> Monodepth</h2>
-<p>Supervised approaches for depth estimation suffer from a fundamental limitation. Although it is relatively easy to obtain depth maps using sensors such as LiDAR or Kinect, since they directly provide depth measurements, collecting large-scale annotated datasets is expensive and does not scale well. We cannot realistically gather ground-truth depth data for every possible environment in the world.</p>
-<p>As a result, models trained in a fully supervised manner are often constrained to the specific domains represented in their training data, and their ability to generalize is limited.</p>
-<p>So the question is: how can we train on a large amount of data, considering that obtaining supervision is hard? We go back to <strong>stereo</strong>.</p>
-<p>In a supervised stereo setup:</p>
-<ul>
-<li><p>We take a pair of input images (left and right).</p></li>
-<li><p>The images are processed by an encoder–decoder CNN.</p></li>
-<li><p>The network outputs a <strong>disparity map</strong>.</p></li>
-<li><p>Training minimizes a loss between the predicted disparity and the ground-truth disparity.</p></li>
+<li><p>Things are <em>countable</em> objects like cars or people that need to be separated into individual instances.</p></li>
+<li><p>Stuff refers to <em>uncountable</em> areas like trees or roads, where separating individual parts is not needed.</p></li>
 </ul>
 <div class="center">
-<p><img src="../images/supervised_stereo_pipeline.png" class="img-fluid" style="width:100.0%"></p>
+<p><img src="../images/panoptic_segmentation.png" class="img-fluid" style="width:100.0%"></p>
 </div>
-<p>From a data perspective, synchronized image pairs are relatively easy to obtain (many smartphones have multiple cameras). What is difficult to obtain is the ground-truth disparity. So if we do not want to go through the expensive process of collecting ground-truth disparity, can we somehow supervise the left disparity anyway?</p>
-<p>The left disparity tells us, for each pixel in the left image, how much we should move it horizontally to match the corresponding pixel in the right image. In other words, disparity defines a <strong>warping transformation</strong> from the left image to the right image. If I take the ground-truth disparity and use it to warp the left image, I should obtain something very close to the right image. And this is the key insight.</p>
-<p>Instead of comparing the predicted disparity with a ground-truth disparity map, we do the following:</p>
-<ul>
-<li><p>The network predicts the left disparity map.</p></li>
-<li><p>We use this predicted disparity to warp the left image, reconstructing the right image.</p></li>
-<li><p>The difference between the reconstructed image and the real right image defines a reconstruction loss.</p></li>
-</ul>
-<p>If the predicted disparity is good, the reconstructed image will be very close to the real right image. If it is bad, the reconstruction error will be high.</p>
-<p>Therefore, we can use the reconstruction error as a loss to guide the network to produce better and better disparity maps.</p>
-<p>This is an example of <strong>self-supervised learning</strong>, where the supervision is obtained <strong>directly from the data itself</strong>, without any labeled depth or disparity maps.</p>
-<div class="center">
-<p><img src="../images/self_supervised_stereo_pipeline.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>The idea of <strong>monodepth</strong> can be summarized in the following steps:</p>
-<ol type="1">
-<li><p>Starting from a left image <span class="math inline">\(I^L\)</span>, a neural network predicts a corresponding disparity map <span class="math inline">\(d^L\)</span>.</p></li>
-<li><p>Using this disparity map, we apply a <strong>forward warping</strong> in order to reconstruct the right image <span class="math inline">\(\tilde{I}^R\)</span>.</p></li>
-</ol>
-<div class="center">
-<p><img src="../images/monodepth_naive_image_reconstruction.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>However, forward mapping introduces two problems:</p>
-<ul>
-<li><p><strong>Holes</strong>: some pixels in the reconstructed image receive no value, because no source pixel is mapped to them. For example, if pixel A is shifted by 2.0 pixels and its neighbor B is shifted by 4.0 pixels, the pixel at the intermediate coordinate in the target image remains empty.</p></li>
-<li><p><strong>Non-integer disparities</strong>: Predicted disparities are continuous. If a pixel must be shifted by a fractional amount (e.g., 3.7 pixels), it cannot be mapped directly to a discrete pixel grid.</p></li>
-</ul>
-<p>To solve these problems we use <strong>inverse (backward) mapping</strong>:</p>
-<ul>
-<li><p>We iterate over the <u>target</u> image.</p></li>
-<li><p>For each pixel, we use the disparity value to compute the corresponding sampling position in the <u>source</u> image.</p></li>
-<li><p>Since the sampling position is generally non-integer, we interpolate to obtain the pixel value.</p></li>
-</ul>
-<div class="center">
-<p><img src="../images/monodepth_backward_mapping1.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>This solution works, but there is an important issue.</p>
-<p>If we train the model in this way, it would rely on the right disparity map that is not available at inference time, making it useless in practice.</p>
-<p>Therefore, we must do the <u>opposite</u>:</p>
-<ul>
-<li><p>Sample pixels from the right image <span class="math inline">\(I^R\)</span> and use <span class="math inline">\(d^L\)</span>.</p></li>
-<li><p>Reconstruct the left image <span class="math inline">\(\tilde{I}^L\)</span> using inverse warping.</p></li>
-<li><p>Compute the loss between the original left image <span class="math inline">\(I^L\)</span> and the reconstructed image <span class="math inline">\(\tilde{I}^L\)</span>.</p></li>
-</ul>
-<div class="centering">
-<p><img src="../images/monodepth_training.png" class="img-fluid" style="width:95.0%"></p>
-</div>
-<p>Now that we have defined a loss between two images, the next question is: how do we actually compare them? What is a good distance function?</p>
-<p>We know that the L2 norm is not very effective. Comparing images directly in pixel space is not very meaningful. A better approach is to combine <strong>Structural Similarity Index (SSIM)</strong> with a pixel-wise loss such as <strong>L1</strong>. SSIM was originally developed in image processing and later adopted in super-resolution as a loss function. It focuses on structural information in local regions of the image. In contrast, L1 loss enforces pixel-level accuracy, helping to preserve overall color and luminance consistency between the two images.</p>
-<p><span class="math display">\[L^{\alpha p}(x^{(i,L)})=\frac{1}{N}\sum_{u,v}\alpha
-\frac{1-\text{SSIM}(x_{uv}^{(i,L)}, \hat{x}_{uv}^{(i,L)})}{2}+(1-\alpha)\lVert
-x_{uv}^{(i,L)}-\hat{x}_{uv}^{(i,L)}\rVert_1\]</span></p>
-<div class="center">
-<p><img src="../images/image_reconstruction_loss.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>We give a prior to the network, indicating that there is a correlation between edges in RGB and edges in depth. This is a soft constraint: the network can still ignore it if other loss terms dominate.</p>
-<p>Disparity maps tend to be <em>locally smooth</em>: depth does not vary abruptly between nearby pixels inside the same object. Sharp changes in depth usually happen at object boundaries.</p>
-<p>It might be tempting to say that whenever there is a strong edge in RGB, we are allowed to have a strong edge in depth. However, this is not always true. There can be a lot of texture in an area that produces strong RGB gradients but does not correspond to a real change in depth.</p>
-<p>What is more true is the opposite: Whenever there are no edges in RGB, there should not be sharp discontinuities in depth.</p>
-<p>For this reason, we add a term to the loss to penalize sudden variations in the disparity map in regions where the RGB image has small gradients.</p>
-<p><span class="math display">\[\begin{equation}
-L^{ds}(x^{(i,L)}) = \frac{1}{N} \sum_{u,v}
-\left(
-\left|\delta_u d_{uv}^{(i,L)}\right|
-e^{- \|\delta_u x_{uv}^{(i,L)}\|_1}
-+
-\left|\delta_v d_{uv}^{(i,L)}\right|
-e^{- \|\delta_v x_{uv}^{(i,L)}\|_1}
-\right)
-\end{equation}\]</span></p>
-<p>This term takes the absolute value of the gradient of the depth and multiplies it by an exponential weight that depends on the RGB gradient.</p>
-<p>If the gradient in the RGB image is large (strong edge), then <span class="math inline">\(\|\delta x\|_1\)</span> is large and the exponential <span class="math inline">\(e^{-\|\delta x\|_1}\)</span> becomes very small. In practice, whenever there is an edge in RGB, we do not penalize the network for producing a sharp change in depth in that region.</p>
-<p>If instead the RGB gradient is close to zero (smooth region), then <span class="math inline">\(e^{-\|\delta x\|_1} \approx 1\)</span>. In this case, we strongly penalize sharp discontinuities in the depth map.</p>
-<div class="center">
-<p><img src="../images/monodepth_smoothness_gradients.png" class="img-fluid" style="width:95.0%"></p>
-</div>
-<p>Monodepth produces relatively good depth maps from a single view. However, as we can see in the blue bounding box, there is a window that should have the same depth as the car, but the predicted depth is incorrect. These errors are known as <strong>texture-copy artifacts</strong>, where the depth map reflects the edges or textures of the input image. This occurs even when a disparity smoothness loss is included. Such artifacts can also appear in uniform areas, where the loss is minimized even if pixels are not mapped to the correct locations. This leads to errors in the predicted depth.</p>
-<div class="center">
-<p><img src="../images/monodepth_results.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>The <strong>left-right (LR) variant</strong> of Monodepth requires two images during training. In the original version, the right image is only used to sample pixels to reconstruct the left image, which is somewhat wasteful. The authors improve on this by predicting both the left and right disparities from the left image, while the right image is also used in the loss. This allows supervision from both images.</p>
-<p>Moreover, the left and right disparities are linked, so we can define a <strong>consistency loss</strong> that enforces pixels to map consistently between the two disparity maps. <span class="math display">\[L^{lr}\!\left(x^{(i,L)}, x^{(i,R)}\right)
-=
-\frac{1}{N} \sum_{u,v}
-\left|
-\tilde{d}^{(i,L)}_{u,v}
--
-\tilde{d}^{(i,R)}_{\,u + \tilde{d}^{(i,L)}_{u,v},\, v}
-\right|
-+
-\frac{1}{N} \sum_{u,v}
-\left|
-\tilde{d}^{(i,L)}_{\,u + \tilde{d}^{(i,R)}_{u,v},\, v}
--
-\tilde{d}^{(i,R)}_{u,v}
-\right|\]</span> At test time <strong>only the predicted left disparity</strong> is used to compute the depth for each pixel.</p>
-<div class="center">
-<p><img src="../images/monodepth_lr_variant.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>The architecture was a UNet with strided convolutions and without pooling (back then it was UNet). They didn’t use up-convolutions like transposed convolutions, but just bilinear upsampling followed by convolutions, because the Distill paper highlighted checkerboard artifacts that the disparity shouldn’t have at all.</p>
-<p>The main difference with segmentation is that segmentation supervises only at the end–we don’t care about the inner representations. Here, we <strong>supervise at several resolutions</strong>: we reduce the resolution of the images and reconstruct them using the disparity at that smaller scale. This trains the network to produce disparity maps at different scales.</p>
-<figure data-latex-placement="ht" class="figure">
-<img src="../images/monodepth_lr_results.png" class="figure-img">
-<figcaption>
-The authors found that LR helps, more data helps, and a better encoder helps. But more importantly, the self-supervised approach is better than a purely supervised one. Since it’s self-supervised, it can leverage a lot more data, such as the full KITTI raw dataset, enabling the network to learn easily from much more data than a standard supervised approach.
-</figcaption>
-</figure>
-<section id="sfmlearner" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="sfmlearner">SfMLearner</h4>
-<p>Monodepth requires <strong>stereo pairs during training</strong>, which means we cannot directly use existing single-view datasets. We also can’t just go online and train on any random images we have. So, how can we relax the requirement for stereo images?</p>
-<p>The stereo pair is needed because we want to see <strong>two viewpoints of the same scene</strong>. If we have videos, we can use a <strong>Structure-from-Motion (SfM) learner</strong>, which applies the same self-supervised reconstruction idea to unlabeled video frames.</p>
-<p>There are some caveats. First, we need to assume that the scene is <strong>mostly static</strong>. In stereo, even if something is moving, the two cameras capture it simultaneously, so there is no motion. In videos, however, there is not only camera motion but also <u>object motion</u>, which is harder to compensate. Fortunately, moving pixels are usually a minority, so we can still recover good disparities from videos and <u>ignore</u> this issue.</p>
-<p>Another issue is that stereo cameras are <strong>calibrated</strong>, so warping between the left and right images is straightforward. In video, we don’t know the exact rotation and translation of the camera between frames. This is solved in a deep learning way: a <strong>Pose CNN</strong> predicts the relative camera pose between consecutive frames. Using this predicted pose, we can warp frames to reconstruct each other, and train the network in a self-supervised manner.</p>
-<p>At <strong>test time</strong>, a single image is fed into the Depth CNN to predict the disparity.</p>
-<p>During <strong>training</strong>, however, the Pose CNN is also required. It predicts the relative camera transformation between frames, which is used to supervise the reconstruction of a target frame from source frames.</p>
-<p>The quality of reconstructing frame <span class="math inline">\(t\)</span> depends on two main factors:</p>
-<ul>
-<li><p>How accurately the Depth CNN predicts the disparity for frame <span class="math inline">\(t\)</span>.</p></li>
-<li><p>How accurately the Pose CNN estimates the relative camera pose between frames.</p></li>
-</ul>
-<div class="center">
-<p><img src="../images/sfm_learner.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>This highlights the trend of <strong>scaling up the dataset</strong>. For example, <em>DepthPro</em> was trained on a very large collection of images, demonstrating a zero-shot approach: the model generalizes to test data it has never seen during training, even when camera intrinsics are not provided.</p>
-<p>The architecture is basically a UNet enhanced with ViTs. In Monodepth, the predicted disparity is tied to the training setup, since it depends on a specific baseline and focal length. The model was trained on a fixed stereo configuration, meaning that the learned disparity is linked to that particular camera geometry.</p>
-<p>In contrast, here DepthPro predicts a <em>normalized</em> disparity from a single image, decoupling it from any specific stereo pair. Additional image properties, in particular the focal length, are estimated through a separate prediction head to make the output image-specific. This allows the model to handle a variety of camera setups and stereo configurations, rather than being restricted to a single predefined geometry.</p>
-<div class="center">
-<p><img src="../images/depth_pro1.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_pro2.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_pro3.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-</section>
-</section>
-<section id="appendix" class="level2" data-number="5.2">
-<h2 data-number="5.2" class="anchored" data-anchor-id="appendix"><span class="header-section-number">5.2</span> Appendix</h2>
-<div class="center">
-<p><img src="../images/depth_appendix1.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix2.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix3.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix4.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix5.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix6.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix7.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix8.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix9.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix10.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix11.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix12.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix13.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix14.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix15.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix16.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix17.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix18.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix19.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/depth_appendix20.png" class="img-fluid" style="width:100.0%"></p>
-</div>
+<p>The first attempt was to extend Mask R-CNN by adding the ability to predict classes for pixels not associated with “things”. Mask R-CNN already handles “things” through its mask head for each proposal. For all other pixels, we utilize the FPN. All feature maps are resized to the same resolution—typically an intermediate one—and then concatenated. This combined representation is fed into a “Stuff FCN”, which is a larger FCN than the mask FCN since it processes the entire image at once. This network acts as a segmentation network, producing predictions for all remaining pixels.</p>
+<div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<img src="../images/nn_rawpixels.png" class="figure-img"> <img src="../images/nn_embeddings.png" class="figure-img">
+<p><img src="../images/panoptic_feature_pyramid_network.png" class="img-fluid figure-img" style="width:100.0%"></p>
+<figcaption>Panoptic Feature Pyramid Network</figcaption>
+</figure>
+</div>
+<p>This is just an example–we won’t cover panoptic methods in the context of CNNs. Instead, we’ll explore how transformers are used to solve this task of segmentation.</p>
+<section id="per-pixel-classification-is-not-all-you-need-for-semantic-segmentation." class="level2">
+<h2 class="anchored" data-anchor-id="per-pixel-classification-is-not-all-you-need-for-semantic-segmentation.">Per-Pixel Classification is Not All You Need for Semantic Segmentation.</h2>
+<p>Semantic segmentation is commonly solved using CNNs by taking an input image, predicting <span class="math inline">\(K\)</span> logits for each pixel, and supervising these logits using pixel-level cross-entropy. In contrast, instance/panoptic segmentation partitions the image into <span class="math inline">\(N\)</span> masks which are classified.</p>
+<p>A similar mechanism can be applied to semantic segmentation. Instead of directly predicting <span class="math inline">\(K\)</span> logits for each pixel, we generate <span class="math inline">\(K+1\)</span> (including background) binary masks, each as large as the input image. For each binary mask, we predict a corresponding class label. By merging these binary masks, the full segmentation of the image is obtained. In this case, a binary mask loss is applied to each mask, and a classification loss is used for each prediction.</p>
+<p>With this <strong>mask classification</strong> method, we achieve a unified approach to handle all kinds of segmentation.</p>
+<div class="center">
+<p><img src="../images/mask_segmentation.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>Mask classification is particularly well-suited for transformers. In DETR, the features extracted by the backbone from the input image are reframed into a sequence of tokens of dimension <span class="math inline">\(d\)</span>. These features are used as keys and values for cross-attention, alongside <span class="math inline">\(N\)</span> queries, where <span class="math inline">\(N\)</span> is a hyperparameter that determines the maximum number of objects that can be detected in an image.</p>
+<p>The decoder processes these <span class="math inline">\(N\)</span> queries in parallel, producing <span class="math inline">\(N\)</span> outputs simultaneously. For DETR, these outputs represent object categories and bounding boxes. In contrast, <strong>MaskFormer</strong> outputs object classes and corresponding binary masks. Queries that do not correspond to any object are assigned a “no object” label by the model.</p>
+<p><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>To achieve this: (1) a fully connected layer outputs <span class="math inline">\(N\times(C+1)\)</span> probabilities for all the queries (where <span class="math inline">\(C+1\)</span> includes the “no object” class <span class="math inline">\(\emptyset\)</span>); (2) An <del>MLP</del> outputs <span class="math inline">\(H\times W\)</span> binary probabilities, which are reshaped into masks the size of the input image, indicating whether the pixel belongs to the foreground or background for a given mask.</p>
+<p>However, this relies on spatially coarse features to predict pixel-precise binary masks, as the decoder does not alter the resolution. This makes precise predictions unlikely to succeed. To address this, a <strong>pixel decoder</strong> is added to upsample the extracted features back to the spatial resolution of the input image (or close to it, depending on the chosen stride). The pixel decoder outputs <strong>pixel embeddings</strong>, represented by <span class="math inline">\(E\)</span>-channel features that describe each pixel.</p>
+<p>The decoder outputs <span class="math inline">\(N\times E\)</span> <strong>mask embeddings</strong> through an MLP, describing the masks. The mask embeddings are matched with the pixel embeddings via a <strong>dot</strong> product along the <span class="math inline">\(E\)</span>-dimension. This outputs a tensor of shape <span class="math inline">\(N\times \frac{H}{S_{out}}\times \frac{W}{S_{out}}\)</span>, where <span class="math inline">\(S_{out}\)</span> is the stride at the output resolution. This dot product result is then passed through a sigmoid function to produce binary masks.</p>
+<figure class="figure">
+<p>
+<img src="../images/mask_former1.png" alt="image" class="figure-img"> <img src="../images/mask_former2.png" alt="image" class="figure-img">
+</p>
 <figcaption>
-Nearest neighbors using embeddings.
+MaskFormer architecture
 </figcaption>
 </figure>
+<p>At <em>inference time</em>, MaskFormer outputs <span class="math inline">\(N\)</span> logit vectors and <span class="math inline">\(N\)</span> binary masks. To determine the class assignment for each pixel, classes are first assigned to masks by applying an <span class="math inline">\(argmax\)</span> operation on each logit vector, yielding <span class="math inline">\(N\)</span> classes with their associated probabilities. For each pixel, the probability of the most likely class, <span class="math inline">\(p_i(c_i)\)</span>, is multiplied by the corresponding binary mask probability, <span class="math inline">\(m_i(u,v)\)</span>. The pixel is then assigned to the query that maximizes this product across all queries. If there are two different queries predicting the same class, they are treated as distinct instances, with the final assignment depending on which query won (this problem does not occur in semantic segmentation, where we have one query for each class).</p>
+<div class="center">
+<p><img src="../images/mask_former_inference.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>MaskFormer showed that a single architecture could handle all segmentation tasks. However, it lags behind when compared to specialized architectures tailored for specific tasks, especially in scenarios involving small objects where its performance is weaker. Training it is also hard and requires costly hardware, such as a minimum of 32 GB of VRAM to process a single image.</p>
+<div class="center">
+<p><img src="../images/mask_former_not_sota.png" class="img-fluid" style="width:75.0%"></p>
+</div>
+</section>
+<section id="mask2former." class="level2">
+<h2 class="anchored" data-anchor-id="mask2former.">Mask2Former.</h2>
+<p>Mask2Former, the second iteration of MaskFormer, addressed its predecessor’s limitations and achieves significantly better performance. Its key changes include:</p>
+<ul>
+<li><p>It improves small object detection by attending to features at different resolutions within the pixel decoder, rather than relying solely on the coarse features extracted by the CNN.</p></li>
+<li><p>The cross-attention mechanism in MaskFormer required extended training to determine which pixels to attend to. Mask2Former resolves this by incorporating masks into cross-attention, which accelerates convergence and improves performance.</p></li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../images/mask2former.png" class="img-fluid figure-img" style="width:80.0%"></p>
+<figcaption>Mask2Former Architecture</figcaption>
+</figure>
+</div>
+<p>Despite its unified approach, Mask2Former still relies on task-specific supervision to achieve SOTA results. Ideally, we aim for a model that, when trained, performs well across all segmentation tasks. A follow-up model, <strong>OneFormer</strong>, is based precisely on this idea.</p>
 
 
 </section>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
-<li id="fn1"><p>Even with an ideal hardware alignment in a stereo setup, software alignment is still required. In practice, a post-processing step called rectification is applied to the images after calibrating the two cameras.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn1"><p>Unlike DETR, which computes assignment costs using bounding boxes, MaskFormer uses masks for assignments. Furthermore, MaskFormer does not enforce mutual exclusivity among mask predictions, as this has been found to be empirically beneficial. The <span class="math inline">\(L_{mask}\)</span> component of the loss is a combination of focal loss and dice loss. For more details, see <a href="https://arxiv.org/pdf/2107.06278" class="uri">https://arxiv.org/pdf/2107.06278</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
@@ -1081,13 +1135,13 @@ Nearest neighbors using embeddings.
   </script>
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
-      <a href="../chapters/04-segmentation.html" class="pagination-link" aria-label="Segmentation">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span>
+      <a href="../chapters/04-02-instance-segmentation.html" class="pagination-link" aria-label="4.2 Instance segmentation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">4.2 Instance segmentation</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../chapters/06-metric-learning.html" class="pagination-link" aria-label="Metric Learning">
-        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Metric Learning</span></span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../chapters/04-04-appendix.html" class="pagination-link" aria-label="4.4 Appendix">
+        <span class="nav-page-text"><span class="chapter-title">4.4 Appendix</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>

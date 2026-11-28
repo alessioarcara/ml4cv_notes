@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>2&nbsp; Architectures – Machine Learning for Computer Vision</title>
+<title>2.1 Convolutional Neural Networks – Machine Learning for Computer Vision</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -33,8 +33,8 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../chapters/03-object-detection.html" rel="next">
-<link href="../chapters/01-optimizers.html" rel="prev">
+<link href="../chapters/02-02-transformers.html" rel="next">
+<link href="../chapters/02-00-introduction.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -284,7 +284,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/02-architectures.html"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/02-00-introduction.html">2. Architectures</a></li><li class="breadcrumb-item"><a href="../chapters/02-01-convolutional-neural-networks.html"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -318,48 +318,298 @@ window.Quarto = {
  <span class="menu-text">Machine Learning for Computer Vision</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">1. Optimizers</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/01-optimizers.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></span></a>
+  <a href="../chapters/01-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/02-architectures.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></span></a>
+  <a href="../chapters/01-01-momentum.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 Momentum</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/03-object-detection.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  <a href="../chapters/01-02-adaptive-learning-rates.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Adaptive learning rates</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">2. Architectures</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/04-segmentation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  <a href="../chapters/02-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/05-depth-estimation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></span></a>
+  <a href="../chapters/02-01-convolutional-neural-networks.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/06-metric-learning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Metric Learning</span></span></a>
+  <a href="../chapters/02-02-transformers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Transformers</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">3. Object detection</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/07-generative-models.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Generative models</span></span></a>
+  <a href="../chapters/03-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-02-viola-jones.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Viola Jones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-object-detection-with-cnns.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Object detection with CNNs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-01-two-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.1 Two-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-02-one-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.2 One-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-03-class-imbalance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.3 Class imbalance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-04-centernet.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.4 CenterNet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-object-detection-as-set-prediction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Object detection as set prediction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-01-limitations-of-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.1 Limitations of DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-02-deformable-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.2 Deformable DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-03-dab-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.3 DAB-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-04-dn-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.4 DN-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-05-dino.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.5 DINO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-06-converging-paths.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.6 Converging paths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-05-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">4. Segmentation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-01-semantic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.1 Semantic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-02-instance-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Instance segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-03-panoptic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.3 Panoptic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-04-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.4 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">5. Depth Estimation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-01-monodepth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Monodepth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-02-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">6. Metric Learning</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-01-losses.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 Losses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-02-clip.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 CLIP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-03-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">7. Generative models</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-02-generative-adversarial-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.2 Generative Adversarial Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-diffusion-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3 Diffusion models</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-01-forward-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.1 Forward process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-02-reverse-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.2 Reverse process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-03-training.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.3 Training</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-04-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.4 Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-05-ddim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.5 DDIM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-06-guidance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.6 Guidance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
     </ul>
     </div>
 </nav>
@@ -370,20 +620,25 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#convolutional-neural-networks" id="toc-convolutional-neural-networks" class="nav-link active" data-scroll-target="#convolutional-neural-networks"><span class="header-section-number">2.1</span> Convolutional Neural Networks</a>
+  <li><a href="#inception-v1-googlenet" id="toc-inception-v1-googlenet" class="nav-link active" data-scroll-target="#inception-v1-googlenet">Inception-V1 (GoogLeNet)</a></li>
+  <li><a href="#residual-networks" id="toc-residual-networks" class="nav-link" data-scroll-target="#residual-networks">Residual Networks</a></li>
+  <li><a href="#inception-v4" id="toc-inception-v4" class="nav-link" data-scroll-target="#inception-v4">2.1.1 Inception-v4</a></li>
+  <li><a href="#resnext" id="toc-resnext" class="nav-link" data-scroll-target="#resnext">2.1.2 ResNeXt</a>
   <ul class="collapse">
-  <li><a href="#inception-v4" id="toc-inception-v4" class="nav-link" data-scroll-target="#inception-v4"><span class="header-section-number">2.1.1</span> Inception-v4</a></li>
-  <li><a href="#resnext" id="toc-resnext" class="nav-link" data-scroll-target="#resnext"><span class="header-section-number">2.1.2</span> ResNeXt</a></li>
-  <li><a href="#squeeze-and-excitation-net" id="toc-squeeze-and-excitation-net" class="nav-link" data-scroll-target="#squeeze-and-excitation-net"><span class="header-section-number">2.1.3</span> Squeeze-and-Excitation Net</a></li>
-  <li><a href="#mobilenet" id="toc-mobilenet" class="nav-link" data-scroll-target="#mobilenet"><span class="header-section-number">2.1.4</span> MobileNet</a></li>
-  <li><a href="#wide-resnet" id="toc-wide-resnet" class="nav-link" data-scroll-target="#wide-resnet"><span class="header-section-number">2.1.5</span> Wide ResNet</a></li>
-  <li><a href="#efficientnet" id="toc-efficientnet" class="nav-link" data-scroll-target="#efficientnet"><span class="header-section-number">2.1.6</span> EfficientNet</a></li>
-  <li><a href="#regnet" id="toc-regnet" class="nav-link" data-scroll-target="#regnet"><span class="header-section-number">2.1.7</span> RegNet</a></li>
+  <li><a href="#equivalent-formulation" id="toc-equivalent-formulation" class="nav-link" data-scroll-target="#equivalent-formulation">Equivalent formulation</a></li>
   </ul></li>
-  <li><a href="#transformers" id="toc-transformers" class="nav-link" data-scroll-target="#transformers"><span class="header-section-number">2.2</span> Transformers</a>
+  <li><a href="#squeeze-and-excitation-net" id="toc-squeeze-and-excitation-net" class="nav-link" data-scroll-target="#squeeze-and-excitation-net">2.1.3 Squeeze-and-Excitation Net</a></li>
+  <li><a href="#mobilenet" id="toc-mobilenet" class="nav-link" data-scroll-target="#mobilenet">2.1.4 MobileNet</a>
   <ul class="collapse">
-  <li><a href="#vision-transformer" id="toc-vision-transformer" class="nav-link" data-scroll-target="#vision-transformer"><span class="header-section-number">2.2.1</span> Vision Transformer</a></li>
+  <li><a href="#depthwise-separable-convolution" id="toc-depthwise-separable-convolution" class="nav-link" data-scroll-target="#depthwise-separable-convolution">Depthwise separable convolution</a></li>
+  <li><a href="#inverted-residual-block" id="toc-inverted-residual-block" class="nav-link" data-scroll-target="#inverted-residual-block">Inverted Residual Block</a></li>
   </ul></li>
+  <li><a href="#wide-resnet" id="toc-wide-resnet" class="nav-link" data-scroll-target="#wide-resnet">2.1.5 Wide ResNet</a></li>
+  <li><a href="#efficientnet" id="toc-efficientnet" class="nav-link" data-scroll-target="#efficientnet">2.1.6 EfficientNet</a>
+  <ul class="collapse">
+  <li><a href="#neural-architecture-search-nas" id="toc-neural-architecture-search-nas" class="nav-link" data-scroll-target="#neural-architecture-search-nas">Neural Architecture Search (NAS)</a></li>
+  </ul></li>
+  <li><a href="#regnet" id="toc-regnet" class="nav-link" data-scroll-target="#regnet">2.1.7 RegNet</a></li>
   </ul>
 </nav>
     </div>
@@ -391,9 +646,9 @@ window.Quarto = {
 <main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default">
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/02-00-introduction.html">2. Architectures</a></li><li class="breadcrumb-item"><a href="../chapters/02-01-convolutional-neural-networks.html"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></h1>
+<h1 class="title"><span class="chapter-title">2.1 Convolutional Neural Networks</span></h1>
 </div>
 
 
@@ -410,15 +665,10 @@ window.Quarto = {
 </header>
 
 
-<div class="center">
-<p><img src="../images/imagenet.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<section id="convolutional-neural-networks" class="level2" data-number="2.1">
-<h2 data-number="2.1" class="anchored" data-anchor-id="convolutional-neural-networks"><span class="header-section-number">2.1</span> Convolutional Neural Networks</h2>
 <p>On the ImageNet-1K dataset, the error rate is typically reported using the top-5 metric – meaning the image is considered correctly if the correct label appears among the model’s five highest-confidence predictions.</p>
 <p>These error rates can be difficult to reproduce precisely, since researchers often employ extensive techniques such as running the model multiple times on the same image and averaging the results, or using ensembles of models to achieve best accuracy.</p>
-<section id="inception-v1-googlenet" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="inception-v1-googlenet">Inception-V1 (GoogLeNet)</h4>
+<section id="inception-v1-googlenet" class="level3">
+<h3 class="anchored" data-anchor-id="inception-v1-googlenet">Inception-V1 (GoogLeNet)</h3>
 <p>Inception-V1 is a carefully crafted architecture designed with efficiency and computational budget in mind.</p>
 <div class="center">
 <p><img src="../images/inception_v1.png" class="img-fluid" style="width:100.0%"></p>
@@ -437,8 +687,8 @@ window.Quarto = {
 <p><img src="../images/inception_module.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="residual-networks" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="residual-networks">Residual Networks</h4>
+<section id="residual-networks" class="level3">
+<h3 class="anchored" data-anchor-id="residual-networks">Residual Networks</h3>
 <p>Instead, in ResNet the authors tried to keep the architecture regular, similar to VGG, where the model name indicates the number of trainable layers.</p>
 <ul>
 <li><p>The network uses the same modules with fixed hyperparameters</p></li>
@@ -475,8 +725,8 @@ window.Quarto = {
 <p><img src="../images/resnet_bottleneck_block.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="inception-v4" class="level3" data-number="2.1.1">
-<h3 data-number="2.1.1" class="anchored" data-anchor-id="inception-v4"><span class="header-section-number">2.1.1</span> Inception-v4</h3>
+<section id="inception-v4" class="level2">
+<h2 class="anchored" data-anchor-id="inception-v4">2.1.1 Inception-v4</h2>
 <p>In Inception-v4 – the last iteration of the Inception architecture – researchers integrated the ResNet concept directly into the Inception modules, creating <strong>Inception-ResNet</strong>.</p>
 <p>Starting from an activation, the module applies as usual several parallel (multi-branch) processing paths. To allow the residual connection, a <code>conv1x1</code> is used to align the number of channels between the input and the stacked outputs of the branches.</p>
 <p>This hybrid design, combining <strong>multi-branch</strong> with <strong>residual connections</strong>, proved to be more effective than the plain Inception and ResNet architectures.</p>
@@ -485,8 +735,8 @@ window.Quarto = {
 <p><img src="../images/inception_resnet_blocks.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="resnext" class="level3" data-number="2.1.2">
-<h3 data-number="2.1.2" class="anchored" data-anchor-id="resnext"><span class="header-section-number">2.1.2</span> ResNeXt</h3>
+<section id="resnext" class="level2">
+<h2 class="anchored" data-anchor-id="resnext">2.1.2 ResNeXt</h2>
 <p>We aim to design a <strong>multi-branch architecture</strong> while maintaining a <strong>regular structure</strong>. This regularity allows us to better assess whether increasing the number of branches leads to performance improvements.</p>
 <p>Each branch uses the bottleneck structure (<code>conv1x1</code>,<code>conv3x3</code>,<code>conv1x1</code>)<br>
 used in ResNet blocks, and the outputs of all branches are summed together. This can be seen as a <strong>split–transform–merge paradigm</strong>.</p>
@@ -503,8 +753,8 @@ used in ResNet blocks, and the outputs of all branches are summed together. This
 <p>Although both standard and group convolutions have the same input and output shapes – and can therefore be easily substituted for one another – group convolutions decrease the number of parameters and FLOPs by a factor of <span class="math inline">\(G\)</span> (where <span class="math inline">\(G\)</span> is the number of groups).</p>
 <p>However, this efficiency comes at a cost: group convolutions are <strong>less expressive</strong>. The model’s hypothesis space becomes smaller because certain interactions between channels are no longer possible. For example, if the network needs to combine information from the first and last input channels, this cannot be done anymore due to the restricted connectivity.</p>
 <p>Despite this limitation, the key insight behind group convolutions is that full connectivity across all channels is often <strong>unnecessary</strong>. Early CNN layers extract simple features such as edges and corners, and higher layers rarely need to combine all of them simultaneously.</p>
-<section id="equivalent-formulation" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="equivalent-formulation">Equivalent formulation</h4>
+<section id="equivalent-formulation" class="level3">
+<h3 class="anchored" data-anchor-id="equivalent-formulation">Equivalent formulation</h3>
 <p>Each ResNeXt block can be reformulated as follows:</p>
 <ul>
 <li><p><strong>Last</strong> <code>conv1x1</code>:</p>
@@ -567,8 +817,8 @@ used in ResNet blocks, and the outputs of all branches are summed together. This
 </div>
 </section>
 </section>
-<section id="squeeze-and-excitation-net" class="level3" data-number="2.1.3">
-<h3 data-number="2.1.3" class="anchored" data-anchor-id="squeeze-and-excitation-net"><span class="header-section-number">2.1.3</span> Squeeze-and-Excitation Net</h3>
+<section id="squeeze-and-excitation-net" class="level2">
+<h2 class="anchored" data-anchor-id="squeeze-and-excitation-net">2.1.3 Squeeze-and-Excitation Net</h2>
 <p>Won ILSVRC 2017 with a Squeeze-and-Excitation (SE) module on top of a ResNeXt architecture.</p>
 <p>Instead of simply ending the residual block and performing the summation as in standard ResNet/ResNeXt, this module introduces a sort of <em>introspection</em> mechanism: it looks at its own intermediate results and reweights the channels within each block. It computes scaling factors for the input activations – one for each channel.</p>
 <p>It consists of three main operations:</p>
@@ -587,19 +837,19 @@ used in ResNet blocks, and the outputs of all branches are summed together. This
 <p><img src="../images/squeeze_excitation_block.png" class="img-fluid" style="width:50.0%"></p>
 </div>
 </section>
-<section id="mobilenet" class="level3" data-number="2.1.4">
-<h3 data-number="2.1.4" class="anchored" data-anchor-id="mobilenet"><span class="header-section-number">2.1.4</span> MobileNet</h3>
+<section id="mobilenet" class="level2">
+<h2 class="anchored" data-anchor-id="mobilenet">2.1.4 MobileNet</h2>
 <p>Another line of research focused on making convolutional networks faster.</p>
-<section id="depthwise-separable-convolution" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="depthwise-separable-convolution">Depthwise separable convolution</h4>
+<section id="depthwise-separable-convolution" class="level3">
+<h3 class="anchored" data-anchor-id="depthwise-separable-convolution">Depthwise separable convolution</h3>
 <p>In depthwise separable convolutions, the standard convolution operation is decomposed into two parts. First, a <strong>depthwise convolution</strong> is applied, where group convolutions are used with the number of groups equal to the number of input channels. This means that each channel is convolved independently with its own spatial filter, resulting in no interaction between different channels.</p>
 <p>To restore cross-channel interactions—lost during the depthwise step—a <code>conv1x1</code> (also known as a <strong>pointwise convolution</strong>) is applied. This operation combines information across all channels at each spatial location.</p>
 <div class="center">
 <p><img src="../images/depthwise_pointwise_conv.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="inverted-residual-block" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="inverted-residual-block">Inverted Residual Block</h4>
+<section id="inverted-residual-block" class="level3">
+<h3 class="anchored" data-anchor-id="inverted-residual-block">Inverted Residual Block</h3>
 <p>In the bottleneck blocks that ResNet introduced to keep the number of parameters under control and allow more layers per block (increasing depth), a pair <code>conv1x1</code> layers is used – the first one compresses the features/channels, while the second one expands them back.</p>
 <p>In practice, the block first reduces the number of features and then performs spatial processing on this compressed representation. This is analogous to compressing a document, editing it while still compressed, and then decompressing it – when it would be far more natural to decompress it first, make the change, and then recompress it. Therefore, there’s little reason to perform such operations directly in the compressed domain, as this may lead to information loss.</p>
 <p>To avoid information loss, in inverted residual blocks the first <code>conv1x1</code> expands the number of channels, while the second one compresses them back. The expansion and the compression are controlled by an <strong>expansion ratio</strong> <span class="math inline">\(t\)</span>. To keep the computational cost under control, the inner <code>conv3x3</code> is a <strong>depthwise conv</strong>.</p>
@@ -620,8 +870,8 @@ used in ResNet blocks, and the outputs of all branches are summed together. This
 </div>
 </section>
 </section>
-<section id="wide-resnet" class="level3" data-number="2.1.5">
-<h3 data-number="2.1.5" class="anchored" data-anchor-id="wide-resnet"><span class="header-section-number">2.1.5</span> Wide ResNet</h3>
+<section id="wide-resnet" class="level2">
+<h2 class="anchored" data-anchor-id="wide-resnet">2.1.5 Wide ResNet</h2>
 <p>Model scaling can also be performed by increasing the <strong>width</strong> – that is, the number of features or channels – at each layer.</p>
 <p>To explore this, we can take a standard ResNet and make it <em>wider</em> to see how it performs. In practice, this is done by taking a ResNet-50 and multiplying the number of channels in each layer by a <strong>widening factor</strong> <span class="math inline">\(k\)</span>.</p>
 <p>The results show that a <strong>Wide ResNet-50</strong> with a factor of <span class="math inline">\(k=2\)</span> actually outperforms much deeper models, including <strong>ResNet-152</strong>. Interestingly, the wider model is not only more accurate but also slightly faster, since it has fewer sequential layers and uses better GPU parallelization. (so, for the same FLOPs, a shallower network is faster)</p>
@@ -629,8 +879,8 @@ used in ResNet blocks, and the outputs of all branches are summed together. This
 <p><img src="../images/wide_resnet.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="efficientnet" class="level3" data-number="2.1.6">
-<h3 data-number="2.1.6" class="anchored" data-anchor-id="efficientnet"><span class="header-section-number">2.1.6</span> EfficientNet</h3>
+<section id="efficientnet" class="level2">
+<h2 class="anchored" data-anchor-id="efficientnet">2.1.6 EfficientNet</h2>
 <p>Given a baseline network – with a fixed number of features, a defined number of blocks per stage, and a specific input image resolution – how should we scale the network in order to increase performance?</p>
 <p>Should we make it <strong>deeper</strong> (more layers), <strong>wider</strong> (more channels), or process <strong>higher-resolution</strong> images?</p>
 <p>Or, as suggested by the authors of <strong>EfficientNet</strong>, should we scale <strong>all three dimensions together</strong>?</p>
@@ -701,8 +951,8 @@ These factors can be applied to any existing model, such as ResNet, MobileNet, o
 At that time, EfficientNet became SOTA, with an impressively steep Pareto efficiency curve — achieving a lot more accuracy for the same amount of FLOPs thanks to compound scaling. At that point, there were both the manually designed networks we’ve seen before and those machine-generated through NAS.
 </figcaption>
 </figure>
-<section id="neural-architecture-search-nas" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="neural-architecture-search-nas">Neural Architecture Search (NAS)</h4>
+<section id="neural-architecture-search-nas" class="level3">
+<h3 class="anchored" data-anchor-id="neural-architecture-search-nas">Neural Architecture Search (NAS)</h3>
 <p>In NAS, we have two neural networks:</p>
 <ul>
 <li><p><strong>A controller network</strong>, often an RNN, which sequentially outputs the hyperparameters that define a candidate architecture.</p></li>
@@ -723,8 +973,8 @@ At that time, EfficientNet became SOTA, with an impressively steep Pareto effici
 </div>
 </section>
 </section>
-<section id="regnet" class="level3" data-number="2.1.7">
-<h3 data-number="2.1.7" class="anchored" data-anchor-id="regnet"><span class="header-section-number">2.1.7</span> RegNet</h3>
+<section id="regnet" class="level2">
+<h2 class="anchored" data-anchor-id="regnet">2.1.7 RegNet</h2>
 <p>As an alternative to NAS, the RegNet approach (Regular Networks) aims to discover good neural architectures through analysis and structured exploration, rather than a fully automated search procedure.</p>
 <p>Even if we still spend years of GPU time, the goal is not to find a single “best” architecture tied to a specific setup, but rather to extract general principles for network design.</p>
 <p>The authors start by defining a generic design space with many free hyperparameters. Beginning from a ResNet, they remove many of its original constraints and call this flexible search space <strong>AnyNet</strong>.</p>
@@ -768,156 +1018,8 @@ At that time, EfficientNet became SOTA, with an impressively steep Pareto effici
 <div class="center">
 <p><img src="../images/efficientnet_regnet_comparison.png" class="img-fluid" style="width:100.0%"></p>
 </div>
-</section>
-</section>
-<section id="transformers" class="level2" data-number="2.2">
-<h2 data-number="2.2" class="anchored" data-anchor-id="transformers"><span class="header-section-number">2.2</span> Transformers</h2>
-<div class="center">
-<p><img src="../images/vit1.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit2.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit3.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit4.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit5.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit6.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit7.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit8.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit9.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit10.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit11.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit12.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit13.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit14.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit15.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit16.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit17.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit18.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit19.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit20.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit21.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit22.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit23.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit24.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit25.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit26.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit27.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit28.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit29.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit30.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit31.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit32.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit33.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit34.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit35.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit36.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit37.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<section id="vision-transformer" class="level3" data-number="2.2.1">
-<h3 data-number="2.2.1" class="anchored" data-anchor-id="vision-transformer"><span class="header-section-number">2.2.1</span> Vision Transformer</h3>
-<div class="center">
-<p><img src="../images/vit38.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit39.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit40.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit41.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit42.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit43.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit44.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit45.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit46.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/vit47.png" class="img-fluid" style="width:100.0%"></p>
-</div>
 
 
-</section>
 </section>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
@@ -1343,13 +1445,13 @@ At that time, EfficientNet became SOTA, with an impressively steep Pareto effici
   </script>
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
-      <a href="../chapters/01-optimizers.html" class="pagination-link" aria-label="Optimizers">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></span>
+      <a href="../chapters/02-00-introduction.html" class="pagination-link" aria-label="Introduction">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">Introduction</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../chapters/03-object-detection.html" class="pagination-link" aria-label="Object detection">
-        <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../chapters/02-02-transformers.html" class="pagination-link" aria-label="2.2 Transformers">
+        <span class="nav-page-text"><span class="chapter-title">2.2 Transformers</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>

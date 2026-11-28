@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>4&nbsp; Segmentation – Machine Learning for Computer Vision</title>
+<title>4.1 Semantic segmentation – Machine Learning for Computer Vision</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -33,8 +33,8 @@ ul.task-list li input[type="checkbox"] {
 <script src="../site_libs/quarto-search/fuse.min.js"></script>
 <script src="../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../">
-<link href="../chapters/05-depth-estimation.html" rel="next">
-<link href="../chapters/03-object-detection.html" rel="prev">
+<link href="../chapters/04-02-instance-segmentation.html" rel="next">
+<link href="../chapters/03-05-appendix.html" rel="prev">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
@@ -284,7 +284,7 @@ window.Quarto = {
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/04-segmentation.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/04-01-semantic-segmentation.html">4. Segmentation</a></li><li class="breadcrumb-item"><a href="../chapters/04-01-semantic-segmentation.html"><span class="chapter-title">4.1 Semantic segmentation</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -318,48 +318,298 @@ window.Quarto = {
  <span class="menu-text">Machine Learning for Computer Vision</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
+ <span class="menu-text">1. Optimizers</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/01-optimizers.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Optimizers</span></span></a>
+  <a href="../chapters/01-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/02-architectures.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Architectures</span></span></a>
+  <a href="../chapters/01-01-momentum.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.1 Momentum</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/03-object-detection.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span></a>
+  <a href="../chapters/01-02-adaptive-learning-rates.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">1.2 Adaptive learning rates</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false">
+ <span class="menu-text">2. Architectures</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/04-segmentation.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></span></a>
+  <a href="../chapters/02-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/05-depth-estimation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></span></a>
+  <a href="../chapters/02-01-convolutional-neural-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.1 Convolutional Neural Networks</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/06-metric-learning.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Metric Learning</span></span></a>
+  <a href="../chapters/02-02-transformers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">2.2 Transformers</span></a>
   </div>
 </li>
-        <li class="sidebar-item">
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false">
+ <span class="menu-text">3. Object detection</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/07-generative-models.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Generative models</span></span></a>
+  <a href="../chapters/03-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-02-viola-jones.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.2 Viola Jones</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-object-detection-with-cnns.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3 Object detection with CNNs</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-01-two-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.1 Two-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-02-one-stage-detectors.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.2 One-stage detectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-03-class-imbalance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.3 Class imbalance</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-03-04-centernet.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.3.4 CenterNet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-object-detection-as-set-prediction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4 Object detection as set prediction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-01-limitations-of-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.1 Limitations of DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-02-deformable-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.2 Deformable DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-03-dab-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.3 DAB-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-04-dn-detr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.4 DN-DETR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-05-dino.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.5 DINO</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-04-06-converging-paths.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.4.6 Converging paths</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-05-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">3.5 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">4. Segmentation</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-01-semantic-segmentation.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">4.1 Semantic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-02-instance-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.2 Instance segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-03-panoptic-segmentation.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.3 Panoptic segmentation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-04-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">4.4 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">5. Depth Estimation</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-01-monodepth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.1 Monodepth</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-02-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">5.2 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">6. Metric Learning</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-01-losses.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.1 Losses</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-02-clip.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.2 CLIP</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-03-appendix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">6.3 Appendix</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">7. Generative models</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-00-introduction.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-01-metrics.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.1 Metrics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-02-generative-adversarial-networks.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.2 Generative Adversarial Networks</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-diffusion-models.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3 Diffusion models</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-01-forward-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.1 Forward process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-02-reverse-process.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.2 Reverse process</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-03-training.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.3 Training</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-04-inference.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.4 Inference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-05-ddim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.5 DDIM</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-03-06-guidance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">7.3.6 Guidance</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
     </ul>
     </div>
 </nav>
@@ -370,10 +620,15 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#semantic-segmentation" id="toc-semantic-segmentation" class="nav-link active" data-scroll-target="#semantic-segmentation"><span class="header-section-number">4.1</span> Semantic segmentation</a></li>
-  <li><a href="#instance-segmentation" id="toc-instance-segmentation" class="nav-link" data-scroll-target="#instance-segmentation"><span class="header-section-number">4.2</span> Instance segmentation</a></li>
-  <li><a href="#panoptic-segmentation" id="toc-panoptic-segmentation" class="nav-link" data-scroll-target="#panoptic-segmentation"><span class="header-section-number">4.3</span> Panoptic segmentation</a></li>
-  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix"><span class="header-section-number">4.4</span> Appendix</a></li>
+  <li><a href="#metric." id="toc-metric." class="nav-link active" data-scroll-target="#metric.">Metric.</a></li>
+  <li><a href="#kinect." id="toc-kinect." class="nav-link" data-scroll-target="#kinect.">Kinect.</a></li>
+  <li><a href="#random-forests." id="toc-random-forests." class="nav-link" data-scroll-target="#random-forests.">Random forests.</a></li>
+  <li><a href="#fully-convolutional-network-fcn." id="toc-fully-convolutional-network-fcn." class="nav-link" data-scroll-target="#fully-convolutional-network-fcn.">Fully Convolutional Network (FCN).</a></li>
+  <li><a href="#transposed-convolutions." id="toc-transposed-convolutions." class="nav-link" data-scroll-target="#transposed-convolutions.">Transposed convolutions.</a></li>
+  <li><a href="#u-net." id="toc-u-net." class="nav-link" data-scroll-target="#u-net.">U-Net.</a></li>
+  <li><a href="#dilated-convolutions." id="toc-dilated-convolutions." class="nav-link" data-scroll-target="#dilated-convolutions.">Dilated convolutions.</a></li>
+  <li><a href="#deeplabv3." id="toc-deeplabv3." class="nav-link" data-scroll-target="#deeplabv3.">DeepLabV3.</a></li>
+  <li><a href="#deeplabv3.-1" id="toc-deeplabv3.-1" class="nav-link" data-scroll-target="#deeplabv3.-1">DeepLabV3+.</a></li>
   </ul>
 </nav>
     </div>
@@ -381,9 +636,9 @@ window.Quarto = {
 <main class="content" id="quarto-document-content">
 
 
-<header id="title-block-header" class="quarto-title-block default">
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../chapters/04-01-semantic-segmentation.html">4. Segmentation</a></li><li class="breadcrumb-item"><a href="../chapters/04-01-semantic-segmentation.html"><span class="chapter-title">4.1 Semantic segmentation</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Segmentation</span></h1>
+<h1 class="title"><span class="chapter-title">4.1 Semantic segmentation</span></h1>
 </div>
 
 
@@ -400,22 +655,20 @@ window.Quarto = {
 </header>
 
 
-<section id="semantic-segmentation" class="level2" data-number="4.1">
-<h2 data-number="4.1" class="anchored" data-anchor-id="semantic-segmentation"><span class="header-section-number">4.1</span> Semantic segmentation</h2>
 <div class="center">
 <p><img src="../images/semantic_segmentation.png" class="img-fluid" style="width:70.0%"></p>
 </div>
 <p>The task involves taking an input image and generating an output image where each pixel is labeled with one of predefined categories <span class="math inline">\([1,\ldots,C]\)</span>. In other words, we have a fixed set of categories, and our goal is to assign a class to every pixel.</p>
-<section id="metric." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="metric.">Metric.</h4>
+<section id="metric." class="level2">
+<h2 class="anchored" data-anchor-id="metric.">Metric.</h2>
 <p>We borrow a metric from object detection, specifically the Intersection over Union (IoU), but applied at the <u>pixel level</u> for semantic segmentation.</p>
 <p>Although this metric is simple, it does not correlate well with the subjective perception of segmentation quality. The typical range of IoU values in our context varies from 50 to 80.</p>
 <div class="center">
 <p><img src="../images/pixel_iou.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="kinect." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="kinect.">Kinect.</h4>
+<section id="kinect." class="level2">
+<h2 class="anchored" data-anchor-id="kinect.">Kinect.</h2>
 <div class="center">
 <p><img src="../images/what_kinect_sees.png" class="img-fluid" style="width:100.0%"></p>
 </div>
@@ -445,8 +698,8 @@ window.Quarto = {
 <p><img src="../images/kinect_depth_invariant_offsets.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="random-forests." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="random-forests.">Random forests.</h4>
+<section id="random-forests." class="level2">
+<h2 class="anchored" data-anchor-id="random-forests.">Random forests.</h2>
 <p>Decision trees and random forests were used to segment the depth map in Kinect. While decision trees are good due to their ability to handle non-linear data and lack of requirement for normalization, they are inherently unstable classifiers. Small perturbations in the training data can lead to significantly different trees.</p>
 <p>To reduce this variance, ensemble methods like random forests are used. A random forest trains <span class="math inline">\(N\)</span> decision trees on <u>different randomized subsets</u> of the dataset and aggregates their predictions. As shown in Figure <a href="#fig:bagging_reduce_variance" data-reference-type="ref" data-reference="fig:bagging_reduce_variance">1</a>, this concept can be visualized with individual decision tree predictions represented as orange dots. When these predictions are averaged (represented by the red dot), and if they are uncorrelated—that is, they make different types of errors—the overall error of the ensemble approaches zero as more trees are added. Since decision trees are inherently unstable, the resulting trees are likely to differ significantly, with the well-placed hope that their errors will be uncorrelated.</p>
 <p><img src="../images/bagging_reduce_variance.png" id="fig:bagging_reduce_variance" class="img-fluid" style="width:100.0%"></p>
@@ -479,8 +732,8 @@ choices, making them easy to optimize.</p></li>
 <p><img src="../images/semantic_segmentation_sliding_window.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="fully-convolutional-network-fcn." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="fully-convolutional-network-fcn.">Fully Convolutional Network (FCN).</h4>
+<section id="fully-convolutional-network-fcn." class="level2">
+<h2 class="anchored" data-anchor-id="fully-convolutional-network-fcn.">Fully Convolutional Network (FCN).</h2>
 <p>To efficiently compute the segmentation output, the backbone should be run only once. When applied to the full image, the backbone generates activations with significantly more channels than the input but at a much lower spatial resolution.</p>
 <div class="center">
 <p><img src="../images/ssegmentation_upsampling1.png" class="img-fluid" style="width:100.0%"></p>
@@ -520,8 +773,8 @@ choices, making them easy to optimize.</p></li>
 <li><p>Removing coarser activations severely degraded segmentation performance. Coarser logits contribute most to the segmentation, while fine-grained logits refine the boundaries.</p></li>
 </ul>
 </section>
-<section id="transposed-convolutions." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="transposed-convolutions.">Transposed convolutions.</h4>
+<section id="transposed-convolutions." class="level2">
+<h2 class="anchored" data-anchor-id="transposed-convolutions.">Transposed convolutions.</h2>
 <p>In the FCN paper, the authors suggested a way to learn upsampling. However, they opted not to use it, as in the logit space, it did not provide benefits over simple upsampling.</p>
 <p>Previously, we encountered learned downsampling through standard convolutions with a stride <span class="math inline">\(&gt;1\)</span>. Now, we want to design an operation that performs the opposite: increasing the spatial dimensions of activations using learnable weights.</p>
 <div class="center">
@@ -551,8 +804,8 @@ choices, making them easy to optimize.</p></li>
 <p><img src="../images/transposed_convolution_vs_resize_convolution.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="u-net." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="u-net.">U-Net.</h4>
+<section id="u-net." class="level2">
+<h2 class="anchored" data-anchor-id="u-net.">U-Net.</h2>
 <p>The U-Net architecture popularized the use of transposed convolutions for upsampling activations. It features <strong>a symmetric structure</strong> comprising two main modules: the <strong>encoder</strong> and the <strong>decoder</strong>. The encoder functions as a standard backbone, extracting semantic information, while the decoder restores full spatial resolution using transposed convolutions to increase spatial dimensions<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
 <ul>
 <li><p>Each activation from a stage in the encoder is connected to the corresponding resolution in the decoder via skip connections. These connections in U-Net use <u>concatenation</u> instead of summation (as in FCNs), although it doesn’t matter too much in practice.</p></li>
@@ -567,8 +820,8 @@ choices, making them easy to optimize.</p></li>
 <p><img src="../images/unet_results.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="dilated-convolutions." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="dilated-convolutions.">Dilated convolutions.</h4>
+<section id="dilated-convolutions." class="level2">
+<h2 class="anchored" data-anchor-id="dilated-convolutions.">Dilated convolutions.</h2>
 <p>When classifying a pixel, two key dimensions come into play:</p>
 <ul>
 <li><p><strong>What (Semantic Information)</strong>: Requires a large receptive field to understand the global context.</p></li>
@@ -609,8 +862,8 @@ At level 3, the receptive field is <span class="math inline">15 × 15</span>
 <p><img src="../images/dilated_resnet.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="deeplabv3." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="deeplabv3.">DeepLabV3.</h4>
+<section id="deeplabv3." class="level2">
+<h2 class="anchored" data-anchor-id="deeplabv3.">DeepLabV3.</h2>
 <p>Dilated convolutions are a key component of DeepLabV3, a reference network for semantic segmentation. Its encoder employs a ResNet with dilated convolutions, while the decoder introduces a special module called <strong>Atrous Spatial Pyramid Pooling (ASPP)</strong> to robustly handle objects at varying scales. ASPP applies multiple parallel <span class="math inline">\(3\times3\)</span> convolutions with increasing dilation rates to capture spatial context at different scales. The outputs from these atrous convolutions are concatenated, and a scoring layer processes the combined features.</p>
 <div class="center">
 <p><img src="../images/deeplab_aspp.png" class="img-fluid" style="width:100.0%"></p>
@@ -620,184 +873,14 @@ At level 3, the receptive field is <span class="math inline">15 × 15</span>
 <p><img src="../images/deeplabv3.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 </section>
-<section id="deeplabv3.-1" class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="deeplabv3.-1">DeepLabV3+.</h4>
+<section id="deeplabv3.-1" class="level2">
+<h2 class="anchored" data-anchor-id="deeplabv3.-1">DeepLabV3+.</h2>
 <p>As highlighted in the DeepLabV3+ paper, the original decoder module, which performs upsampling by a factor of 16 (assuming an output stride of 16), may struggle to accurately recover fine object segmentation details. To address this limitation, a <u>better decoder</u> is introduced to refine segmentation. In the decoder design, the encoder features are first bilinearly upsampled by a factor of 4. These upsampled features are then concatenated with the corresponding low-level features from the network backbone (e.g., the Conv2 layer in ResNet-101 before striding). To reduce the channel count of the low-level features to either 48 or 32 (as this yields better results), a <span class="math inline">\(1 \times 1\)</span> convolution is applied. This reduction is essential, as low-level features often have a high number of channels (e.g., 256 or 512), which can overshadow the richer encoder features (typically 256 channels in the model). After the concatenation, we apply a few <span class="math inline">\(3\times3\)</span> convolutions to refine the features followed by another simple bilinear upsampling by a factor of 4.</p>
 <div class="center">
 <p><img src="../images/deeplabv3+_architecture.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 <div class="center">
 <p><img src="../images/deeplabv3+.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-</section>
-</section>
-<section id="instance-segmentation" class="level2" data-number="4.2">
-<h2 data-number="4.2" class="anchored" data-anchor-id="instance-segmentation"><span class="header-section-number">4.2</span> Instance segmentation</h2>
-<div class="center">
-<p><img src="../images/instance_segmentation.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>Semantic segmentation does not differentiate between different instances of the same class. On the other hand, object detection identifies distinct instances of classes but represents their shapes only roughly using bounding boxes. The overlap between these tasks, instance segmentation, is the need to find and separate individual objects (as in object detection) while also providing segmentation masks for their silhouettes (as in semantic segmentation).</p>
-<p>To achieve instance segmentation, there are two main approaches:</p>
-<ol type="1">
-<li><p><em>Top-down</em>: improving object detectors by adding a segmentation mask prediction.</p></li>
-<li><p><em>Bottom-up</em>: improving segmentation methods by using an object detector to separate blobs into distinct instances.</p></li>
-</ol>
-<p>Historically, most early methods followed the bottom-up approach. However, the introduction of <strong>Mask R-CNN</strong> demonstrated that a top-down approach could be highly effective for instance segmentation.</p>
-<div class="callout callout-style-simple callout-note no-icon">
-<div class="callout-body d-flex">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-body-container">
-<p>When bounding boxes fail to accurately represent the shapes of objects, top-down approaches become less effective. For instance, in X-ray imaging for catheter detection, bottom-up approaches often yield significantly better results.</p>
-</div>
-</div>
-</div>
-<section id="mask-r-cnn." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="mask-r-cnn.">Mask R-CNN.</h4>
-<p>The following is a recap of how Faster R-CNN operates:</p>
-<ol type="1">
-<li><p>A backbone feature extractor processes the full image, producing a feature pyramid with activations at multiple levels.</p></li>
-<li><p>A Region Proposal Network (RPN) operates on each level of the pyramid to generate proposals, associating proposals with the appropriate pyramid level based on their size.</p></li>
-<li><p>For each proposal, a fixed-size representation is extracted using the Region of Interest (RoI) pooling layer, which crops and warps convolutional features in the proposal.</p></li>
-<li><p>These features are then processed by a per-region network to compute:</p>
-<ul>
-<li><p>The output class of the object.</p></li>
-<li><p>Bounding box corrections.</p></li>
-</ul></li>
-</ol>
-<p>Mask R-CNN extends Faster R-CNN with two modifications:</p>
-<ol type="1">
-<li><p>It introduces a new branch for predicting segmentation masks for each proposal. This branch is implemented as a small FCN.</p></li>
-<li><p>It replaces the RoI Pooling layer with the <strong>RoI Align layer</strong>.</p></li>
-</ol>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="../images/mask_rcnn.png" class="img-fluid figure-img" style="width:100.0%"></p>
-<figcaption>Mask R-CNN</figcaption>
-</figure>
-</div>
-<p>The RoI Pooling layer is responsible for taking the proposed regions and converting them into fixed-size representations. These proposals come from the activations outputs of the CNN. Since the proposals may not align perfectly with the grid of pixels at the resolution of the activations, RoI Pooling snaps the bounding boxes to match the grid. Afterward, each RoI is divided into a grid of sub-regions, the number of which corresponds to the desired fixed-size. Within each sub-region, the max pooling operation is applied to have a single value per sub-region.</p>
-<p>Spatially speaking, RoI Pooling introduces a lot of noise. One main issue is the snapping operation. While the snapping might seem small—just half a pixel in the activations—the activations have large strides, typically 16. As a result, the snapping error can translate to an offset up to 16 pixels in the input image.</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="../images/roi_pooling_layer2.png" class="img-fluid figure-img" style="width:100.0%"></p>
-<figcaption>RoI Pooling layer</figcaption>
-</figure>
-</div>
-<p>This kind of error might not affect bounding boxes much, but it’s a big problem for tasks like segmentation that need to be precise at the pixel level. An error of 16 pixels can make the mask completely off. Furthermore, the way RoI pooling handles different areas within the sub-regions isn’t ideal as well for pixel-level accuracy.</p>
-<p>The <strong>RoI Align</strong> avoids snapping coordinates to integers, instead maintaining floating-point coordinates. To compute a fixed-size output, the proposal region is divided into <u>regular</u> sub-regions that align with the output grid. For each sub-region, a predefined number of sampling points are defined, arranged in a grid pattern. At each sampling point, values are computed using bilinear interpolation based on the values of the neighboring pixels, effectively emulating a continuous spatial representation.</p>
-<figure class="figure">
-<p>
-<img src="../images/roi_align2.png" alt="image" class="figure-img"> <img src="../images/roi_align3.png" alt="image" class="figure-img"> <img src="../images/roi_align4.png" alt="image" class="figure-img">
-</p>
-<figcaption>
-RoI Align
-</figcaption>
-</figure>
-<p>Starting with a fixed-size representation, a small FCN is used to predict a binary mask for each class, with a resolution of <span class="math inline">\(28\times28\)</span>. In this case, proposals ideally correspond to one object. This means we only need to determine whether each pixel belongs to the object (foreground) or not (background), rather than assigning a class to every pixel. This is done using a sigmoid function to turn scores into probabilities, followed by thresholding.</p>
-<p>The authors of the paper demonstrated empirically that this approach produces significantly better results compared to treating it as multilabel problem with softmax.</p>
-<div class="center">
-<p><img src="../images/mask_rcnn_sigmoid_vs_softmax.png" class="img-fluid" style="width:50.0%"></p>
-</div>
-<ul>
-<li><p>At <u>test time</u>, the class predicted by the classification head is used to select the corresponding channel in the scoring tensor.</p></li>
-<li><p>At <u>training time</u>, the ground-truth class is used to supervise only the channel corresponding to that class. In other words, only the predicted mask <span class="math inline">\(\hat{m}^{c^{GT}}\)</span> corresponding to the correct class <span class="math inline">\(c^{GT}\)</span> contributes to the loss. <span class="math display">\[L_{mask}(\theta;c^{GT},m^{GT})=\frac{1}{28\times28}\sum_{u=0}^{27}\sum_{v=0}^{27}BCE(\hat{m}^{c^{GT}}_{u,v},m_{u,v}^{GT})\]</span> Here, binary cross-entropy is used, as this is a binary classification problem.</p></li>
-</ul>
-<div class="center">
-<p><img src="../images/mask_rcnn_fcn.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>Since the size of the object in the input image can vary, we use the bounding box predicted by the bounding box correction head to warp the mask. This ensures that the mask aligns correctly with the object in the image.</p>
-<figure data-latex-placement="hb!" class="figure">
-<img src="../images/mask_rcnn_keypoint_detection.png" class="figure-img">
-<figcaption>
-Human pose estimation
-</figcaption>
-</figure>
-<p>This flexible design was taken as inspiration to solve many other problems. For example, this approach can be easily extended to tasks such as human pose estimation. A new head can be added to output <span class="math inline">\(K\)</span> one-hot <span class="math inline">\(m \times m\)</span> binary masks, each corresponding to a keypoint. In each mask, a single pixel is labeled as the foreground, indicating the precise position of that keypoint.</p>
-</section>
-</section>
-<section id="panoptic-segmentation" class="level2" data-number="4.3">
-<h2 data-number="4.3" class="anchored" data-anchor-id="panoptic-segmentation"><span class="header-section-number">4.3</span> Panoptic segmentation</h2>
-<p>In panoptic segmentation, every pixel in an image belongs to a class, which can be either <strong>things</strong> or <strong>stuff</strong>. Semantic segmentation treats things as stuff.</p>
-<ul>
-<li><p>Things are <em>countable</em> objects like cars or people that need to be separated into individual instances.</p></li>
-<li><p>Stuff refers to <em>uncountable</em> areas like trees or roads, where separating individual parts is not needed.</p></li>
-</ul>
-<div class="center">
-<p><img src="../images/panoptic_segmentation.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>The first attempt was to extend Mask R-CNN by adding the ability to predict classes for pixels not associated with “things”. Mask R-CNN already handles “things” through its mask head for each proposal. For all other pixels, we utilize the FPN. All feature maps are resized to the same resolution—typically an intermediate one—and then concatenated. This combined representation is fed into a “Stuff FCN”, which is a larger FCN than the mask FCN since it processes the entire image at once. This network acts as a segmentation network, producing predictions for all remaining pixels.</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="../images/panoptic_feature_pyramid_network.png" class="img-fluid figure-img" style="width:100.0%"></p>
-<figcaption>Panoptic Feature Pyramid Network</figcaption>
-</figure>
-</div>
-<p>This is just an example–we won’t cover panoptic methods in the context of CNNs. Instead, we’ll explore how transformers are used to solve this task of segmentation.</p>
-<section id="per-pixel-classification-is-not-all-you-need-for-semantic-segmentation." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="per-pixel-classification-is-not-all-you-need-for-semantic-segmentation.">Per-Pixel Classification is Not All You Need for Semantic Segmentation.</h4>
-<p>Semantic segmentation is commonly solved using CNNs by taking an input image, predicting <span class="math inline">\(K\)</span> logits for each pixel, and supervising these logits using pixel-level cross-entropy. In contrast, instance/panoptic segmentation partitions the image into <span class="math inline">\(N\)</span> masks which are classified.</p>
-<p>A similar mechanism can be applied to semantic segmentation. Instead of directly predicting <span class="math inline">\(K\)</span> logits for each pixel, we generate <span class="math inline">\(K+1\)</span> (including background) binary masks, each as large as the input image. For each binary mask, we predict a corresponding class label. By merging these binary masks, the full segmentation of the image is obtained. In this case, a binary mask loss is applied to each mask, and a classification loss is used for each prediction.</p>
-<p>With this <strong>mask classification</strong> method, we achieve a unified approach to handle all kinds of segmentation.</p>
-<div class="center">
-<p><img src="../images/mask_segmentation.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>Mask classification is particularly well-suited for transformers. In DETR, the features extracted by the backbone from the input image are reframed into a sequence of tokens of dimension <span class="math inline">\(d\)</span>. These features are used as keys and values for cross-attention, alongside <span class="math inline">\(N\)</span> queries, where <span class="math inline">\(N\)</span> is a hyperparameter that determines the maximum number of objects that can be detected in an image.</p>
-<p>The decoder processes these <span class="math inline">\(N\)</span> queries in parallel, producing <span class="math inline">\(N\)</span> outputs simultaneously. For DETR, these outputs represent object categories and bounding boxes. In contrast, <strong>MaskFormer</strong> outputs object classes and corresponding binary masks. Queries that do not correspond to any object are assigned a “no object” label by the model.</p>
-<p><a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a></p>
-<p>To achieve this: (1) a fully connected layer outputs <span class="math inline">\(N\times(C+1)\)</span> probabilities for all the queries (where <span class="math inline">\(C+1\)</span> includes the “no object” class <span class="math inline">\(\emptyset\)</span>); (2) An <del>MLP</del> outputs <span class="math inline">\(H\times W\)</span> binary probabilities, which are reshaped into masks the size of the input image, indicating whether the pixel belongs to the foreground or background for a given mask.</p>
-<p>However, this relies on spatially coarse features to predict pixel-precise binary masks, as the decoder does not alter the resolution. This makes precise predictions unlikely to succeed. To address this, a <strong>pixel decoder</strong> is added to upsample the extracted features back to the spatial resolution of the input image (or close to it, depending on the chosen stride). The pixel decoder outputs <strong>pixel embeddings</strong>, represented by <span class="math inline">\(E\)</span>-channel features that describe each pixel.</p>
-<p>The decoder outputs <span class="math inline">\(N\times E\)</span> <strong>mask embeddings</strong> through an MLP, describing the masks. The mask embeddings are matched with the pixel embeddings via a <strong>dot</strong> product along the <span class="math inline">\(E\)</span>-dimension. This outputs a tensor of shape <span class="math inline">\(N\times \frac{H}{S_{out}}\times \frac{W}{S_{out}}\)</span>, where <span class="math inline">\(S_{out}\)</span> is the stride at the output resolution. This dot product result is then passed through a sigmoid function to produce binary masks.</p>
-<figure class="figure">
-<p>
-<img src="../images/mask_former1.png" alt="image" class="figure-img"> <img src="../images/mask_former2.png" alt="image" class="figure-img">
-</p>
-<figcaption>
-MaskFormer architecture
-</figcaption>
-</figure>
-<p>At <em>inference time</em>, MaskFormer outputs <span class="math inline">\(N\)</span> logit vectors and <span class="math inline">\(N\)</span> binary masks. To determine the class assignment for each pixel, classes are first assigned to masks by applying an <span class="math inline">\(argmax\)</span> operation on each logit vector, yielding <span class="math inline">\(N\)</span> classes with their associated probabilities. For each pixel, the probability of the most likely class, <span class="math inline">\(p_i(c_i)\)</span>, is multiplied by the corresponding binary mask probability, <span class="math inline">\(m_i(u,v)\)</span>. The pixel is then assigned to the query that maximizes this product across all queries. If there are two different queries predicting the same class, they are treated as distinct instances, with the final assignment depending on which query won (this problem does not occur in semantic segmentation, where we have one query for each class).</p>
-<div class="center">
-<p><img src="../images/mask_former_inference.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<p>MaskFormer showed that a single architecture could handle all segmentation tasks. However, it lags behind when compared to specialized architectures tailored for specific tasks, especially in scenarios involving small objects where its performance is weaker. Training it is also hard and requires costly hardware, such as a minimum of 32 GB of VRAM to process a single image.</p>
-<div class="center">
-<p><img src="../images/mask_former_not_sota.png" class="img-fluid" style="width:75.0%"></p>
-</div>
-</section>
-<section id="mask2former." class="level4 unnumbered">
-<h4 class="unnumbered anchored" data-anchor-id="mask2former.">Mask2Former.</h4>
-<p>Mask2Former, the second iteration of MaskFormer, addressed its predecessor’s limitations and achieves significantly better performance. Its key changes include:</p>
-<ul>
-<li><p>It improves small object detection by attending to features at different resolutions within the pixel decoder, rather than relying solely on the coarse features extracted by the CNN.</p></li>
-<li><p>The cross-attention mechanism in MaskFormer required extended training to determine which pixels to attend to. Mask2Former resolves this by incorporating masks into cross-attention, which accelerates convergence and improves performance.</p></li>
-</ul>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="../images/mask2former.png" class="img-fluid figure-img" style="width:80.0%"></p>
-<figcaption>Mask2Former Architecture</figcaption>
-</figure>
-</div>
-<p>Despite its unified approach, Mask2Former still relies on task-specific supervision to achieve SOTA results. Ideally, we aim for a model that, when trained, performs well across all segmentation tasks. A follow-up model, <strong>OneFormer</strong>, is based precisely on this idea.</p>
-</section>
-</section>
-<section id="appendix" class="level2" data-number="4.4">
-<h2 data-number="4.4" class="anchored" data-anchor-id="appendix"><span class="header-section-number">4.4</span> Appendix</h2>
-<div class="center">
-<p><img src="../images/segmentation_appendix1.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/segmentation_appendix2.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/segmentation_appendix3.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/segmentation_appendix4.png" class="img-fluid" style="width:100.0%"></p>
-</div>
-<div class="center">
-<p><img src="../images/segmentation_appendix5.png" class="img-fluid" style="width:100.0%"></p>
 </div>
 
 
@@ -808,7 +891,6 @@ MaskFormer architecture
 <li id="fn1"><p>“Playing for Benchmarks” by Stephan R. Richter, Zeeshan Hayder, and Vladlen Koltun (ICCV 2017)<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn2"><p><a href="https://distill.pub/2016/deconv-checkerboard/" class="uri">https://distill.pub/2016/deconv-checkerboard/</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn3"><p>The decoder uses <span class="math inline">\(2\times2\)</span> stride-2 transposed convolutions for upsampling, halving simultaneously the number of channels. Additionally, normal <span class="math inline">\(3\times3\)</span> convolutions are used for further feature refinement.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn4"><p>Unlike DETR, which computes assignment costs using bounding boxes, MaskFormer uses masks for assignments. Furthermore, MaskFormer does not enforce mutual exclusivity among mask predictions, as this has been found to be empirically beneficial. The <span class="math inline">\(L_{mask}\)</span> component of the loss is a combination of focal loss and dice loss. For more details, see <a href="https://arxiv.org/pdf/2107.06278" class="uri">https://arxiv.org/pdf/2107.06278</a><a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
@@ -1228,13 +1310,13 @@ MaskFormer architecture
   </script>
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
-      <a href="../chapters/03-object-detection.html" class="pagination-link" aria-label="Object detection">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Object detection</span></span>
+      <a href="../chapters/03-05-appendix.html" class="pagination-link" aria-label="3.5 Appendix">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">3.5 Appendix</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
-      <a href="../chapters/05-depth-estimation.html" class="pagination-link" aria-label="Depth Estimation">
-        <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Depth Estimation</span></span> <i class="bi bi-arrow-right-short"></i>
+      <a href="../chapters/04-02-instance-segmentation.html" class="pagination-link" aria-label="4.2 Instance segmentation">
+        <span class="nav-page-text"><span class="chapter-title">4.2 Instance segmentation</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
