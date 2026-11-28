@@ -354,3 +354,6 @@ Temporary Items
 ### macOS Patch ###
 # iCloud generated files
 *.icloud
+
+# Compiled notes
+cv.pdf
