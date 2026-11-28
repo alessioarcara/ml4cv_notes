@@ -3,6 +3,12 @@
 Personal lecture notes, written in LaTeX, for the Machine Learning for Computer
 Vision course at the University of Bologna.
 
+## Updates
+
+- **Nov 2026**: notes updated to the 2026 edition of the course. The object
+  detection chapter now covers Deformable DETR, Conditional DETR and DAB-DETR,
+  and a Vision Transformer section (slides only, for now) has been added.
+
 ## Contents
 
 1. Optimizers
