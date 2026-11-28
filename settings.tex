@@ -2,6 +2,14 @@
 \usepackage[a4paper, landscape, twocolumn, margin=1.5cm, columnsep=1cm]{geometry}
 \usepackage[utf8]{inputenc}
 
+% === Font e giustificazione ===
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% === Paragrafi: nessun rientro, mezza riga di stacco ===
+\usepackage[skip=0.5\baselineskip, indent=0pt]{parskip}
+
 % === Matematica === 
 \usepackage{amsthm, amsmath, amsfonts, amssymb}
 \usepackage{xcolor, color, soul}
@@ -83,6 +91,29 @@ frametitlealignment=\raggedright }%
 }
 
 \lstset{style=mystyle}
+
+% === Titoli ===
+\definecolor{accent}{HTML}{1F4E79}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}[{\color{accent}\titlerule[0.8pt]}]
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{accent}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2\baselineskip}{0.6\baselineskip}
+\titlespacing*{\subsection}{0pt}{1.0\baselineskip}{0.4\baselineskip}
+\titlespacing*{\subsubsection}{0pt}{0.8\baselineskip}{0.3\baselineskip}
+
+% === Testatina con capitolo e sezione correnti ===
+\geometry{headheight=14pt, headsep=8pt}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\renewcommand{\subsectionmark}[1]{\markright{\thesubsection\quad #1}}
+\fancyhead[L]{\small\color{accent}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{gray}\nouppercase{\rightmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{accent}\hrule height \headrulewidth}}
 
 % === LINK ===
 \usepackage[hidelinks]{hyperref}
