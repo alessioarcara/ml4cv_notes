@@ -1,0 +1,26 @@
+/* Figures and centred blocks coming from the LaTeX source */
+.center {
+  text-align: center;
+}
+
+figure img,
+.center img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Slide screenshots have a white background: keep them readable in dark mode */
+.quarto-dark figure img,
+.quarto-dark .center img,
+.quarto-dark p > img {
+  background: #fff;
+  border-radius: 4px;
+  padding: 4px;
+}
+
+/* Text highlighted with \hl in the notes */
+.mark {
+  background: #fff3a3;
+  color: #111;
+  padding: 0 0.15em;
+}
