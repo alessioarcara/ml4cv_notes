@@ -2214,9 +2214,26 @@ encoder:
 $$
 p_q=\lambda_{c_q}\odot PE(\sigma(MLP(o_q)))
 $$
-where the Hadamard product with $\lambda_{c_q}=MLP(c_q)$ is a rescaling of
-each axis that depends on the content, the so-called \textit{conditional
-spatial query} (CSQ).
+where $\lambda_{c_q}=MLP(c_q)$ is an MLP which computes a \textbf{scaling
+factor based on the content}.
+
+Why this Hadamard product? The reference point alone only tells us roughly
+\textit{where} the object is, and its embedding is the same whatever the
+object looks like. But a query has to attend to \underline{different things}
+at \underline{different scales}: a small object needs a narrow look around the
+reference point, a large one needs to reach its extremities, which are far
+from it. This information is not in the position, it is in the content.
+
+So we introduce a mechanism of \textbf{modulation} of the query:
+$\lambda_{c_q}$ processes the content and rescales each dimension of the
+positional embedding. In this way the \textit{where} of the query is
+\underline{conditioned} on the \textit{what}, hence the name
+\textit{conditional spatial query} (CSQ).
+
+Notice that the product is element-wise, i.e., a multiplication by a diagonal
+matrix: the content can only stretch or shrink each axis of the positional
+embedding, and cannot mix them, so the positional part remains a positional
+embedding.
 
 \begin{center}
   \includegraphics[width=0.75\linewidth]{images/conditional_detr_queries.png}
@@ -2257,6 +2274,11 @@ predefined ones. They are not a prior we have to specify: they are learned
 end-to-end, in the same way as the learnable queries were. So we get the
 benefits of anchors, i.e., explicit spatial priors, without their downsides.
 
+So, all these improvements make the learnable queries \textbf{better spatial
+priors}: each query is now an explicit box, with a single mode and a scale,
+which is refined layer by layer, instead of a set of learned numbers with no
+clear spatial meaning.
+
 \paragraph{Why is it important to detach content and position?} In DETR,
 ignoring the linear projections, the dot product that computes the attention
 score between a query and a key unravels into four terms:
@@ -2289,6 +2311,61 @@ makes sense for that anchor.
   \includegraphics[width=\linewidth]{images/positional_attention_maps.png}
 \end{center}
 
+\paragraph{Why does comparing sines and cosines produce such nice attention
+masks?} The positional encoding of a position $x$ is an alternation of sines
+and cosines, where $x$ is rescaled by a constant $c_j$ that depends only on
+the position inside the vector:
+$$
+PE(x)=\big[\sin(c_0x),\ \cos(c_0x),\ \sin(c_1x),\ \cos(c_1x),\ \dots,\
+\sin(c_{\frac d2-1}x),\ \cos(c_{\frac d2-1}x)\big]
+$$
+Take now the encoding of the same position plus an offset, $PE(x+\Delta x)$.
+In the dot product we sum the element-wise products, so we can reason on each
+sine/cosine pair. For the first one, remembering that
+$\sin\alpha\sin\beta+\cos\alpha\cos\beta=\cos(\alpha-\beta)$:
+$$
+\begin{aligned}
+&\sin(c_0x)\sin(c_0(x+\Delta x))+\cos(c_0x)\cos(c_0(x+\Delta x))\\
+&\qquad=\cos(c_0(x+\Delta x)-c_0x)=\cos(c_0\Delta x)
+\end{aligned}
+$$
+and the same holds for every pair, so
+$$
+PE(x)\cdot PE(x+\Delta x)=\sum_{j=0}^{\frac d2-1}\cos(c_j\Delta x)
+$$
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/pe_dot_product.png}
+\end{center}
+
+The dot product does not depend on $x$, only on the offset, and it is a sum of
+cosines, i.e., of functions that have their maximum at zero. So \textbf{the dot
+product of PEs has a maximum when the two positions are equal and reduces with
+their distance}. This is why, once both positional parts are sine/cosine
+encodings, $p_q^Tp_k$ is a nice mask: it is maximum at the tokens whose
+position is the reference point of the query and decays around it. In
+Conditional DETR we compare points with points, so the mask decreases in the
+same way in every direction.
+
+How do we realize the modulation? We simply rescale the two terms, the one
+on $x$ by the width and the one on $y$ by the height of the anchor:
+$$
+p_q^Tp_k=\big(PE(x)\cdot PE(x_k)\big)\frac{w_{ref}}{w}+
+\big(PE(y)\cdot PE(y_k)\big)\frac{h_{ref}}{h}
+$$
+where $(x,y,w,h)$ is the anchor, $(x_k,y_k)$ the position of the key and
+$w_{ref},h_{ref}=\sigma(MLP(c_q))$ two more numbers computed from the content.
+If one side of the anchor is larger than the other, we get different scaling
+factors along the two directions, and the mask follows the prior: if we are
+looking for a horizontally elongated object, the mask is horizontally
+elongated.
+
+Notice that the explanation given for CSQ remains loose: if $\lambda_{c_q}$
+were needed because the reference point does not know the scale of the
+object, here that we have $w$ and $h$ we should use them instead, but CSQ is
+still there. Why it works is not really clear, and this is room for
+improvement, or at least for understanding.
+
 In terms of results, DAB-DETR is not critical: it converges faster than DETR
 (50 epochs), but with a ResNet-50 the mAP is on par with DETR (42.2 against 42.0) and still
 below Deformable DETR (43.8); only the DAB-Deformable-DETR variant is
@@ -2299,6 +2376,257 @@ we can exploit them to improve the supervision.
 \begin{center}
   \includegraphics[width=\linewidth]{images/dab_detr_results.png}
 \end{center}
+
+\subsubsection{DN-DETR}
+
+How do we use these boxes? The last step is \textbf{denoising}. Now the
+architecture is fixed (anchors as queries, with deformable attention in the
+mix): we do not work on the architecture anymore, we work on the
+\underline{training protocol}.
+
+We return to the Hungarian loss. We like it, because it gives the nice
+behavior at test time where one query is responsible for one object, without
+NMS. But it makes training slower. We have already seen two reasons why
+training DETR is slow: the lack of a prior over the attention weights
+(Deformable DETR) and the bad spatial comparison between learned queries and
+sine/cosine encodings (DAB-DETR). Here is another one: the \textbf{assignment
+of queries to ground truth boxes is unstable across epochs}.
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{images/dn_detr_unstable_matching.png}
+\end{center}
+
+In an image we have a handful of objects, but 300 queries, so basically the
+space is full of boxes. Especially at the beginning of training, when we run
+the bipartite matching it may happen that at epoch $t$ query 2 is assigned to
+GT1, query 1 to GT2 and query 3 to background. Before seeing this image again
+we train on the full dataset, and the queries move a lot, not necessarily in
+ways related to this image. So at epoch $t+1$ the assignment may completely
+change: now query 1 is responsible for GT1, query 3 for GT2 and query 2 for
+background.
+
+The authors measure this with an \textit{instability score} (IS), which
+counts how many ground truth boxes of an image are supervised by a different
+query with respect to the previous epoch. In the first epochs it is of the
+same order of magnitude as the average number of objects per image in COCO,
+i.e., almost all the objects swap query at every epoch.
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{images/dn_detr_instability_plot.png}
+\end{center}
+
+Why is this a bad thing? Because the \textbf{supervision is confusing}: the
+same query is assigned to different objects (or to none) in different epochs,
+so its regression target keeps changing. Now a query is an anchor, four
+numbers: sometimes we push them to the left, sometimes to the right,
+sometimes we make the box bigger, sometimes smaller. It takes much longer to
+converge than if we had a fixed assignment, which however is exactly what we
+do not want, otherwise we go back to the problem of how to assign anchors to
+objects.
+
+\paragraph{Denoising as an auxiliary task.} The solution is to keep the
+Hungarian matching as it is, and to \underline{add an additional set of
+queries} that we create ourselves and that we supervise by
+\textbf{reconstruction of the ground truth}. Since queries are now boxes, we
+can add other boxes built in a way we believe is good.
+
+\begin{center}
+  \includegraphics[width=0.9\linewidth]{images/dn_detr_scheme.png}
+\end{center}
+
+So the decoder receives two parts:
+\begin{itemize}
+    \item the \textbf{matching part}: the $N$ learnable anchor queries,
+      supervised with Hungarian matching and the set loss, as in DETR and all
+      the follow-ups;
+    \item the \textbf{denoising part}: ground truth boxes with noise added.
+      From the noised box the decoder has to produce the ground truth box we
+      started from. Here \underline{no matching is needed}: the assignment
+      is implicit in the construction of the input, each noised query knows
+      its target.
+\end{itemize}
+How do we obtain the input of the denoising part?
+\begin{itemize}
+    \item \textbf{Box noise}: we shift the center, making sure that it never
+      goes out of the original box, $|\Delta x|<\lambda\frac{w}{2}$, and we
+      rescale the box, making it smaller or larger, with $w$ sampled in
+      $[(1-\lambda)w,(1+\lambda)w]$. The same holds for $y$ and $h$, and
+      $\lambda=0.4$.
+    \item \textbf{Label noise}: we do the same for the labels, because
+      otherwise we would give too much information in input and create a too
+      confident model. The \textit{what} part of a denoising query is a
+      \textbf{label embedding}, i.e., a set of learnable parameters
+      associated with each class, which makes it a proper content embedding
+      even more. For $20\%$ of the queries we flip the label, i.e., we input
+      the wrong one, so the detector becomes robust to errors in its inputs.
+\end{itemize}
+The nice part is that at inference time nothing of this happens: the
+denoising part is simply removed, we enter only with the $N$ learnable
+queries, exactly as before. Only the training has changed, at
+\textbf{zero extra cost at inference}.
+
+\paragraph{Why does it work?} There is one decoder, with one set of
+parameters shared by the two parts: the two losses are summed and
+backpropagated through the same layers. To bring down the denoising loss, the
+decoder has to become good at refining an anchor into the box of the object
+it is close to, which is exactly what it has to do also for the matching
+part. But the denoising part gives a \textbf{consistent supervision}: it is
+never the case that in one epoch the target is one object and in the next
+epoch another one. It always drives the improvement in the right direction.
+
+\paragraph{Attention mask.} If we just do this, without paying attention to
+what we are doing, it works poorly. The problem is that we are
+\underline{giving away the answer}: in the decoder there is self-attention,
+where each query attends all the others, and the denoising queries carry the
+(noisy) ground truth. It is a big hint: the matching queries would simply learn to
+copy it, which is completely useless at test time, when there are no
+denoising queries. It is the same reason why in the Transformer decoder we do
+not want to look into the future. So we need an \textbf{attention mask} in
+self-attention.
+
+Moreover, we do not create just one noisy version of each ground truth box,
+but several. They are organized in \textbf{groups}: a group contains
+\underline{one noised version} of every ground truth box of the image, so it
+looks like a normal set of predictions for that image, one query per object.
+With $G$ groups, every object gets $G$ different noisy boxes to denoise, i.e.,
+more supervision from the same image. However, the same object appears once
+in every group: if a query could look at the other groups, it would see other
+noisy versions of its own target, and again it would be easier to exploit
+them than to look at the image. So each group must work in isolation.
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{images/dn_detr_attention_mask.png}
+\end{center}
+
+To sum up:
+\begin{itemize}
+    \item \textbf{matching queries must not see the denoising keys}: they
+      only look at the matching part;
+    \item \textbf{groups must not see each other};
+    \item each group looks at itself and at the matching part. There is no
+      harm in this: the matching part does not carry any ground truth
+      information.
+\end{itemize}
+This mask is key: without it, DN-Deformable-DETR goes from 43.4 to 24.0 AP.
+
+In terms of results, DN-DETR with a ResNet-50 reaches 44.1 AP in 50 epochs,
++1.9 with respect to DAB-DETR, with the same architecture and the same
+inference cost: just by changing how the decoder is trained.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/dn_detr_results.png}
+\end{center}
+
+\subsubsection{DINO}
+
+DINO stands for \textit{DETR with Improved deNoising anchOr boxes}. It is
+basically everything we have seen so far, i.e., it merges
+\textbf{Deformable DETR} (attention), \textbf{DAB-DETR} (anchor queries) and
+\textbf{DN-DETR} (denoising), plus three improvements. It is a sort of
+``Faster R-CNN of DETRs'': after the whole evolution we settled on a recipe,
+and this is what people consider \textit{the} DETR detector when we optimize
+for AP and not for real time.
+
+\paragraph{Contrastive denoising (CDN).} This is the most important
+improvement. In DN-DETR, with a conservative $\lambda$, the noisy version of
+a ground truth box is never too far away from it: DN-DETR only teaches to
+\textit{refine} boxes that are close to an object. Nothing teaches to
+\textit{reject} an anchor that is near an object but not on it. But in DETR
+we have hundreds of queries, most of them must become background, and they
+must not interfere with the one that predicts the object: without NMS, these
+become duplicates.
+
+So we use the same idea to supervise also the boxes that should go away. For
+each ground truth box we add a \textbf{negative query}: a noised box with a
+higher noise, farther than $\lambda_1$ but within $\lambda_2$, supervised as
+``no object''. Positive and negative queries come in pairs.
+
+\begin{center}
+  \includegraphics[width=0.55\linewidth]{images/dino_contrastive_denoising.png}
+\end{center}
+
+Again, there is no Hungarian matching here: by construction we know which
+noised box has to reconstruct the ground truth and which one has to predict
+background. Out of the same ground truth box we create multiple supervisions,
+and we bootstrap also the parameters that take care of sending anchors to
+background, which is actually a lot of the work the decoder has to do.
+
+\paragraph{Mixed query selection.} It goes back to something we have already
+seen: doing things in stages is better. It is basically an RPN.
+\begin{itemize}
+    \item \textbf{Static queries} (DETR, DAB-DETR): the same anchors for
+      every image.
+    \item \textbf{Pure query selection} (two-stage Deformable DETR): the
+      encoder acts as an RPN. Some fully connected layers on top of the
+      encoder tokens predict a score, and the top-$K$ tokens initialize both
+      the anchors and the content of the queries.
+    \item \textbf{Mixed query selection} (DINO): now that we have really
+      separated the \textit{where} from the \textit{what}, only the
+      \underline{anchors} are initialized from the encoder, while the content
+      remains learnable. Indeed, a selected token may contain only a part of
+      an object, or several objects, so its feature is an ambiguous content
+      query.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/dino_mixed_query_selection.png}
+\end{center}
+
+So the anchors are not just learned, they are also influenced by the image:
+it is one more layer of correction of the prior, before the decoder starts.
+
+\paragraph{Look forward twice.} The third improvement is just a better
+gradient flow in the layer-by-layer refinement of the boxes, obtained by
+changing which tensors are detached: the loss of layer $i$ trains also layer
+$i-1$.
+
+\paragraph{Results.} Starting from DN-Deformable-DETR (43.4 AP), an optimized
+training recipe and the pure query selection of Deformable DETR already give
+a strong baseline (46.5): it was an overlooked idea in the literature, on
+which nobody had built. Then mixed query selection helps a bit (47.0), look
+forward twice helps a bit (47.4), and contrastive denoising helps a bit more
+(47.9).
+
+All these things combined converge very fast: in \textbf{12 epochs} DINO
+reaches 49.0 AP on COCO, more than what DETR reached in 500.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/dino_results.png}
+\end{center}
+
+DINO got all this attention because it was the first DETR-based detector to
+be state of the art on COCO. Not with these numbers, where YOLO was still
+better, but Transformers are very good at scaling up: with a larger backbone
+pre-trained on ImageNet-22K, and pre-training the detector on a larger
+dataset (Objects365) before fine-tuning on COCO, DINO achieves
+\textbf{63.2 AP}. So it was state of the art not in the standard COCO-only
+protocol, but in the unconstrained setting, where we can throw everything we
+want at the model.
+
+\subsubsection{Converging paths}
+
+Going back to the overview, we have really seen a \textbf{convergence}. DETR
+started as something radically different from CNN-based detectors and, step
+by step, we added back all the knowledge built with them: anchors and spatial
+priors are good (DAB-DETR), being two-stage is effective (Deformable DETR,
+DINO). The works that follow keep adding ideas taken from the CNN world:
+\begin{itemize}
+    \item \textbf{Co-DETR} keeps working on the loss, adding auxiliary losses
+      with one-to-many assignments (ATSS, Faster R-CNN heads) to improve the
+      supervision even more;
+    \item the real-time detectors (RT-DETR) introduce FPN-like necks.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_converging_paths.png}
+\end{center}
+
+At the same time, this line of work influenced the CNN-based detectors.
+Today's convolutional detectors (the YOLO family) use some attention in the
+architecture, are moving to NMS-free, one-to-one matching losses, and use
+extra branches only at training time, like DN-DETR and DINO. So we see the
+same structure on both sides, a matching part and a denoising or anchor-based
+part of the loss, and a lot of things are starting to look similar.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/od_where_to_go.png}
