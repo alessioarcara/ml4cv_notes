@@ -384,6 +384,9 @@ window.Quarto = {
   <li><a href="#limitations-of-detr" id="toc-limitations-of-detr" class="nav-link" data-scroll-target="#limitations-of-detr"><span class="header-section-number">3.4.1</span> Limitations of DETR</a></li>
   <li><a href="#deformable-detr" id="toc-deformable-detr" class="nav-link" data-scroll-target="#deformable-detr"><span class="header-section-number">3.4.2</span> Deformable DETR</a></li>
   <li><a href="#dab-detr" id="toc-dab-detr" class="nav-link" data-scroll-target="#dab-detr"><span class="header-section-number">3.4.3</span> DAB-DETR</a></li>
+  <li><a href="#dn-detr" id="toc-dn-detr" class="nav-link" data-scroll-target="#dn-detr"><span class="header-section-number">3.4.4</span> DN-DETR</a></li>
+  <li><a href="#dino" id="toc-dino" class="nav-link" data-scroll-target="#dino"><span class="header-section-number">3.4.5</span> DINO</a></li>
+  <li><a href="#converging-paths" id="toc-converging-paths" class="nav-link" data-scroll-target="#converging-paths"><span class="header-section-number">3.4.6</span> Converging paths</a></li>
   </ul></li>
   <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix"><span class="header-section-number">3.5</span> Appendix</a></li>
   </ul>
@@ -1239,7 +1242,10 @@ w_{mqk}\,W_m^V\,x(p_q+\Delta p_{mqk})\right)\]</span></p>
 </div>
 <section id="conditional-detr." class="level4 unnumbered">
 <h4 class="unnumbered anchored" data-anchor-id="conditional-detr.">Conditional DETR.</h4>
-<p>The separation was introduced incrementally, starting from this intermediate paper. To separate what and where we <u>concatenate</u> instead of summing: <span class="math display">\[q=c_q\,\|\,p_q,\qquad k=c_k\,\|\,p_k\]</span> For the keys, we concatenate the output of the encoder with the sinusoidal positional encoding. For the queries, the <em>what</em> is the decoder embedding, updated at every layer, while the <em>where</em> is built from the reference point that, as in Deformable DETR, is extracted from the learnable query <span class="math inline">\(o_q\)</span>, and then embedded with the same sine/cosine PE used for the encoder: <span class="math display">\[p_q=\lambda_{c_q}\odot PE(\sigma(MLP(o_q)))\]</span> where the Hadamard product with <span class="math inline">\(\lambda_{c_q}=MLP(c_q)\)</span> is a rescaling of each axis that depends on the content, the so-called <em>conditional spatial query</em> (CSQ).</p>
+<p>The separation was introduced incrementally, starting from this intermediate paper. To separate what and where we <u>concatenate</u> instead of summing: <span class="math display">\[q=c_q\,\|\,p_q,\qquad k=c_k\,\|\,p_k\]</span> For the keys, we concatenate the output of the encoder with the sinusoidal positional encoding. For the queries, the <em>what</em> is the decoder embedding, updated at every layer, while the <em>where</em> is built from the reference point that, as in Deformable DETR, is extracted from the learnable query <span class="math inline">\(o_q\)</span>, and then embedded with the same sine/cosine PE used for the encoder: <span class="math display">\[p_q=\lambda_{c_q}\odot PE(\sigma(MLP(o_q)))\]</span> where <span class="math inline">\(\lambda_{c_q}=MLP(c_q)\)</span> is an MLP which computes a <strong>scaling factor based on the content</strong>.</p>
+<p>Why this Hadamard product? The reference point alone only tells us roughly <em>where</em> the object is, and its embedding is the same whatever the object looks like. But a query has to attend to <u>different things</u> at <u>different scales</u>: a small object needs a narrow look around the reference point, a large one needs to reach its extremities, which are far from it. This information is not in the position, it is in the content.</p>
+<p>So we introduce a mechanism of <strong>modulation</strong> of the query: <span class="math inline">\(\lambda_{c_q}\)</span> processes the content and rescales each dimension of the positional embedding. In this way the <em>where</em> of the query is <u>conditioned</u> on the <em>what</em>, hence the name <em>conditional spatial query</em> (CSQ).</p>
+<p>Notice that the product is element-wise, i.e., a multiplication by a diagonal matrix: the content can only stretch or shrink each axis of the positional embedding, and cannot mix them, so the positional part remains a positional embedding.</p>
 <div class="center">
 <p><img src="../images/conditional_detr_queries.png" class="img-fluid" style="width:75.0%"></p>
 </div>
@@ -1255,6 +1261,7 @@ w_{mqk}\,W_m^V\,x(p_q+\Delta p_{mqk})\right)\]</span></p>
 <p><img src="../images/dab_detr_queries.png" class="img-fluid" style="width:75.0%"></p>
 </div>
 <p>This may seem a huge step back: are we back to anchors, with the same problems we had before? No, because these are <u>learnable anchors</u>, not predefined ones. They are not a prior we have to specify: they are learned end-to-end, in the same way as the learnable queries were. So we get the benefits of anchors, i.e., explicit spatial priors, without their downsides.</p>
+<p>So, all these improvements make the learnable queries <strong>better spatial priors</strong>: each query is now an explicit box, with a single mode and a scale, which is refined layer by layer, instead of a set of learned numbers with no clear spatial meaning.</p>
 </section>
 <section id="why-is-it-important-to-detach-content-and-position" class="level4 unnumbered">
 <h4 class="unnumbered anchored" data-anchor-id="why-is-it-important-to-detach-content-and-position">Why is it important to detach content and position?</h4>
@@ -1263,14 +1270,135 @@ w_{mqk}\,W_m^V\,x(p_q+\Delta p_{mqk})\right)\]</span></p>
 <div class="center">
 <p><img src="../images/positional_attention_maps.png" class="img-fluid" style="width:100.0%"></p>
 </div>
+</section>
+<section id="why-does-comparing-sines-and-cosines-produce-such-nice-attention-masks" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="why-does-comparing-sines-and-cosines-produce-such-nice-attention-masks">Why does comparing sines and cosines produce such nice attention masks?</h4>
+<p>The positional encoding of a position <span class="math inline">\(x\)</span> is an alternation of sines and cosines, where <span class="math inline">\(x\)</span> is rescaled by a constant <span class="math inline">\(c_j\)</span> that depends only on the position inside the vector: <span class="math display">\[PE(x)=\big[\sin(c_0x),\ \cos(c_0x),\ \sin(c_1x),\ \cos(c_1x),\ \dots,\
+\sin(c_{\frac d2-1}x),\ \cos(c_{\frac d2-1}x)\big]\]</span> Take now the encoding of the same position plus an offset, <span class="math inline">\(PE(x+\Delta x)\)</span>. In the dot product we sum the element-wise products, so we can reason on each sine/cosine pair. For the first one, remembering that <span class="math inline">\(\sin\alpha\sin\beta+\cos\alpha\cos\beta=\cos(\alpha-\beta)\)</span>: <span class="math display">\[\begin{aligned}
+&amp;\sin(c_0x)\sin(c_0(x+\Delta x))+\cos(c_0x)\cos(c_0(x+\Delta x))\\
+&amp;\qquad=\cos(c_0(x+\Delta x)-c_0x)=\cos(c_0\Delta x)
+\end{aligned}\]</span> and the same holds for every pair, so <span class="math display">\[PE(x)\cdot PE(x+\Delta x)=\sum_{j=0}^{\frac d2-1}\cos(c_j\Delta x)\]</span></p>
+<div class="center">
+<p><img src="../images/pe_dot_product.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>The dot product does not depend on <span class="math inline">\(x\)</span>, only on the offset, and it is a sum of cosines, i.e., of functions that have their maximum at zero. So <strong>the dot product of PEs has a maximum when the two positions are equal and reduces with their distance</strong>. This is why, once both positional parts are sine/cosine encodings, <span class="math inline">\(p_q^Tp_k\)</span> is a nice mask: it is maximum at the tokens whose position is the reference point of the query and decays around it. In Conditional DETR we compare points with points, so the mask decreases in the same way in every direction.</p>
+<p>How do we realize the modulation? We simply rescale the two terms, the one on <span class="math inline">\(x\)</span> by the width and the one on <span class="math inline">\(y\)</span> by the height of the anchor: <span class="math display">\[p_q^Tp_k=\big(PE(x)\cdot PE(x_k)\big)\frac{w_{ref}}{w}+
+\big(PE(y)\cdot PE(y_k)\big)\frac{h_{ref}}{h}\]</span> where <span class="math inline">\((x,y,w,h)\)</span> is the anchor, <span class="math inline">\((x_k,y_k)\)</span> the position of the key and <span class="math inline">\(w_{ref},h_{ref}=\sigma(MLP(c_q))\)</span> two more numbers computed from the content. If one side of the anchor is larger than the other, we get different scaling factors along the two directions, and the mask follows the prior: if we are looking for a horizontally elongated object, the mask is horizontally elongated.</p>
+<p>Notice that the explanation given for CSQ remains loose: if <span class="math inline">\(\lambda_{c_q}\)</span> were needed because the reference point does not know the scale of the object, here that we have <span class="math inline">\(w\)</span> and <span class="math inline">\(h\)</span> we should use them instead, but CSQ is still there. Why it works is not really clear, and this is room for improvement, or at least for understanding.</p>
 <p>In terms of results, DAB-DETR is not critical: it converges faster than DETR (50 epochs), but with a ResNet-50 the mAP is on par with DETR (42.2 against 42.0) and still below Deformable DETR (43.8); only the DAB-Deformable-DETR variant is marginally better than its counterpart (46.8 against 46.3). The key improvement is that we now have a <strong>clean interface</strong> for the next steps: queries are boxes explicitly flowing through the decoder, and we can exploit them to improve the supervision.</p>
 <div class="center">
 <p><img src="../images/dab_detr_results.png" class="img-fluid" style="width:100.0%"></p>
 </div>
+</section>
+</section>
+<section id="dn-detr" class="level3" data-number="3.4.4">
+<h3 data-number="3.4.4" class="anchored" data-anchor-id="dn-detr"><span class="header-section-number">3.4.4</span> DN-DETR</h3>
+<p>How do we use these boxes? The last step is <strong>denoising</strong>. Now the architecture is fixed (anchors as queries, with deformable attention in the mix): we do not work on the architecture anymore, we work on the <u>training protocol</u>.</p>
+<p>We return to the Hungarian loss. We like it, because it gives the nice behavior at test time where one query is responsible for one object, without NMS. But it makes training slower. We have already seen two reasons why training DETR is slow: the lack of a prior over the attention weights (Deformable DETR) and the bad spatial comparison between learned queries and sine/cosine encodings (DAB-DETR). Here is another one: the <strong>assignment of queries to ground truth boxes is unstable across epochs</strong>.</p>
+<div class="center">
+<p><img src="../images/dn_detr_unstable_matching.png" class="img-fluid" style="width:80.0%"></p>
+</div>
+<p>In an image we have a handful of objects, but 300 queries, so basically the space is full of boxes. Especially at the beginning of training, when we run the bipartite matching it may happen that at epoch <span class="math inline">\(t\)</span> query 2 is assigned to GT1, query 1 to GT2 and query 3 to background. Before seeing this image again we train on the full dataset, and the queries move a lot, not necessarily in ways related to this image. So at epoch <span class="math inline">\(t+1\)</span> the assignment may completely change: now query 1 is responsible for GT1, query 3 for GT2 and query 2 for background.</p>
+<p>The authors measure this with an <em>instability score</em> (IS), which counts how many ground truth boxes of an image are supervised by a different query with respect to the previous epoch. In the first epochs it is of the same order of magnitude as the average number of objects per image in COCO, i.e., almost all the objects swap query at every epoch.</p>
+<div class="center">
+<p><img src="../images/dn_detr_instability_plot.png" class="img-fluid" style="width:60.0%"></p>
+</div>
+<p>Why is this a bad thing? Because the <strong>supervision is confusing</strong>: the same query is assigned to different objects (or to none) in different epochs, so its regression target keeps changing. Now a query is an anchor, four numbers: sometimes we push them to the left, sometimes to the right, sometimes we make the box bigger, sometimes smaller. It takes much longer to converge than if we had a fixed assignment, which however is exactly what we do not want, otherwise we go back to the problem of how to assign anchors to objects.</p>
+<section id="denoising-as-an-auxiliary-task." class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="denoising-as-an-auxiliary-task.">Denoising as an auxiliary task.</h4>
+<p>The solution is to keep the Hungarian matching as it is, and to <u>add an additional set of queries</u> that we create ourselves and that we supervise by <strong>reconstruction of the ground truth</strong>. Since queries are now boxes, we can add other boxes built in a way we believe is good.</p>
+<div class="center">
+<p><img src="../images/dn_detr_scheme.png" class="img-fluid" style="width:90.0%"></p>
+</div>
+<p>So the decoder receives two parts:</p>
+<ul>
+<li><p>the <strong>matching part</strong>: the <span class="math inline">\(N\)</span> learnable anchor queries, supervised with Hungarian matching and the set loss, as in DETR and all the follow-ups;</p></li>
+<li><p>the <strong>denoising part</strong>: ground truth boxes with noise added. From the noised box the decoder has to produce the ground truth box we started from. Here <u>no matching is needed</u>: the assignment is implicit in the construction of the input, each noised query knows its target.</p></li>
+</ul>
+<p>How do we obtain the input of the denoising part?</p>
+<ul>
+<li><p><strong>Box noise</strong>: we shift the center, making sure that it never goes out of the original box, <span class="math inline">\(|\Delta x|&lt;\lambda\frac{w}{2}\)</span>, and we rescale the box, making it smaller or larger, with <span class="math inline">\(w\)</span> sampled in <span class="math inline">\([(1-\lambda)w,(1+\lambda)w]\)</span>. The same holds for <span class="math inline">\(y\)</span> and <span class="math inline">\(h\)</span>, and <span class="math inline">\(\lambda=0.4\)</span>.</p></li>
+<li><p><strong>Label noise</strong>: we do the same for the labels, because otherwise we would give too much information in input and create a too confident model. The <em>what</em> part of a denoising query is a <strong>label embedding</strong>, i.e., a set of learnable parameters associated with each class, which makes it a proper content embedding even more. For <span class="math inline">\(20\%\)</span> of the queries we flip the label, i.e., we input the wrong one, so the detector becomes robust to errors in its inputs.</p></li>
+</ul>
+<p>The nice part is that at inference time nothing of this happens: the denoising part is simply removed, we enter only with the <span class="math inline">\(N\)</span> learnable queries, exactly as before. Only the training has changed, at <strong>zero extra cost at inference</strong>.</p>
+</section>
+<section id="why-does-it-work" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="why-does-it-work">Why does it work?</h4>
+<p>There is one decoder, with one set of parameters shared by the two parts: the two losses are summed and backpropagated through the same layers. To bring down the denoising loss, the decoder has to become good at refining an anchor into the box of the object it is close to, which is exactly what it has to do also for the matching part. But the denoising part gives a <strong>consistent supervision</strong>: it is never the case that in one epoch the target is one object and in the next epoch another one. It always drives the improvement in the right direction.</p>
+</section>
+<section id="attention-mask." class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="attention-mask.">Attention mask.</h4>
+<p>If we just do this, without paying attention to what we are doing, it works poorly. The problem is that we are <u>giving away the answer</u>: in the decoder there is self-attention, where each query attends all the others, and the denoising queries carry the (noisy) ground truth. It is a big hint: the matching queries would simply learn to copy it, which is completely useless at test time, when there are no denoising queries. It is the same reason why in the Transformer decoder we do not want to look into the future. So we need an <strong>attention mask</strong> in self-attention.</p>
+<p>Moreover, we do not create just one noisy version of each ground truth box, but several. They are organized in <strong>groups</strong>: a group contains <u>one noised version</u> of every ground truth box of the image, so it looks like a normal set of predictions for that image, one query per object. With <span class="math inline">\(G\)</span> groups, every object gets <span class="math inline">\(G\)</span> different noisy boxes to denoise, i.e., more supervision from the same image. However, the same object appears once in every group: if a query could look at the other groups, it would see other noisy versions of its own target, and again it would be easier to exploit them than to look at the image. So each group must work in isolation.</p>
+<div class="center">
+<p><img src="../images/dn_detr_attention_mask.png" class="img-fluid" style="width:50.0%"></p>
+</div>
+<p>To sum up:</p>
+<ul>
+<li><p><strong>matching queries must not see the denoising keys</strong>: they only look at the matching part;</p></li>
+<li><p><strong>groups must not see each other</strong>;</p></li>
+<li><p>each group looks at itself and at the matching part. There is no harm in this: the matching part does not carry any ground truth information.</p></li>
+</ul>
+<p>This mask is key: without it, DN-Deformable-DETR goes from 43.4 to 24.0 AP.</p>
+<p>In terms of results, DN-DETR with a ResNet-50 reaches 44.1 AP in 50 epochs, +1.9 with respect to DAB-DETR, with the same architecture and the same inference cost: just by changing how the decoder is trained.</p>
+<div class="center">
+<p><img src="../images/dn_detr_results.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+</section>
+</section>
+<section id="dino" class="level3" data-number="3.4.5">
+<h3 data-number="3.4.5" class="anchored" data-anchor-id="dino"><span class="header-section-number">3.4.5</span> DINO</h3>
+<p>DINO stands for <em>DETR with Improved deNoising anchOr boxes</em>. It is basically everything we have seen so far, i.e., it merges <strong>Deformable DETR</strong> (attention), <strong>DAB-DETR</strong> (anchor queries) and <strong>DN-DETR</strong> (denoising), plus three improvements. It is a sort of “Faster R-CNN of DETRs”: after the whole evolution we settled on a recipe, and this is what people consider <em>the</em> DETR detector when we optimize for AP and not for real time.</p>
+<section id="contrastive-denoising-cdn." class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="contrastive-denoising-cdn.">Contrastive denoising (CDN).</h4>
+<p>This is the most important improvement. In DN-DETR, with a conservative <span class="math inline">\(\lambda\)</span>, the noisy version of a ground truth box is never too far away from it: DN-DETR only teaches to <em>refine</em> boxes that are close to an object. Nothing teaches to <em>reject</em> an anchor that is near an object but not on it. But in DETR we have hundreds of queries, most of them must become background, and they must not interfere with the one that predicts the object: without NMS, these become duplicates.</p>
+<p>So we use the same idea to supervise also the boxes that should go away. For each ground truth box we add a <strong>negative query</strong>: a noised box with a higher noise, farther than <span class="math inline">\(\lambda_1\)</span> but within <span class="math inline">\(\lambda_2\)</span>, supervised as “no object”. Positive and negative queries come in pairs.</p>
+<div class="center">
+<p><img src="../images/dino_contrastive_denoising.png" class="img-fluid" style="width:55.0%"></p>
+</div>
+<p>Again, there is no Hungarian matching here: by construction we know which noised box has to reconstruct the ground truth and which one has to predict background. Out of the same ground truth box we create multiple supervisions, and we bootstrap also the parameters that take care of sending anchors to background, which is actually a lot of the work the decoder has to do.</p>
+</section>
+<section id="mixed-query-selection." class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="mixed-query-selection.">Mixed query selection.</h4>
+<p>It goes back to something we have already seen: doing things in stages is better. It is basically an RPN.</p>
+<ul>
+<li><p><strong>Static queries</strong> (DETR, DAB-DETR): the same anchors for every image.</p></li>
+<li><p><strong>Pure query selection</strong> (two-stage Deformable DETR): the encoder acts as an RPN. Some fully connected layers on top of the encoder tokens predict a score, and the top-<span class="math inline">\(K\)</span> tokens initialize both the anchors and the content of the queries.</p></li>
+<li><p><strong>Mixed query selection</strong> (DINO): now that we have really separated the <em>where</em> from the <em>what</em>, only the <u>anchors</u> are initialized from the encoder, while the content remains learnable. Indeed, a selected token may contain only a part of an object, or several objects, so its feature is an ambiguous content query.</p></li>
+</ul>
+<div class="center">
+<p><img src="../images/dino_mixed_query_selection.png" class="img-fluid" style="width:75.0%"></p>
+</div>
+<p>So the anchors are not just learned, they are also influenced by the image: it is one more layer of correction of the prior, before the decoder starts.</p>
+</section>
+<section id="look-forward-twice." class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="look-forward-twice.">Look forward twice.</h4>
+<p>The third improvement is just a better gradient flow in the layer-by-layer refinement of the boxes, obtained by changing which tensors are detached: the loss of layer <span class="math inline">\(i\)</span> trains also layer <span class="math inline">\(i-1\)</span>.</p>
+</section>
+<section id="results." class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="results.">Results.</h4>
+<p>Starting from DN-Deformable-DETR (43.4 AP), an optimized training recipe and the pure query selection of Deformable DETR already give a strong baseline (46.5): it was an overlooked idea in the literature, on which nobody had built. Then mixed query selection helps a bit (47.0), look forward twice helps a bit (47.4), and contrastive denoising helps a bit more (47.9).</p>
+<p>All these things combined converge very fast: in <strong>12 epochs</strong> DINO reaches 49.0 AP on COCO, more than what DETR reached in 500.</p>
+<div class="center">
+<p><img src="../images/dino_results.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>DINO got all this attention because it was the first DETR-based detector to be state of the art on COCO. Not with these numbers, where YOLO was still better, but Transformers are very good at scaling up: with a larger backbone pre-trained on ImageNet-22K, and pre-training the detector on a larger dataset (Objects365) before fine-tuning on COCO, DINO achieves <strong>63.2 AP</strong>. So it was state of the art not in the standard COCO-only protocol, but in the unconstrained setting, where we can throw everything we want at the model.</p>
+</section>
+</section>
+<section id="converging-paths" class="level3" data-number="3.4.6">
+<h3 data-number="3.4.6" class="anchored" data-anchor-id="converging-paths"><span class="header-section-number">3.4.6</span> Converging paths</h3>
+<p>Going back to the overview, we have really seen a <strong>convergence</strong>. DETR started as something radically different from CNN-based detectors and, step by step, we added back all the knowledge built with them: anchors and spatial priors are good (DAB-DETR), being two-stage is effective (Deformable DETR, DINO). The works that follow keep adding ideas taken from the CNN world:</p>
+<ul>
+<li><p><strong>Co-DETR</strong> keeps working on the loss, adding auxiliary losses with one-to-many assignments (ATSS, Faster R-CNN heads) to improve the supervision even more;</p></li>
+<li><p>the real-time detectors (RT-DETR) introduce FPN-like necks.</p></li>
+</ul>
+<div class="center">
+<p><img src="../images/detr_converging_paths.png" class="img-fluid" style="width:100.0%"></p>
+</div>
+<p>At the same time, this line of work influenced the CNN-based detectors. Today’s convolutional detectors (the YOLO family) use some attention in the architecture, are moving to NMS-free, one-to-one matching losses, and use extra branches only at training time, like DN-DETR and DINO. So we see the same structure on both sides, a matching part and a denoising or anchor-based part of the loss, and a lot of things are starting to look similar.</p>
 <div class="center">
 <p><img src="../images/od_where_to_go.png" class="img-fluid" style="width:100.0%"></p>
 </div>
-</section>
 </section>
 </section>
 <section id="appendix" class="level2" data-number="3.5">
