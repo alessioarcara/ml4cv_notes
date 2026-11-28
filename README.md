@@ -1,7 +1,7 @@
-# Computer Vision Notes
+# Machine Learning for Computer Vision Notes
 
-Personal lecture notes on deep learning for computer vision, written in LaTeX
-during the computer vision courses at the University of Bologna.
+Personal lecture notes, written in LaTeX, for the Machine Learning for Computer
+Vision course at the University of Bologna.
 
 ## Contents
 
