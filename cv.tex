@@ -30,7 +30,7 @@
 A key difference between deep learning and traditional (shallow) machine
 learning lies in optimization. In machine learning, optimization is more like
 a black box you can trust -- the problem is usually convex, there is one
-global minimum, and well-known procedures can reliably reach it. As a results,
+global minimum, and well-known procedures can reliably reach it. As a result,
 optimization tends to produce stable results with little variance.
 
 In contrast, in deep learning, the optimization process itself can
@@ -40,7 +40,7 @@ The basic optimization algorithm we've encountered so far is \textbf{Gradient
 Descent}. In gradient descent we compute the gradient of the loss function
 with respect to the model parameters. The gradient points in the direction of
 the steepest ascent of the loss function. To minimize the loss, we move in the
-\textbf{opposite direction} of the gradient. While the gradient indicated
+\textbf{opposite direction} of the gradient. While the gradient indicates
 \textit{which way} to move, it does not specify \textit{how far} to move; this
 step size is controlled by a hyperparameter called the \textbf{learning rate}.
 
@@ -48,9 +48,9 @@ In \textbf{batch gradient descent}, the gradient is computed using the entire
 training dataset, which can be computationally prohibitive for large datasets.
 To address this, \textbf{stochastic gradient descent (SGD)} is used. In
 \textbf{mini-batch SGD}, the gradient is computed over a small, randomly
-selected subset (min-batch) of the training data rather than the full dataset.
+selected subset (mini-batch) of the training data rather than the full dataset.
 This yields a noisy approximation of the true gradient. When the mini-batch
-consists of a single data point (e.g., one image) the method is referred as
+consists of a single data point (e.g., one image) the method is referred to as
 \textbf{online SGD}.
 
 The SGD introduces several hyperparameters:
@@ -67,7 +67,7 @@ The SGD introduces several hyperparameters:
         Training is halted once performance on a validation set stops
         improving, which also serves as a form of regularization.
 
-    \item What should be  the size of the step we take, i.e. the learning rate?
+    \item What should be the size of the step we take, i.e. the learning rate?
 
     \item What is the optimal mini-batch size?
 
@@ -80,7 +80,7 @@ The SGD introduces several hyperparameters:
 \end{itemize}
 
 Although SGD is effective, it also has its limitations. One of the key
-challenges is that SGD performs well in "spherical" landscapes. But what does
+challenges is that SGD performs well in ``spherical'' landscapes. But what does
 this mean? 
 
 In the context of a convex loss function, where the curvature of the landscape
@@ -115,7 +115,7 @@ of a highly complex optimization process, which can obscure underlying issues.
 For instance, in the training curve, we often notice a sharp initial drop in
 loss followed by a very long period of slow improvement. This might prompt the
 idea of increasing the learning rate to speed up convergence, but doing so
-would be detrimental since will cause the model to diverge.
+would be detrimental since it will cause the model to diverge.
 
 \begin{center}
     \includegraphics[width=0.5\linewidth]{sgd_divergence}
@@ -126,8 +126,8 @@ us to use a smaller learning rate to prevent divergence, thereby increasing
 training time.
 
 A possible solution is to use \textbf{second-order methods}, such as
-\textbf{Netwon's optimization method}, which is derived from the root-finding
-Netwon method. Like gradient descent, it uses the first derivative to
+\textbf{Newton's optimization method}, which is derived from the root-finding
+Newton method. Like gradient descent, it uses the first derivative to
 understand the direction of steepest descent, but it also incorporates the
 \textbf{second derivative}, which captures the function curvature.
 
@@ -140,12 +140,12 @@ Notice that there is \textbf{no explicit learning rate} in this update rule.
 The intuition behind this comes from the \textbf{Taylor expansion of $f(x)$} around
 the point $x_t$:
 
-$$f(x_t+\Delta x)\approx f(x_t)+f'(x_t)\Delta x + \frac{1}{2} f''(x_t)\Delta
-x(\Delta x)^2$$
+$$f(x_t+\Delta x)\approx f(x_t)+f'(x_t)\Delta x + \frac{1}{2}
+f''(x_t)(\Delta x)^2$$
 
 Here, the Taylor expansion locally approximates $f(x)$ with a
 \textbf{parabola} around $x_t$. Instead of directly minimizing the original
-function, Netwon's method find the \textbf{minimum of this parabola}, which
+function, Newton's method finds the \textbf{minimum of this parabola}, which
 yields the update rule above when setting the derivative of the approximation
 to zero.
 
@@ -170,12 +170,12 @@ The term $\frac{1}{f''(x)}$ acts as an \textbf{adaptive learning rate},
 \end{figure}
 
 We still need to introduce the learning rate for non-quadratic functions. In
-this case, the update rule for the multivariate, non quadratic case becomes:
+this case, the update rule for the multivariate, non-quadratic case becomes:
 
-$$-lr H_{f}^{-1}(x_t)\nabla f(x_t)$$
+$$x_{t+1}=x_t-lr H_{f}^{-1}(x_t)\nabla f(x_t)$$
 
-The problem with using second-order methods is that, in the multivariate case
-, we need to divide by the second derivative -- that is, multiply by the
+The problem with using second-order methods is that, in the multivariate
+case, we need to divide by the second derivative -- that is, multiply by the
 inverse of the Hessian matrix $H_f$, which contains all possible second-order
 derivatives of a multivariate function:
 $$
@@ -192,8 +192,8 @@ H_f(\mathbf{x}) =
 \frac{\partial^2 f}{\partial x_k^2}(\mathbf{x})
 \end{bmatrix}
 $$
-For example, consider ResNet-50, which has approximately 22 million
-parameters. In this case, the Hessian would be a $22M\times22M$ matrix,
+For example, consider ResNet-50, which has approximately 25 million
+parameters. In this case, the Hessian would be a $25M\times25M$ matrix,
 requiring $O(k^2)$ memory to store and $O(k^3)$ operations to invert -- even
 with the most efficient algorithms. Since optimization is iterative, this
 inversion would need to be performed for every mini-batch, making it
@@ -206,10 +206,10 @@ Moreover, L-BFGS works well in batch optimization, but is highly sensitive to
 the noise introduced when computing stochastic gradients.
 
 However, these second-order methods give us an important hint: if we can
-somehow approximate or emulate the \textit{precondition} effect of the Hessian
+somehow approximate or emulate the \textit{preconditioning} effect of the Hessian
 -- that is, make the gradient more ``well-behaved'' -- in a cheaper and more
 efficient way, we can obtain some of the benefits of second-order methods
-without paying their full computationally cost.
+without paying their full computational cost.
 
 \paragraph{Critical points} are points where the gradient is zero, but they
 are not necessarily global minima -- they can also be saddle points or local
@@ -220,7 +220,7 @@ neural networks is difficult. In high-dimensional space, saddle points are
 much more common in the loss landscape than minima. Intuitively, when we pick
 directions at random, it's much more likely that some directions will increase
 the function's value while others will decrease it, rather than all directions
-leading to a decrease -- which makes finding true minima increasingly unlikely
+leading to an increase -- which makes finding true minima increasingly unlikely
 as dimensionality grows. After AlexNet, however, it's still not entirely clear
 whether saddle points actually pose a significant problem in practice or not.
 
@@ -238,13 +238,13 @@ instead, it will gradually turn as its existing momentum slows and the new
 forces act on it.
 
 If we can emulate this behavior in our optimization process, we can give the
-parameter updates some form of ``resistance'' of sudden directional changes,
+parameter updates some form of ``resistance'' to sudden directional changes,
 while still allowing them to accelerate along consistent, steep directions.
 
 This physical intuition -- giving the optimization some inertia -- is exactly
 what leads to the concept of
 \textbf{momentum}\footnote{\url{https://distill.pub/2017/momentum/}}, where we
-\textbf{memorize} a ``velocity'' term to SGD. Update rule becomes:
+\textbf{memorize} a ``velocity'' term in SGD. The update rule becomes:
 
 $$v^{(t+1)}=\mu v^{(t)}-lr\nabla L(\theta^{(t)})$$
 $$\theta^{(t+1)}=\theta^{(t)}+v^{(t+1)}$$
@@ -256,16 +256,16 @@ The parameter $\mu\in[0,1)$ is the momentum coefficient:
     \item For $\mu > 0$, $v^{(t+1)}$ contains a weighted average of the
         previous steps 
 
-        $\{-lr\nabla L(\theta^{(0)})\},\ldots,-lr\nabla
-        L(\theta^{(t-1)})$.
+        $\{-lr\nabla L(\theta^{(0)}),\ldots,-lr\nabla
+        L(\theta^{(t-1)})\}$.
 \end{itemize}
 
 Intuitively, if in two consecutive gradients, one is pointing to the left and
 one to the right, they partially cancel out, reducing oscillations. At the
-same same time, if the gradient direction is consistent, the update doesn't
+same time, if the gradient direction is consistent, the update doesn't
 depend only on the current gradient but also on the accumulated previous ones,
 so the motion accelerates. This means we move faster toward the minimum while
-dampening oscillations. Moreover, momentum also mitigate the impact of noise
+dampening oscillations. Moreover, momentum also mitigates the impact of noise
 in stochastic gradient estimates by keeping a more consistent direction across
 mini-batches.
 
@@ -338,7 +338,7 @@ In practice, however, we approximate this curvature information from the
 gradients themselves. The magnitude of each gradient component provides an
 indication of how steep the loss is along that dimension. When we
 \underline{consistently} observe large gradients for certain parameters, their
-learning rates are decreases; when gradients remain small, the learning rates
+learning rates are decreased; when gradients remain small, the learning rates
 can be increased.
 
 \paragraph{AdaGrad.} AdaGrad is the first method to introduce that idea. Like
@@ -383,7 +383,7 @@ progress, even if the parameters are still far from the optimum.
 \end{center}
 
 \paragraph{RMSProp.} 
-We can fix AdaGrad problem by \textbf{discounting the history} -- gradually
+We can fix AdaGrad's problem by \textbf{discounting the history} -- gradually
 forgetting older gradient values that are less relevant to the current
 dynamics.
 
@@ -414,13 +414,13 @@ information.
 \end{center}
 
 Although RMSProp moves smoothly through the canyons of the loss landscape, it
-behave like plain SGD near the bottom. This happens because, in regions where
+behaves like plain SGD near the bottom. This happens because, in regions where
 the gradient is small but consistent, the method lacks a mechanism to overcome
 such flat areas. Momentum provides exactly that mechanism.
 
 We are considering only the magnitudes of the gradients, not their directions.
 When we introduce the gradient direction, momentum becomes valuable because
-valuable because when successive gradients disagree, they partially cancel
+when successive gradients disagree, they partially cancel
 out, dampening oscillations; when they agree, they reinforce each other,
 accelerating convergence.
 
@@ -433,7 +433,7 @@ add it back in.
 \paragraph{ADAM (ADAptive Moments).}
 
 Adam extends RMSProp by also maintaining a running average of the gradients
-(a momentum like term) and trying so to get the best of both worlds:
+(a momentum-like term), thus trying to get the best of both worlds:
 
 We define two moving averages:
 $$g^{(t+1)}=\beta_{1}g^{(t)}+(1-\beta_1)\nabla L(\theta^{(t)})$$
@@ -451,11 +451,11 @@ iteration:
 $$
 \begin{aligned}
     g^{(1)}&=\beta_1g^{(0)}+(1-\beta_1)\nabla L(\theta^{(0)})\\
-           &=\beta_10+(1-\beta_1)\nabla L(\theta^{(0)})
+           &=\beta_1\cdot0+(1-\beta_1)\nabla L(\theta^{(0)})\\
            &=(1-\beta_1)\nabla L(\theta^{(0)})
 \end{aligned}
 $$
-Since $\beta_1,\beta_2$ are lose to 1 (e.g. 0.9 and 0.999), the factors
+Since $\beta_1,\beta_2$ are close to 1 (e.g. 0.9 and 0.999), the factors
 $1-\beta_1$ and $1-\beta_2$ are small. So in the very first steps, both
 $g^{(t)}$ and $s^{(t)}$ are very small, even if the gradient is large.
 
@@ -529,18 +529,18 @@ valid. The following is a synthetic example illustrating this behavior.
     \centering
     \caption{\textit{In high-dimensional spaces, intuition from 2D or 3D breaks
         down.}\\
-        \textit{Left} -- As dimensionality increases, the volume of a hypersphere shrink
-      rapidly compared to its enclosing hypercube. By 20 dimension, the
-      hypersphere volume is about $10^{-8}$ that of that cube, even though it
+        \textit{Left} -- As dimensionality increases, the volume of a hypersphere shrinks
+      rapidly compared to its enclosing hypercube. By 20 dimensions, the
+      hypersphere volume is about $10^{-8}$ that of the cube, even though it
       still touches all sides.\\
-      \textit{Right} -- The geometric construction start in 2D with a square of side 4, dived
+      \textit{Right} -- The geometric construction starts in 2D with a square of side 4, divided
       into four smaller squares. In each smaller square, draw a blue circle of
       diameter 2, tangent to the sides. These four circles leave a small gap at the
       center. A yellow circle is then placed in the middle, tangent to all four blue
       circles.\\
       As dimensionality increases, this inner hypersphere grows: in 4D it matches
       the outer ones, in 9D it reaches the hypercube sides, and in higher
-      dimensions it event extends beyond the hypercube. This construction reveals
+      dimensions it even extends beyond the hypercube. This construction reveals
       how distances and volumes behave unexpectedly in high dimensions.}
 \end{figure}
 
@@ -566,17 +566,17 @@ However, this equivalence between $l_2$ regularization and weight decay holds
 only for plain SGD.
 
 In Adam, when we include $l_2$ regularization directly in the loss, the
-regularization is also \textbf{effected} by Adam internal mechanisms -- such
+regularization is also \textbf{affected} by Adam's internal mechanisms -- such
 as the exponential moving averages of the first and second moments -- meaning
 that it no longer behaves as true weight decay. So, there is no guarantee that
 the regularization will have the intended effect, as it becomes entangled with
-Adam update process.
+Adam's update process.
 
 The AdamW optimizer addresses this problem by \textit{decoupling} weight decay
 from the adaptive update. Instead of adding the regularization term to the
 loss, AdamW first performs the standard Adam step using only the task loss
 $L_{task}$. Then, after the parameter update, it subtracts a portion of the
-weights. In this way, it effectively restoring the intended behavior of weight
+weights. In this way, it effectively restores the intended behavior of weight
 decay.
 
 \begin{center}
@@ -584,7 +584,7 @@ decay.
 \end{center}
 
 \paragraph{Muon.}
-a recent optimizer that combines \textbf{momentum} with a form of
+Muon is a recent optimizer that combines \textbf{momentum} with a form of
 \textbf{gradient preconditioning}, but without using adaptive learning rates. 
 
 It employs the \textit{Newton--Schulz 5-step iteration} to approximate the
@@ -635,7 +635,7 @@ Muon performs slightly better than standard SGD momentum in every case tested.
   \includegraphics[width=\linewidth]{images/optimizers_active_area_research.png}
 \end{center}
 
-Optimization remains an active of research in deep learning.
+Optimization remains an active area of research in deep learning.
 
 When aiming for SOTA performance on benchmarks such as ImageNet, the
 literature shows that the best results with CNNs are typically obtained using
@@ -650,7 +650,7 @@ be very important.
 
 \begin{figure}[!ht]
   \includegraphics[width=\linewidth]{images/learned_optimizer.png}
-  \caption{Another fascinating direction is that of \textbf{learned optimizers} -- a meta-learning approach where a neural network is trained to approximate an optimizer. In this setup, the networks learns how to update model parameters through two loops: an \textit{inner loop}, where it optimizes a model, and an \textit{outer loop}, where the optimizer is trained. The optimizer learns from data generated during training.}
+  \caption{Another fascinating direction is that of \textbf{learned optimizers} -- a meta-learning approach where a neural network is trained to approximate an optimizer. In this setup, the network learns how to update model parameters through two loops: an \textit{inner loop}, where it optimizes a model, and an \textit{outer loop}, where the optimizer is trained. The optimizer learns from data generated during training.}
 \end{figure}
 
 \cleardoublepage
@@ -667,8 +667,8 @@ On the ImageNet-1K dataset, the error rate is typically reported using the
 top-5 metric -- meaning the image is considered correctly if the correct label
 appears among the model's five highest-confidence predictions.
 
-These error rates can be difficult to reproduce precisely, since researcher
-often employ extensive techniques such as running the model mulitple times on
+These error rates can be difficult to reproduce precisely, since researchers
+often employ extensive techniques such as running the model multiple times on
 the same image and averaging the results, or using ensembles of models to
 achieve best accuracy.
 
@@ -687,7 +687,7 @@ The model can be divided into three main components:
         resolution of the input to bring the computational cost (FLOPs) under
         control.
     \item \textbf{Body:} Composed of a stack of Inception modules.
-    \item \textbf{Head:} Included a \textit{Global Average Pooling} that
+    \item \textbf{Head:} Includes a \textit{Global Average Pooling} that
         averages each feature map spatially, producing a single scalar per
         channel. The resulting vector (one value per channel) is then passed
         through a fully connected layer to produce the final class logits.
@@ -697,10 +697,10 @@ This general architecture pattern is still widely used today, with later
 models mainly differing in how the body is structured.
 
 The \textbf{Inception module} processes an input activation through multiple
-parallel paths. All branches outputs produce outputs of the same spatial
+parallel paths. All branches produce outputs of the same spatial
 dimensions, which are concatenated along the depth dimension. This
 multi-branch design gives SGD more flexibility to learn features of different
-scale simultaneously, without having to commit to one kernel size.
+scales simultaneously, without having to commit to one kernel size.
 
 To control the computational cost, Inception makes extensive use of $1\times1$
 convolutions -- both before larger convolutions and after pooling layers.
@@ -722,15 +722,15 @@ Instead, in ResNet the authors tried to keep the architecture regular, similar
 to VGG, where the model name indicates the number of trainable layers.
 
 \begin{itemize}
-    \item The networks uses the same modules with fixed hyperparameters
-    \item It uses stem layers and global average pooling as in GoogleLeNet.
+    \item The network uses the same modules with fixed hyperparameters
+    \item It uses stem layers and global average pooling as in GoogLeNet.
 \end{itemize}
 
 The main body consists of a series of residual blocks, organized in \textbf{four
 stages}:
 \begin{itemize}
     \item At the start of each stage, the spatial resolution is halved, and
-        the number of channels is double in the first layer of that stage.
+        the number of channels is doubled in the first layer of that stage.
     \item Each block repeats the same basic structure:
         \begin{itemize}
             \item \texttt{Conv3x3} $\to$ \texttt{BN} $\to$ \texttt{Relu}
@@ -833,7 +833,7 @@ block. To do this, we fix one parameter (e.g., $G$) and solve for the other
 ResNeXt achieves this by using \textbf{group convolutions}. In a standard
 conv, we have an input activation where each kernel processes all input
 channels. In contrast, \textbf{group convolutions} divide the input activation
-in group, and each kernel operates only on a \textbf{subset} of the input
+into groups, and each kernel operates only on a \textbf{subset} of the input
 channels.
 
 \begin{center}
@@ -858,7 +858,7 @@ rarely need to combine all of them simultaneously.
 
 \paragraph{Equivalent formulation}
 
-Given that each ResNeXt block can be reformulated as follows:
+Each ResNeXt block can be reformulated as follows:
 
 \begin{itemize}
     \item \textbf{Last} \texttt{conv1x1}:
@@ -937,7 +937,7 @@ Given that each ResNeXt block can be reformulated as follows:
 
         These are \texttt{conv1x1} applied to the same activation. This can be
         viewed as a single \texttt{conv1x1} that produces $G$ times more
-        output channels, which can then be splitted afterward.
+        output channels, which can then be split afterward.
     
         \begin{center}
             \includegraphics[width=\linewidth]{images/res_next_eq_formulation2_1.png}
@@ -982,13 +982,13 @@ standard ResNet/ResNeXt, this module introduces a sort of
 reweights the channels within each block.
 It computes scaling factors for the input activations -- one for each channel.
 
-It consists of two main operations:
+It consists of three main operations:
 \begin{itemize}
     \item \textbf{Global average pooling} to obtain a channel-wise vector.
     \item A \textbf{2-layer MLP} with a non-linearity (\texttt{Relu}) that:
         \begin{itemize}
             \item first \textbf{compresses} the channels by a ratio $r$
-                (usually a $r=16$),
+                (usually $r=16$),
             \item then \textbf{expands} them back to the original size.
         \end{itemize}
     \item A \textbf{sigmoid} activation that outputs channel-wise scaling
@@ -1045,7 +1045,7 @@ compresses them back. The expansion and the compression are controlled by an
 \textbf{expansion ratio} $t$. To keep the computational cost under control,
 the inner \texttt{conv3x3} is a \textbf{depthwise conv}.
 
-It has also been argues that applying \texttt{Relu} in the compressed domain
+It has also been argued that applying \texttt{Relu} in the compressed domain
 is not optimal, since it can cause information loss in low-dimensional
 manifolds. With inverted residual blocks, the compressed domain is
 \textbf{outside} the block, so the \texttt{Relu} after the summation is
@@ -1092,7 +1092,7 @@ The results show that a \textbf{Wide ResNet-50} with a factor of $k=2$
 actually outperforms much deeper models, including \textbf{ResNet-152}.
 Interestingly, the wider model is not only more accurate but also slightly
 faster, since it has fewer sequential layers and uses better GPU
-parallelization. (so even if the same flops, a shallower network is faster)
+parallelization. (so, for the same FLOPs, a shallower network is faster)
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/wide_resnet.png}
@@ -1117,8 +1117,8 @@ maximize performance?
   \includegraphics[width=\linewidth]{images/model_scaling.png}
 \end{center}
 
-Increasing any of dimensions in isolation the accuracy gain scaling quickly
-plateau around 80\%, as shown below.
+When any single dimension is scaled in isolation, the accuracy gain quickly
+plateaus around 80\%, as shown below.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/single_dimension_scaling.png}
@@ -1160,9 +1160,9 @@ This happens because:
 \begin{itemize}
     \item Increasing \textbf{depth} adds more layers $\to$ FLOPs scale
         linearly with $d$.
-    \item Increasing \textbf{width} doubles both input and output channels
+    \item Increasing \textbf{width} multiplies both input and output channels by $w$
         $\to$ FLOPs scale quadratically with $w$.
-    \item Increasing \textbf{resolution} doubles both height and width $\to$
+    \item Increasing \textbf{resolution} multiplies both height and width by $r$ $\to$
         FLOPs scale quadratically with \(r\).
 \end{itemize}
 
@@ -1183,7 +1183,7 @@ Here, $\alpha,\beta,\gamma \geq 1$ because we are scaling up.
 The values of these constants are found by running a \textbf{grid search} when
 $\phi=1$.
 
-Once these factors are found, they can be reused for larger $\phi$ values vto
+Once these factors are found, they can be reused for larger $\phi$ values to
 continue scaling efficiently.
 
 \begin{figure}[!ht]
@@ -1202,7 +1202,7 @@ know \textit{why} the architecture works, only that it does.
 
 Interestingly, NAS found that some inverted residual blocks perform better
 with \texttt{conv5x5}, kind of going back to the \textit{Inception} world,
-where hyperparameters didn't have clear meaning but were chosen because the
+where hyperparameters didn't have clear meaning but were chosen because they
 gave the best validation results. NAS does the same: it simply finds what
 works best. It also found that adding SE modules everywhere was beneficial.
 
@@ -1224,10 +1224,10 @@ to learn them
 
 In NAS, we have two neural networks:
 \begin{itemize}
-    \item \textbf{A controller network}, often a RNN, which sequentially
+    \item \textbf{A controller network}, often an RNN, which sequentially
         outputs the hyperparameters that define a candidate architecture.
     \item \textbf{A child network}, which corresponds to the architecture
-        proposed by controller.
+        proposed by the controller.
 \end{itemize}
 
 The NAS process works as follows:
@@ -1237,7 +1237,7 @@ The NAS process works as follows:
     \item The architecture is built, trained and evaluated on a validation
         set.
     \item The resulting accuracy is used as a \textbf{reward} signal.
-    \item This reward is fed back into the controlled, which is optimized
+    \item This reward is fed back into the controller, which is optimized
         using \textbf{reinforcement learning} (policy gradients).
 \end{enumerate}
 
@@ -1249,7 +1249,7 @@ settings, where we want to maximize several often competing metrics, such as
 combining latency (e.g., collected from a simulator) and accuracy. In such
 cases, it is very hard for humans to balance manually.
 
-However, NAS, is extremely expensive, often requiring years of GPU time to
+However, NAS is extremely expensive, often requiring years of GPU time to
 complete. Moreover, the resulting architectures and the trained controller are
 usually highly specialized for the specific condition of the search -- such as
 the hardware platform used -- making it difficult to generalize the findings
@@ -1263,9 +1263,9 @@ or extract guiding design principles.
 
 As an alternative to NAS, the RegNet approach (Regular Networks) aims to
 discover good neural architectures through analysis and structured
-exploration, rather than fully automated search procedure.
+exploration, rather than a fully automated search procedure.
 
-Even if we still spend years of GPU time, the goal  is not to find a single
+Even if we still spend years of GPU time, the goal is not to find a single
 ``best'' architecture tied to a specific setup, but rather to extract general
 principles for network design.
 
@@ -1323,7 +1323,7 @@ With this tool, they can test many hypotheses in a sound and quantitative way.
 The analysis of the RegNetX design space revealed several insights that
 diverge from current network design practices:
 \begin{itemize}
-    \item Increasing depth beyond \~20 blocks ($\approx$ 60 layers) does not
+    \item Increasing depth beyond $\sim$20 blocks ($\approx$ 60 layers) does not
         lead to further performance improvements.
     \item The best-performing models use a bottleneck ratio of 1.0,
         effectively removing the bottleneck entirely.
@@ -1333,8 +1333,8 @@ diverge from current network design practices:
         increase error.
 \end{itemize}
 
-When enhanced with Squeeze-and-Excitation (SE) modules, the resulting are
-called ResNetY.
+When enhanced with Squeeze-and-Excitation (SE) modules, the resulting models are
+called RegNetY.
 
 When compared to EfficientNet:
 \begin{itemize}
@@ -1376,8 +1376,8 @@ by Google with a heavily tuned setup).
                 list of known categories (i.e., a \textit{closed-world}
                 setting).
             \item \textbf{Bounding box}\footnote{Bounding boxes are a \textbf{coarse approximation} of object extent -- they
-often include unwanted background pixels.}: $BB_j=[x_i,y_i,w_j,h_j]$ 
-                where $x_j,w_j\in[0,W-1]$ are the box center coordinates, and
+often include unwanted background pixels.}: $BB_j=[x_j,y_j,w_j,h_j]$ 
+                where $x_j\in[0,W-1]$ and $y_j\in[0,H-1]$ are the box center coordinates, and
                 $w_j,h_j$ are the width and height.
 
                 Both the coordinates and dimensions are \textbf{continuous
@@ -1405,7 +1405,7 @@ In standard object detection, bounding boxes are \textbf{axis-aligned}. In
 requiring an additional predicted value to represent the \textbf{rotation
 angle}.
 
-Object detection if more complex than image classification:
+Object detection is more complex than image classification:
 \begin{itemize}
     \item The number of detected objects varies from image to image, which
         requires special handling in the model design.
@@ -1460,7 +1460,7 @@ required by the task.
 FPs, and they inherently conflict with one another:
 
 \begin{itemize}
-    \item To detect all object of interest, we aim for a high recall:
+    \item To detect all objects of interest, we aim for a high recall:
         $$\text{Recall}=\frac{TP}{\#GT\ boxes}$$
     \item To avoid detecting ``false'' objects, we aim for a high precision:
         $$\text{Precision}=\frac{TP}{\# detections}$$
@@ -1468,7 +1468,7 @@ FPs, and they inherently conflict with one another:
 
 Each of these is trivial on its own. If we focus only on one, it's easy to
 exploit: we could output a huge number of boxes to maximize recall, or
-outputting nothing to maximize the precision (since a 0/0 case is defined as
+output nothing to maximize the precision (since a 0/0 case is defined as
 1). Our goal is to have a detector that maximizes both simultaneously.
 
 \begin{center}
@@ -1483,7 +1483,7 @@ boxes with scores above a given threshold, we can compute the corresponding
 recall and precision for each subset. When we plot these values, we get the
 \textbf{precision-recall curve}.\footnote{Recall either increases or stays the
 same as the confidence threshold is lowered. Since the denominator--the total
-number of ground-truth objects-- is fixed, adding more detection can only
+number of ground-truth objects-- is fixed, adding more detections can only
 increase or maintain the recall value.}
 
 \begin{center}
@@ -1495,7 +1495,7 @@ usually want a single number to compare different detectors. This number is
 the \textbf{Average Precision (AP)}, which is the area under the PR curve.
 Ideally, a perfect detector would have its PR curve coincide with a square of
 side length 1 (i.e., both precision and recall equal to 1), and AP quantifies
-how close a detector performance come to this utopia.
+how close a detector's performance comes to this utopia.
 
 \begin{center}
   \includegraphics[width=0.5\linewidth]{images/aupr.png}
@@ -1538,7 +1538,7 @@ This rewards detectors that perform well in both object detection and
 
 Because COCO mAP involves multiple averages (over IoU, classes and confidence
 thresholds), even small differences in mAP can correspond to significant
-qualitative differences in how the bounding boxes look like, so it's also
+qualitative differences in what the bounding boxes look like, so it's also
 important to visually inspect the results.
 
 In real-world applications, precision constraints may be imposed. For example,
@@ -1590,14 +1590,14 @@ misclassified by the previous ones.
 At \textbf{test time}, however, the weak learners can be evaluated in
 parallel. Each weak learner produces a prediction that is weighted by its
 corresponding coefficient $a_j$; the final decision is made by summing these
-weighed predictions.
+weighted predictions.
 
-AdaBoost is essentially hyperparameter-free algorithm, except for the number
+AdaBoost is an essentially hyperparameter-free algorithm, except for the number
 of weak learners $M$. This number is typically chosen based on performance on
 a validation set or computational constraints.
 
 At the beginning, all training samples are assigned equal weights
-$w^{(i)=\frac{1}{N}}$. These weights form a probability mass function (PMF),
+$w^{(i)}=\frac{1}{N}$. These weights form a probability mass function (PMF),
 meaning they sum to 1.
 
 For each weak learner $j = 1, \dots, M$, a classifier $WL_j$ is trained using
@@ -1736,7 +1736,7 @@ $$
 I_{int}(i,j)=\sum_{i'\leq i,j'\leq j}I(i',j')
 $$
 This representation allows us to compute the sum of pixel intensities within
-any rectangular in \text{constant time}.
+any rectangular in \textbf{constant time}.
 
 \begin{center}
   \includegraphics[width=0.5\linewidth]{images/integral_images_1.png}
@@ -1763,7 +1763,7 @@ costly for real-time performance, especially given the hardware constraints at
 the time.
 
 Object detection is inherently an imbalanced problem: in most images,
-approximately 99\% of the windows correspond to background, and only about 1%
+approximately 99\% of the windows correspond to background, and only about 1\%
 contain a face. Moreover, many image patches are trivial to classify as
 non-face.
 
@@ -1774,12 +1774,12 @@ non-face.
 This observation leads to the next key innovation of Viola–Jones:
 \textbf{Cascade}. The cascade explicitly exploits the fact that, in an image,
 objects (such as faces) appear far less frequently than background regions.
-For example, in a $640\times480$, the number of possible $24\times24$ sliding
+For example, in a $640\times480$ image, the number of possible $24\times24$ sliding
 windows is:
 $$
-(640-24+1)\times(480-24+1)=617*457\approx282,000
+(640-24+1)\times(480-24+1)=617\times457\approx282,000
 $$
-Among these ~282,000 patches, typically only a few actually contain faces.
+Among these $\sim$282,000 patches, typically only a few actually contain faces.
 This means that the vast majority of computation is wasted evaluating many
 features on background regions.
 
@@ -1801,8 +1801,8 @@ when a stage outputs NO FACE, we want to trust that decision and safely
 discard the patch.
 
 For example, the classifier using only the two features presented above, can
-rejects about 60\% non-faces windows in an image without discarding faces and
-very limited computation.
+reject about 60\% of non-face windows in an image without discarding faces and
+with very limited computation.
 
 Training becomes slower because it is sequential: each stage depends on the
 results of the previous one. The procedure is the following:
@@ -1881,13 +1881,13 @@ $\lambda$ is used to balance the two.
 
 A first attempt to generalize an object localization network to object
 detection is to train the network on windows and then apply it in a
-sliding-window fashion over the image. However, this approach present several
+sliding-window fashion over the image. However, this approach presents several
 challenges.
 
 First, we need to introduce a \textit{background}\footnote{When the
 ground-truth class for a window is background, the localization loss is not
 computed} class to handle windows that do not contain any object. However,
-this immediately leads to a heavily class imbalance problem, since the vast
+this immediately leads to a heavy class imbalance problem, since the vast
 majority of windows correspond to background. As a result, the way minibatches
 are constructed becomes critical: we must ensure a sufficient number of
 positive samples in each minibatch. While negative samples can be randomly
@@ -1900,11 +1900,11 @@ becomes impractical due to the huge number of windows it must evaluate.
 To solve this, researchers sought to reduce the number of candidate boxes by
 using non-learned algorithms designed to generate ``region proposals''. A
 prime example of this is \textbf{Selective Search}. Its goal is to identify
-manageable number of regions (e.g., 2000) that are \textbf{likely} to contain
+a manageable number of regions (e.g., 2000) that are \textbf{likely} to contain
 an object.
 
-Selective Search operates using a bottom-up approach. It begins by over
-segmenting the image into many small, highly uniform regions known as
+Selective Search operates using a bottom-up approach. It begins by
+over-segmenting the image into many small, highly uniform regions known as
 \textbf{superpixels}. From there, the algorithm iteratively aggregates these
 superpixels based on similarity scores calculated from color, texture, and
 size. The two most similar regions are grouped together, and new similarity
@@ -1944,7 +1944,7 @@ observations:
 \begin{itemize}
     \item We want larger boxes to move their centers more than smaller ones
         for the same predicted value. If the network predicts a shift, we
-        scale that shift by the box own width and height. This makes the
+        scale that shift by the box's own width and height. This makes the
         learning process \textit{scale-invariant}, meaning the network doesn't
         have to learn different ``strengths'' of movement for different object
         sizes.
@@ -1955,10 +1955,10 @@ observations:
         start. To handle this, we use \textit{log-space scaling} for the width
         and height.
 
-        The predicted correction ($\Delta \hat{w},\Delta \hat{h}$) are passed
+        The predicted corrections ($\Delta \hat{w},\Delta \hat{h}$) are passed
         through an exponential function. This ensures that:
         \begin{itemize}
-            \item If the networks predicts 0, then $\exp(0)=1$, and the box
+            \item If the network predicts 0, then $\exp(0)=1$, and the box
                 size remains unchanged.
             \item Positive predictions result in an increase in size.
             \item Negative predictions result in a reduction.
@@ -1982,7 +1982,7 @@ $$
 Selective Search proposals are responsible for predicting specific
 ground-truth objects during training:
 \begin{itemize}
-    \item \textit{Positive samples}: we implemented ``\textit{nearness}''
+    \item \textit{Positive samples}: we implement a ``\textit{nearness}''
         criterion using the IoU metric. For each Selective Search box, we find
         the ground-truth box with the \textbf{most overlap}. If the IoU
         between the proposal and this ground-truth is above a threshold, the
@@ -2018,14 +2018,14 @@ image}. For each proposal, we look at the features computed in this activation
 map and extract them using an operation called \textbf{RoI Pool}. This
 extracts a representation of a fixed size, which is necessary because
 variable-sized region proposals cannot be fed directly into the fully
-connected layers (\texttt{fc6+fc7}) to remain compatible. These layers act as
+connected layers (\texttt{fc6+fc7}). These layers act as
 a small per-region network to output class and bounding box predictions.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/fast_rcnn.png}
 \end{center}
 
-The RoI Pool layer begins projects the region corner coordinates onto the
+The RoI Pool layer begins by projecting the region corner coordinates onto the
 activation map. Since the resulting coordinates are floating-point numbers,
 they must be converted to integers by rounding them (``snapping'') to align
 with the feature map grid. While this seems like an innocent operation, it
@@ -2043,12 +2043,12 @@ displacement of 20 pixels in the original image.
 
 The output spatial dimensions (e.g., $H_o\times W_o=3\times3$) are
 hyperparameters. To determine them, we must look at the architecture of the
-network subsequent fully connected layer (e.g., \texttt{fc6} in AlexNet) and
+network's subsequent fully connected layer (e.g., \texttt{fc6} in AlexNet) and
 ensure that the flattened size of our RoI Pool output matches the number of
 input neurons that the layer expects.
 
 Once the output size $H_o\times W_o$ is fixed, the proposal region is divided
-into a grid cells of that size. Since the region dimensions $H_r\times W_r$
+into a grid of cells of that size. Since the region dimensions $H_r\times W_r$
 are rarely perfectly divisible by the output dimensions, the grid cells are
 divided somewhat unevenly using an approximate procedure. For each grid cell,
 we apply \textit{max pooling} to extract a single value.
@@ -2077,10 +2077,10 @@ regression.
 
 If we take the L2 loss, it grows with the square of the error. When we have
 hard-to-classify examples, they act as outliers and give rise to very high
-values in the loss. It is a nice thing to have when we are closing to zero,
+values in the loss. It is a nice thing to have when we are close to zero,
 because the network is forced to focus on the small remaining errors. However,
 when we have outliers, they generate massive gradients that can overwhelm the
-rest of the training signal. We do not want tot focus on these outliers, and
+rest of the training signal. We do not want to focus on these outliers, and
 that is the main idea behind the Huber loss.
 
 The idea is simple: when we are far from zero, we stop using the L2 loss and
@@ -2133,12 +2133,12 @@ as a starting point. The network only needed to \textit{refine} existing
 bounding boxes rather than generate them from nothing. However, in Faster
 R-CNN, these external proposals no longer exist. 
 
-To simplify the RPN job, we use \textbf{Anchors}--prespecified, a
-\textit{priori} bounding boxes that serve as starting points. Instead of
+To simplify the RPN job, we use \textbf{Anchors}--prespecified,
+\textit{a priori} bounding boxes that serve as starting points. Instead of
 solving object detection from nothing, the RPN learns to \textbf{correct}
 these anchors. These priors are defined based on:
 \begin{itemize}
-    \item \textit{Aspect ratios}: to handle square horizontal, or vertical
+    \item \textit{Aspect ratios}: to handle square, horizontal, or vertical
         shapes.
     \item \textit{Scales}: to handle small, medium and large objects. 
 \end{itemize}
@@ -2182,7 +2182,7 @@ overlap:
         sample--meaning it is responsible for predicting that object--if
         either of the following conditions is met:
         \begin{itemize}
-            \item \textit{High overlap}: The anchor has an $\text{Io}U > 0.7$ with any GT box.
+            \item \textit{High overlap}: The anchor has an $\text{IoU} > 0.7$ with any GT box.
             \item \textit{Highest overlap (Fallback)}: If no anchor meets the
                 0.7 threshold for a specific ground-truth, we assign the
                 anchor with the highest available IoU overlap to ensure that
@@ -2305,7 +2305,7 @@ those activations can be specialized:
 
 So now, the output of our feature extractor is no longer a single activation
 map, but a pyramid of activations. All these maps have the same number of
-channels, but the number of pixels doubles at every level of the pyramid (as
+channels, but the spatial resolution doubles at every level of the pyramid (as
 we go down).
 
 We run the RPN on each of those activations independently. Since we have a
@@ -2318,7 +2318,7 @@ $P_3$, why not just extract features from $P_3$ for the next step?
 Remember that the RPN warps the anchor to fit the object better. Even if we
 start from a medium-sized anchor on $P_3$, the resulting proposal might be
 much smaller than the anchor and end up being tiny. Thus, there is a rule to
-reassign the output of the RPN to a  different level of pyramid for the next
+reassign the output of the RPN to a  different level of the pyramid for the next
 step.
 
 \begin{center}
@@ -2352,7 +2352,7 @@ ways:
 
 \begin{enumerate} 
     \item \textbf{Predict C+1 scores:} We treat ``background'' as its own
-        class (common in SSD or RetinaNet). 
+        class (common in SSD). 
     \item \textbf{Predict C scores plus an Objectness score}: We only proceed
         to look at the C class channels if this objectness score is
         sufficiently high (i.e., we threshold or rank boxes based on it)
@@ -2415,7 +2415,7 @@ indicate clear evolutionary progress.
 Despite this fragmentation, most innovations introduced in computer vision
 eventually find their way into the YOLO family. In this sense, YOLO models
 often act as a convergence point for ideas developed elsewhere, rather than a
-sources of entirely novel concepts.
+source of entirely novel concepts.
 
 Currently, Ultralytics actively maintains and develops the YOLO family. Their
 focus is not necessarily on proposing new architectural innovations, but
@@ -2464,7 +2464,7 @@ negatives--regions that are difficult to distinguish from objects. This
 cascade naturally mitigates class imbalance.
 
 One-stage detectors, on the other hand, predict objects densely over the
-image. They produces $K\times H\times W$ predictions, where $K$ is the number
+image. They produce $K\times H\times W$ predictions, where $K$ is the number
 of anchors per spatial location. This means that training requires supervision
 for an enormous number of predictions, the vast majority of which correspond
 to the background. Although one could randomly sample a minibatch (typically
@@ -2475,7 +2475,7 @@ Why not train on all predictions? The problem is that easy negatives, while
 easy, do not yield exactly zero loss. Given that there can be tens or hundreds
 of thousands of such examples, their cumulative contribution to the loss --
 and therefore to the gradient -- dominates training. The resulting gradient
-points in the direction that the reduces the loss on these easy examples,
+points in the direction that reduces the loss on these easy examples,
 instead of focusing on the hard negatives that are misclassified. In a sense,
 \underline{easy negatives overwhelm training}, leading to suboptimal models
 that are less effective at discriminating between positive and negative
@@ -2499,7 +2499,7 @@ negative examples} in training, discarding many predictions. RetinaNet
 addresses this limitation by attempting to supervise all boxes, solving the
 problem of overwhelming easy negatives by working at the \textbf{loss level}.
 
-The binary cross-entropy (BCE) loss is defines as
+The binary cross-entropy (BCE) loss is defined as
 $$
 BCE(p,y)=\begin{cases}
     -\ln(p) & \text{if }y=1\\
@@ -2530,7 +2530,7 @@ foreground or background. However, as shown in the figure above, even
 well-classified examples have \textbf{non-negligible loss}, which is not so
 different from that completely misclassified examples. As a result, if all
 predictions are supervised, these easy examples dominate the total loss. This
-explain why training on l negative examples without any modification would
+explains why training on all negative examples without any modification would
 fail.
 
 \begin{center}
@@ -2580,7 +2580,7 @@ $$WBFL(p_t)=-\alpha_t(1-p_t)^\gamma\ln p_t$$
 But how do we extend this to multi-class? In object detection, we don't treat
 it as a multi-class problem. Modern object detectors instead handle it as a
 \textbf{multi-label classification} problem. In this setting, we no longer
-have $C$ mutually exclusive classes; rather, we have $C$ indipendent labels,
+have $C$ mutually exclusive classes; rather, we have $C$ independent labels,
 and each label can be associated freely to a sample.
 
 Because of this, we \textbf{cannot use softmax}, which enforces mutual
@@ -2603,7 +2603,7 @@ The classification loss for the $j$-th box in the $i$-th image becomes the sum
 of $C$ binary focal loss terms, i.e.\ $C$ independent binary classification
 problems:
 $$
-L_{cls}(s^{(i,j),y^{(i,j)}})=\sum_{k=1}^{C}WBFL(\sigma^{(s_k^{i,j})},y_k^{i,j})
+L_{cls}(s^{(i,j)},y^{(i,j)})=\sum_{k=1}^{C}WBFL(\sigma(s_k^{(i,j)}),y_k^{(i,j)})
 $$
 Here $y^{(i,j)}$ is a vector of zeros and ones (not necessarily a one-hot
 encoding, since there may be more than one 1). Therefore, we do not need a
@@ -2646,7 +2646,7 @@ initialization}, which can significantly influence early training dynamics.
 
 When we know the dataset is imbalanced, we don't want to waste a significant
 number of iterations just for the model to learn the class distribution. We
-can explicitly tell our model about the imbalance by correcting setting the
+can explicitly tell our model about the imbalance by correctly setting the
 \textbf{biases of the heads}.
 
 Why is this necessary? At the beginning of the training, the heads are
@@ -2687,7 +2687,7 @@ iterations simply learning the correct bias level.
 
 One major drawback of both RPN-based methods and one-stage detectors is the
 use of anchors. While anchors simplify the learning process by providing
-predefined set of priors, they have several limitations.
+a predefined set of priors, they have several limitations.
 
 First, anchors are typically not very elongated and represent a rather
 brute-force approach to object detection: a large number of boxes with
@@ -2821,8 +2821,8 @@ $$
 The additional term $(1-Y_{xyc})^\beta$, which depends on the ground truth
 rather than on the prediction, reduces the loss contribution around the object
 centers. For pixels far away from any center, $Y_{xyc}=0$, so the modulating
-factor is $(1-0)^{\beta}=1$ and has no effect. Where it does have an effect in
-on the pixels created by the Gaussian, where the ground-truth values lies
+factor is $(1-0)^{\beta}=1$ and has no effect. It does have an effect
+on the pixels created by the Gaussian, where the ground-truth value lies
 between 0 and 1.
 
 This term explicitly tells the model not to focus on those artificially
@@ -3002,7 +3002,7 @@ the flattened sequence to preserve spatial information.
 
 A predefined hyperparameter $N$ specifies the maximum number of objects that
 the model can predict per image. This value is typically set according to the
-maximum number of objects in a image observed in the dataset, with $N=100$
+maximum number of objects in an image observed in the dataset, with $N=100$
 being a common choice. The model learns $N$ object queries, each represented
 as a vector of dimension $d$. These queries serve as inputs to the Transformer
 decoder and act as queries in the cross-attention layers, attending to the
@@ -3078,7 +3078,7 @@ is only about one point of AP: what really matters is to have positions.
 \paragraph{Hungarian loss}
 
 Suppose we have $N=4$ predictions produced by DETR. Each prediction consists
-of a vector of class logits and a bounding box. The set of possible classes
+of a vector of class logits and a bounding box. The possible classes
 are \textit{elephant}, \textit{person}, and a special \textit{no-object}
 class.
 
@@ -3098,11 +3098,11 @@ L_{match}(\hat{y}_i,y_j)=\begin{cases}-\hat{p}_i(c_j)+L_{box}(\hat{b}_i,b_j)
     0 & \text{otherwise}
 \end{cases}
 $$
-For \underline{non-background target}, the matching cost consists of two
+For \underline{non-background targets}, the matching cost consists of two
 terms: (i) a classification cost, corresponding to the probability of the
 correct class $c_j$ in the predicted probability vector $\hat{p}_i$, and (ii)
 a bounding-box cost $L_{box}$, which measures the discrepancy between the
-predicted and ground-truth boxes (e.g., using $l_1$ distance and/or generalize
+predicted and ground-truth boxes (e.g., using $l_1$ distance and/or generalized
 IoU).
 
 For \underline{background targets}, the matching cost is zero. Since the cost
@@ -3128,12 +3128,12 @@ This is a \textbf{bipartite matching problem}: given two sets of equal
 cardinality, we want to find the optimal assignment that minimizes a global
 cost. Formally, the optimal permutation is
 $$
-\sigma^{*}=\text{argmin}_{\sigma}\sum{i=1}^N L_{match}(\hat{y}_{\sigma(i)},y_i)
+\sigma^{*}=\text{argmin}_{\sigma}\sum_{i=1}^N L_{match}(\hat{y}_{\sigma(i)},y_i)
 $$
 The optimal assignment $\sigma^{*}$ can be computed using the
 \textbf{Hungarian algorithm}. Although its computational complexity is
 $O(N^3)$, this is not prohibitive in practice because the number of objects
-$N$ is relatively small. However , this procedure must be performed
+$N$ is relatively small. However, this procedure must be performed
 independently for every image in the minibatch.
 
 Once $\sigma^{*}$ is obtained, it is used to compute the training loss:
@@ -3248,7 +3248,7 @@ possible and then try to outperform it. }
 In terms of results, DETR shows better performance on large objects, while
 Faster R-CNN with FPN performs better on small objects. On COCO, the overall
 AP is comparable between the two methods. This behavior is expected, since
-Faster R-CNN relies on a FPN. This naturally raises the question: what happens
+Faster R-CNN relies on an FPN. This naturally raises the question: what happens
 if we integrate an FPN into DETR? This idea is explored in subsequent
 iterations of the model.
 
@@ -3274,7 +3274,7 @@ have three weaknesses. Most follow-up works can be read as a fix for one of
 them.
 \begin{enumerate}
     \item \textbf{Slow convergence}: it takes forever to train. Faster R-CNN
-      needs 12-36 epochs (and already gives good results after some tens of
+      needs 12-36 epochs (and already gives good results after a few of
       them), while DETR needs 500 epochs and does not produce anything
       reasonable until the very end. The main hypothesis is that, at the
       beginning, the object queries and the encoder are randomly initialized,
@@ -3599,8 +3599,9 @@ anchors are used in two more ways:
     \item \textbf{Layer-by-layer update}: as in the iterative refinement of
       Deformable DETR, every decoder layer predicts
       $\Delta(x,y,w,h)$ and the anchor is updated for the next layer. So the
-      positional part of the queries changes at every layer, while DETR and
-      Conditional DETR use the same embedding in all layers. Updating an
+      positional part of the queries changes at every layer, while DETR uses
+      the same embedding, and Conditional DETR the same reference point, in
+      all layers. Updating an
       anchor is easier than updating a high-dimensional learnable query that
       mixes several modes.
     \item \textbf{Width and height modulated attention}: the positional
@@ -3651,8 +3652,9 @@ makes sense for that anchor.
 \end{center}
 
 In terms of results, DAB-DETR is not critical: it converges faster than DETR
-(50 epochs), but the mAP is only marginally better than DETR and Deformable
-DETR. The key improvement is that we now have a \textbf{clean interface} for
+(50 epochs), but with a ResNet-50 the mAP is on par with DETR (42.2 against 42.0) and still
+below Deformable DETR (43.8); only the DAB-Deformable-DETR variant is
+marginally better than its counterpart (46.8 against 46.3). The key improvement is that we now have a \textbf{clean interface} for
 the next steps: queries are boxes explicitly flowing through the decoder, and
 we can exploit them to improve the supervision.
 
@@ -3748,7 +3750,7 @@ class to every pixel.
 %africa, south america,
 %and that's important because the difference in signs
 
-\paragraph{Metric.} We borrow a metric by object detection, specifically the
+\paragraph{Metric.} We borrow a metric from object detection, specifically the
 Intersection over Union (IoU), but applied at the \underline{pixel level} for
 semantic segmentation.
 
@@ -3805,7 +3807,7 @@ These sequences were recorded, generating a dataset of 100K diverse poses.
   \includegraphics[width=\linewidth]{images/kinect_data_collection.png}
 \end{center}
 
-However, The 100k poses dataset does not cover the full range of possible
+However, the 100k poses dataset does not cover the full range of possible
 poses. To achieve invariance to camera pose, body shape, and size, the
 researchers simulated data by creating synthetic models with diverse shapes,
 genders, and ages. By creating these synthetic bodies, they constructed an
@@ -3844,7 +3846,7 @@ feature values.
 \end{center}
 
 \paragraph{Random forests.} Decision trees and random forests were used to
-segment the depth map in Kinect. While decision trees good due to their
+segment the depth map in Kinect. While decision trees are good due to their
 ability to handle non-linear data and lack of requirement for normalization,
 they are inherently unstable classifiers. Small perturbations in the training
 data can lead to significantly different trees.
@@ -3858,7 +3860,7 @@ predictions are averaged (represented by the red dot), and if they are
 uncorrelated—that is, they make different types of errors—the overall error of
 the ensemble approaches zero as more trees are added. Since decision trees are
 inherently unstable, the resulting trees are likely to differ significantly,
-with the well-place hope that their errors will be uncorrelated.
+with the well-placed hope that their errors will be uncorrelated.
 
 \begin{figure}
     \center
@@ -3874,7 +3876,7 @@ with the well-place hope that their errors will be uncorrelated.
 \end{figure}
 
 However, if the dataset contains a strongly predictive feature, all the trees
-are likely to focus on it, resulting in similar split. This reduces the
+are likely to focus on it, resulting in similar splits. This reduces the
 diversity among the trees. To address this, random forests introduce an
 additional source of randomness by selecting a \underline{random subset of
 features at each split}. By dropping a certain percentage of features, the
@@ -3889,7 +3891,7 @@ due to their following properties:
         parallel.
     \item \textbf{Ease of hyperparameter tuning}: they are robust to
         hyperparameter\\ choices, making them easy to optimize.
-    \item \textbf{Interpretability}: they proving insights into the data
+    \item \textbf{Interpretability}: they provide insights into the data
         through feature importance and contributions across all trees.
 \end{itemize}
 
@@ -3936,7 +3938,7 @@ alternative is the Dice loss, which is closely related to the IoU.
   \includegraphics[width=\linewidth]{images/semantic_segmentation_sliding_window.png}
 \end{center}
 
-\paragraph{Fully Connected Network (FCN).} To efficiently compute the
+\paragraph{Fully Convolutional Network (FCN).} To efficiently compute the
 segmentation output, the backbone should be run only once. When applied to the
 full image, the backbone generates activations with significantly more
 channels than the input but at a much lower spatial resolution.
@@ -3962,7 +3964,7 @@ mismatch in both spatial resolution and the number of channels?
 
 \begin{itemize}
     \item To recover fine-grained, full resolution outputs from the coarse
-        spatial resolution, we need to perform \textbf{upsampling operation}.
+        spatial resolution, we need to perform an \textbf{upsampling operation}.
         Upsampling methods include nearest-neighbor interpolation, which
         creates a ``Minecraft-like'' blocky effect, and bilinear
         interpolation, which introduces some blurring.
@@ -3999,8 +4001,8 @@ details and improved results.
 To improve the output further, we can also incorporate logits from stage $L-2$
 (stride 8) using the same strategy: gradual upsampling and addition to the
 logits of the previous stage, followed by a final upsampling step. While
-strides of 32,16 and 8 are beneficial, further incorporating stages was not,
-as they contains low-level features at those stages, producing more noise than
+strides of 32,16 and 8 are beneficial, incorporating further stages was not,
+as they contain low-level features, producing more noise than
 useful signal.
 
 \begin{center}
@@ -4083,9 +4085,9 @@ this purpose.
 
 One downside of transposed convolution is that in image transformation tasks,
 other than segmentation, it can create visible checkerboard artifacts. These
-artifacts our due to the nature of how transposed convolutions work: some
-pixels are directly the result by the of one stride kernel, others are
-interpolated by the summation of two kernels. For image transformation tasks
+artifacts are due to the nature of how transposed convolutions work: some
+output pixels are the result of a single kernel placement, while others are
+obtained by summing two overlapping kernels. For image transformation tasks
 where checkerboard artifacts are undesirable, a simple non-learned upsampling
 method is typically used, followed by a standard convolution (also known as a
 \textbf{resize
@@ -4112,7 +4114,7 @@ convolutions are used for further feature refinement.}.
 \begin{itemize}
     \item Each activation from a stage in the encoder is connected to the
         corresponding resolution in the decoder via skip connections. These
-        connections in U-Net use the \underline{concatenation} instead of
+        connections in U-Net use \underline{concatenation} instead of
         summation (as in FCNs), although it doesn't matter too much in
         practice.     
     \item In the original U-Net implementation, \textit{valid} convolutions
@@ -4151,7 +4153,7 @@ When classifying a pixel, two key dimensions come into play:
   \includegraphics[width=\linewidth]{images/what_vs_where.png}
 \end{center}
 
-Stacking multiple 3×3 convolutional layers increases the receptive field by
+Stacking multiple $3\times3$ convolutional layers increases the receptive field by
 two pixels with each additional layer. While this method effectively enlarges
 the receptive field, it quickly becomes computationally expensive.
 
@@ -4185,7 +4187,7 @@ number of FLOPs remains the same as that of standard convolutions.
 \begin{mdframed}
     
 By stacking dilated convolutions with \textit{exponentially increasing
-dilation rate} $r_l=2^l$, the receptive field grows exponentially with the
+dilation rate} $r_l=2^{l-1}$, the receptive field grows exponentially with the
 number of layers, while the \textit{number of parameters grows linearly}, and
 \textit{resolution is not reduced}. At level $l$ the receptive field of an
 activation is given by:
@@ -4272,9 +4274,9 @@ bilinear upsampling by a factor of 4.
 \end{center}
 
 Semantic segmentation does not differentiate between different instances of
-the same class. On the other hand, object detection identified distinct
+the same class. On the other hand, object detection identifies distinct
 instances of classes but represents their shapes only roughly using bounding
-boxes. The overlap between these tasks, instance detection, is the need to
+boxes. The overlap between these tasks, instance segmentation, is the need to
 find and separate individual objects (as in object detection) while also
 providing segmentation masks for their silhouettes (as in semantic
 segmentation).
@@ -4289,7 +4291,7 @@ To achieve instance segmentation, there are two main approaches:
 
 Historically, most early methods followed the bottom-up approach. However, the
 introduction of \textbf{Mask R-CNN} demonstrated that a top-down approach
-could be highly effective for instance detection.
+could be highly effective for instance segmentation.
 
 \begin{mdframed}
     When bounding boxes fail to accurately represent the shapes of objects,
@@ -4304,10 +4306,10 @@ The following is a recap of how Faster R-CNN operates:
     \item A backbone feature extractor processes the full image, producing a
         feature pyramid with activations at multiple levels.
     \item A Region Proposal Network (RPN) operates on each level of the
-        pyramid to generate proposal, associating proposals with the
+        pyramid to generate proposals, associating proposals with the
         appropriate pyramid level based on their size.
     \item For each proposal, a fixed-size representation is extracted using
-        the Region of Interest (RoI) pooling layer, which crops and wraps
+        the Region of Interest (RoI) pooling layer, which crops and warps
         convolutional features in the proposal.
     \item These features are then processed by a per-region network to
         compute:
@@ -4319,7 +4321,7 @@ The following is a recap of how Faster R-CNN operates:
 Mask R-CNN extends Faster R-CNN with two modifications:
 \begin{enumerate}
    \item It introduces a new branch for predicting segmentation masks for each
-       proposals. This branch is implemented as a small FCN.
+       proposal. This branch is implemented as a small FCN.
    \item It replaces the RoI Pooling layer with the \textbf{RoI Align layer}.
 \end{enumerate}
 
@@ -4356,7 +4358,7 @@ level. An error of 16 pixels can make the mask completely off. Furthermore,
 the way RoI pooling handles different areas within the sub-regions isn't ideal as well for
 pixel-level accuracy.
 
-The \textbf{RoI Align} avoids snapping coordinates to integer, instead
+The \textbf{RoI Align} avoids snapping coordinates to integers, instead
 maintaining floating-point coordinates. To compute a fixed-size output, the
 proposal region is divided into \underline{regular} sub-regions that align
 with the output grid. For each sub-region, a predefined number of sampling
@@ -4374,7 +4376,7 @@ neighboring pixels, effectively emulating a continuous spatial representation.
 
 Starting with a fixed-size representation, a small FCN is used to predict a
 binary mask for each class, with a resolution of $28\times28$. In this case,
-proposals ideally corresponds to one object. This means we only need to
+proposals ideally correspond to one object. This means we only need to
 determine whether each pixel belongs to the object (foreground) or not
 (background), rather than assigning a class to every pixel. This is done using
 a sigmoid function to turn scores into probabilities, followed by
@@ -4394,10 +4396,10 @@ with softmax.
         tensor.
     \item At \underline{training time}, the ground-truth class is used to
         supervise only the channel corresponding to that class. In other
-        words, only the predicted mask $\hat{m}^{c_{GT}}$ corresponding to the
-        correct class $c_{GT}$ contributes to the loss.
+        words, only the predicted mask $\hat{m}^{c^{GT}}$ corresponding to the
+        correct class $c^{GT}$ contributes to the loss.
         $$L_{mask}(\theta;c^{GT},m^{GT})=\frac{1}{28\times28}\sum_{u=0}^{27}\sum_{v=0}^{27}BCE(\hat{m}^{c^{GT}}_{u,v},m_{u,v}^{GT})$$
-        Here, Binary cross-entropy is used, as this is a binary classification
+        Here, binary cross-entropy is used, as this is a binary classification
         problem.
 \end{itemize}
 
@@ -4482,22 +4484,23 @@ to handle all kinds of segmentation.
 
 Mask classification is particularly well-suited for transformers. In DETR, the
 features extracted by the backbone from the input image are reframed into a
-sequence of shape $N\times d$, where $N$ is a hyperparameter that determines
-the maximum number of objects that can be detected in an image. These features
-are used as keys and values for cross-attention, alongside $N$ queries.
+sequence of tokens of dimension $d$. These features are used as keys and
+values for cross-attention, alongside $N$ queries, where $N$ is a
+hyperparameter that determines the maximum number of objects that can be
+detected in an image.
 
 The decoder processes these $N$ queries in parallel, producing $N$ outputs
 simultaneously. For DETR, these outputs represent object categories and
-bounding boxes. In contrast, \textbf{MaskFormer} produces outputs object
-classes and corresponding binary masks. Queries that do no correspond to any
+bounding boxes. In contrast, \textbf{MaskFormer} outputs object
+classes and corresponding binary masks. Queries that do not correspond to any
 object are assigned a ``no object'' label by the model.
 
-\let\thefootnote\relax\footnotetext{Unlike DETR, which computes assignment
+\begingroup\let\thefootnote\relax\footnotetext{Unlike DETR, which computes assignment
     costs using bounding boxes, MaskFormer uses masks for assignments.
     Furthermore, MaskFormer does not enforce mutual exclusivity among mask
     predictions, as this has been found to be empirically beneficial. The
 $L_{mask}$ component of the loss is a combination of focal loss and dice loss.
-For more details, see \url{https://arxiv.org/pdf/2107.06278}}
+For more details, see \url{https://arxiv.org/pdf/2107.06278}}\endgroup
 
 To achieve this: (1) a fully connected layer outputs $N\times(C+1)$
 probabilities for all the queries (where $C+1$ includes the ``no object''
@@ -4515,7 +4518,7 @@ decoder outputs \textbf{pixel embeddings}, represented by $E$-channel features
 that describe each pixel.
 
 The decoder outputs $N\times E$ \textbf{mask embeddings} through an MLP,
-describing the masks. The mask embeddings are matched with the pixels
+describing the masks. The mask embeddings are matched with the pixel
 embeddings via a \textbf{dot} product along the $E$-dimension. This outputs a
 tensor of shape $N\times \frac{H}{S_{out}}\times \frac{W}{S_{out}}$, where
 $S_{out}$ is the stride at the output resolution. This dot product result is
@@ -4546,7 +4549,7 @@ for each class).
 
 MaskFormer showed that a single architecture could handle all segmentation
 tasks. However, it lags behind when compared to specialized architectures
-tailored for specific tasks, especially in scenarios involving in small
+tailored for specific tasks, especially in scenarios involving small
 objects where its performance is weaker. Training it is also hard and requires
 costly hardware, such as a minimum of 32 GB of VRAM to process a single image.
 
@@ -4555,8 +4558,8 @@ costly hardware, such as a minimum of 32 GB of VRAM to process a single image.
 \end{center}
 
 \paragraph{Mask2Former.} Mask2Former, the second iteration of MaskFormer,
-addressed its predecessor limitations and gets significantly improved
-performances. Its key changes include: 
+addressed its predecessor's limitations and achieves significantly better
+performance. Its key changes include: 
 \begin{itemize}
     \item It improves small object detection by attending to features at
         different resolutions within the pixel decoder, rather than relying
@@ -4666,7 +4669,7 @@ cannot be determined reliably from stereo alone. One possible solution during
 data acquisition is to pair the RGB camera with another sensor, such as LiDAR
 or a Time-of-Flight camera. 
 
-Still, what we obtain from these sensors is still a measurement from another
+What we obtain from these sensors is still a measurement from another
 device. It is not true ground truth -- it is as close as we can get, but it
 still contains noise and errors. Moreover, the depth provided by these sensors
 is usually sparse and often has a different resolution compared to the RGB
@@ -4818,7 +4821,7 @@ To solve these problems we use \textbf{inverse (backward) mapping}:
 
 This solution works, but there is an important issue.
 
-If we train the model in this way, it would rely on right disparity map that
+If we train the model in this way, it would rely on the right disparity map that
 is not available at inference time, making it useless in practice. 
 
 Therefore, we must do the \underline{opposite}:
@@ -4946,7 +4949,7 @@ for each pixel.
     \includegraphics[width=\linewidth]{images/monodepth_lr_variant.png}
 \end{center}
 
-The architecture was a UNet with stride convolutions and without pooling (back
+The architecture was a UNet with strided convolutions and without pooling (back
 then it was UNet). They didn’t use up-convolutions like transposed
 convolutions, but just bilinear upsampling followed by convolutions, because
 the Distill paper highlighted checkerboard artifacts that the disparity
@@ -5148,7 +5151,7 @@ distance metrics}.
 
 If we extract the tensor just before the classification head of an image
 classification network, we obtain a \underline{compressed} vector referred to
-as an \textbf{embedding}. By performing a nearest neightbor search on these
+as an \textbf{embedding}. By performing a nearest neighbor search on these
 embeddings, we can find semantically similar images as neighbors.
 
 \begin{center}
@@ -5216,7 +5219,7 @@ With a classification loss:
     \item Distances between instances of different classes can become arbitrarily small.
 \end{itemize}
 
-So \underline{pretrained networks for classification may not be optimal choice for this
+So \underline{pretrained networks for classification may not be an optimal choice for this
 task}.
 
 In any recognition problem, there is an associated verification problem
@@ -5231,9 +5234,9 @@ unusual about it.
 
 \subsection{Losses}
 
-\paragraph{Contrastive loss.} The naive way to constructing the loss for
+\paragraph{Contrastive loss.} The naive way of constructing the loss for
 metric learning is to directly map the definition of metric learning into the
-loss. Given $d=(x^{(i)},x^{(j)})=\lVert f(x^{(i)})-f(x^{(j)}))\rVert_2$, then
+loss. Given $d(x^{(i)},x^{(j)})=\lVert f(x^{(i)})-f(x^{(j)})\rVert_2$, then
 the loss can be defined as:
 
 $$L(f(x^{(i)}),f(x^{(j)}))=\begin{cases}\lVert f(x^{(i)})-
@@ -5266,13 +5269,13 @@ $$
 =y^{(i,j)}\lVert f(x^{(i)})-f(x^{(j)})\rVert_2^2+(1-y^{(i,j)})\max(0,m-\lVert
 f(x^{(i)})-f(x^{(j)})\rVert_2)^2
 $$
-Additionally, \textbf{a positive margin} $m^+$ can be introduces to the
+Additionally, \textbf{a positive margin} $m^+$ can be introduced to the
 positive branch to prevent intra-class from collapsing to the same points.
 
-\textbf{indirectly} by reasoning over pairs of images. In contrast, the
-\paragraph{Triplet loss.} The contrastive loss achieves what we want triplet
+\paragraph{Triplet loss.} The contrastive loss achieves what we want
+\textbf{indirectly} by reasoning over pairs of images. In contrast, the triplet
 loss addresses this more \textbf{directly} by considering a triplet of
-images--an anchor, a positive and a negative-- better fulfilling both
+images--an anchor, a positive and a negative--better fulfilling both
 requirements simultaneously. While the contrastive loss can either pull
 positive pairs closer or push negative pairs farther apart, the triplet loss
 does both simultaneously, resulting in a more effective and easier-to-learn
@@ -5282,7 +5285,7 @@ $$\lVert f(P)-f(A)\rVert_2^2<\lVert f(N)-f(A)\rVert_2^2$$
 
 However, embeddings are not perfect, and some negative samples may fall within
 the region defined by the anchor. This can lead to less robust results.
-Moreover , this formulation is also prone to collapse. To address this, a
+Moreover, this formulation is also prone to collapse. To address this, a
 margin is introduced to enforce a stronger separation:
 
 $$\lVert f(P)-f(A)\rVert_2^2+m<\lVert f(N)-f(A)\rVert_2^2$$
@@ -5334,7 +5337,7 @@ positive-to-anchor distance and the positive-to-anchor distance plus the
 margin.
 
 Using \textit{hard negatives} for training might seem beneficial, however,
-empirical trials shows that including such examples often leads to unstable
+empirical trials show that including such examples often leads to unstable
 training. This can be because hard negatives might be mislabeled due to
 imperfections in the dataset or because the images are of such low quality
 that they become unrecognizable. Consequently, pursuing hard negatives proves
@@ -5360,9 +5363,9 @@ embedding size for efficient representation.
 
 \begin{figure}
     \center 
-    \label{fig:facenet_architecture}
     \includegraphics[width=\linewidth]{images/facenet_architecture.png}
     \caption{FaceNet architecture}
+    \label{fig:facenet_architecture}
 \end{figure}
 
 Although the improvement may seem relatively small, it occurs within the
@@ -5377,14 +5380,14 @@ face images but uses a significantly \underline{larger} training dataset with
 However, it remains unclear whether FaceNet's improvement can be attributed to
 the introduction of the triplet loss or the utilization of a large training
 dataset. As shown in Figure \ref{fig:facenet_results}, while the size of the
-training dataset significantly impacts performance., the gains diminish as the
+training dataset significantly impacts performance, the gains diminish as the
 dataset continues to grow.
 
 \begin{figure}
     \center 
-    \label{fig:facenet_results}
     \includegraphics[width=0.85\linewidth]{images/facenet_results.png}
     \caption{FaceNet vs DeepID2}
+    \label{fig:facenet_results}
 \end{figure}
 
 The errors observed from FaceNet on the LFW dataset, as depicted in Figure
@@ -5397,17 +5400,17 @@ age.
 
 \begin{figure}
     \center
-    \label{fig:facenet_errors}
     \includegraphics[width=\linewidth]{images/facenet_errors.png}
     \caption{Errors on LFW Dataset}
-    \label{fig:facenet_clustering}
+    \label{fig:facenet_errors}
     \includegraphics[width=\linewidth]{images/facenet_personalcollection.png}
     \caption{FaceNet Clustering on Personal Collection}
+    \label{fig:facenet_clustering}
 \end{figure}
 
 \paragraph{ArcFace loss.}
 
-Since the embeddings are $l_2$ normalized, denoted as $\tilde{f}(x)$, the lie
+Since the embeddings are $l_2$ normalized, denoted as $\tilde{f}(x)$, they lie
 on a hypersphere with a radius of 1. Another way to compare these embeddings
 is by computing the angle between them, using the cosine similarity, which
 simplifies to a dot product because of normalization.
@@ -5441,8 +5444,9 @@ with contrastive and triplet losses.
 \end{figure}
 
 To obtain well-separated clusters in the embedding space, ArcFace modifies the
-training process by introducing an adjustment to the highest-scoring class.
-Specifically, it increases the angle associated with the highest score,
+training process by introducing an adjustment to the ground-truth class.
+Specifically, it adds a margin to the angle between the embedding and the
+template of its correct class,
 effectively pushing embeddings farther apart.
 
 \begin{center}
@@ -5462,7 +5466,7 @@ $\tilde{f}(x)$.
 Triplet loss, traditionally defined based on $l_2$ distance, can be
 reformulated in its angular form as follows:
 
-$$L_{\text{angular\_triplet}(A,P,N)}=\max(0,\tilde{f}(A)^T\tilde{f}(N)-\tilde{f}(A)^T\tilde{f}(P))$$
+$$L_{\text{angular\_triplet}}(A,P,N)=\max(0,\tilde{f}(A)^T\tilde{f}(N)-\tilde{f}(A)^T\tilde{f}(P))$$
 
 \begin{center}
   \includegraphics[width=0.7\linewidth]{images/angular_triplet1.png}
@@ -5472,7 +5476,7 @@ One problem in using triplet loss is the selection of negative samples, as it
 heavily depends on the choice of these negatives. Selecting negatives that are
 either too ``easy'' or too ``hard'' can result in suboptimal learning
 outcomes. Easy negatives contribute nothing to the gradient, while hard
-negatives can destabilize the training processing.
+negatives can destabilize the training process.
 
 To address this issue, the triplet loss can be extended by incorporating
 multiple negatives. Instead of sampling a single negative, a set of negatives
@@ -5485,7 +5489,13 @@ can be considered, reducing the likelihood of encountering such extreme cases.
 We could think of using the $\max$ operator to include multiple negatives as
 follows:
 
-$$L_{n+1-\text{tuples}}(A,P,N_1,\ldots,N_n)=\max(0,\tilde{f}(A)^T\tilde{f}(N_1),\ldots,\tilde{f}(A)^T\tilde{f}(N_n)-\tilde{f}(A)^T\tilde{f}(P))$$
+$$
+\begin{aligned}
+&L_{n+1-\text{tuples}}(A,P,N_1,\ldots,N_n)=\\
+&\quad\max(0,\,\tilde{f}(A)^T\tilde{f}(N_1)-\tilde{f}(A)^T\tilde{f}(P),\,\ldots,\\
+&\qquad\tilde{f}(A)^T\tilde{f}(N_n)-\tilde{f}(A)^T\tilde{f}(P))
+\end{aligned}
+$$
 
 However, if we extend the triplet loss in this way, the gradient focuses
 solely on the hardest negative-- the maximally violating pair; thereby
@@ -5496,7 +5506,7 @@ neglecting the benefit of considering multiple negatives.
 \end{center}
 
 As seen above, the $logsumexp$ can be used as a smooth, differentiable, and
-numerically stabled approximation of the maximum operator. By switching the
+numerically stable approximation of the maximum operator. By switching the
 $\max$ operator with $logsumexp$, we ensure that the gradient propagates to
 all the negatives.
 
@@ -5515,12 +5525,12 @@ Consequently, the resulting loss function can effectively handle a variable
 number of negative samples.
 
 Since we have a softmax operation, we showed that softmax inherently
-sparsifies, focusing on most influential terms. However, if we want to
+sparsifies, focusing on the most influential terms. However, if we want to
 effectively backpropagate across a larger number of negatives, we need to
 adjust the softmax behavior by using a \textbf{temperature} parameter $\tau$.
 This parameter scales the differences between the dot products.
 
-$$L_{NT-Xent}(A, P, N_1, \ldots, N_n) =
+$$L_{\text{NT-Xent}}(A, P, N_1, \ldots, N_n) =
 -\log\left(\frac{e^{\frac{\tilde{f}(A)^T
 \tilde{f}(P)}{\tau}}}{e^{\frac{\tilde{f}(A)^T \tilde{f}(P)}{\tau}} +
 \sum_{i=1}^n e^{\frac{\tilde{f}(A)^T \tilde{f}(N_i)}{\tau}}}\right)$$
@@ -5564,7 +5574,7 @@ metric learning is CLIP.
 \subsection{CLIP}
 
 Natural language supervision, where models are trained using text-based
-instructions, is more scalable than traditional image classification that rely
+instructions, is more scalable than traditional image classification that relies
 on fixed, labeled datasets. By using text, we can flexibly control the level
 of granularity in supervision, from general categories (e.g., ``cat'') to
 specific ones (e.g., ``Scottish Fold''). This approach also allows us to
@@ -5573,7 +5583,7 @@ descriptions in HTML. Furthermore, images retrieved from search engines for
 specific concepts provide free data augmentation. While this method delivers
 high-quality supervision, it also introduces a significant amount of noise.
 
-In fact, to build the model we will explore. OpenAI used a dataset called
+In fact, to build the model we will explore, OpenAI used a dataset called
 WebImageText (WIT), though it was never publicly released, to train CLIP. They
 identified words appearing at least 10 times in Wikipedia, selected Wikipedia
 titles with sufficient search volume, and included words not yet considered as
@@ -5584,7 +5594,7 @@ LAION provided publicly available datasets created using similar procedures to
 train OpenCLIP.
 
 The idea behind CLIP is to create a shared embedding space for images and
-text, where the embeddings of an image (e.g., of a cat) aligns closely with
+text, where the embedding of an image (e.g., of a cat) aligns closely with
 the embedding of its corresponding textual descriptions. The architecture
 consists of:
 \begin{itemize}
@@ -5592,10 +5602,11 @@ consists of:
         and the activation from the deepest layer of the $[\mathbb{EOS}]$
         token is used as embedding for the entire sentence.
     \item \textbf{Image encoder}: either ResNet or ViT is used as the encoder.
-        ResNet uses global average pooling for representation, while ViT uses
+        ResNet uses an attention pooling layer (in place of global average
+        pooling) for representation, while ViT uses
         the activation of the $[\mathbb{CLS}]$ token in its deepest layer.
     \item To ensure compatibility between these embeddings, a linear
-        projection layer is added at end of each encoder to adjust
+        projection layer is added at the end of each encoder to adjust
         dimensionality.
 \end{itemize}
 
@@ -5604,7 +5615,7 @@ The training process for a minibatch of text-image pairs proceeds as follows:
     \item Compute $n$ text embeddings and $n$ image embeddings. 
     \item Construct a similarity matrix using the cosine similarity.
     \item Optimize for high similarity (1) for diagonal entries (correct
-        pairs) and low similarity (-1) for off-diagonal entries (incorrect
+        pairs) and low similarity ($-1$) for off-diagonal entries (incorrect
         pairs), using normalized temperature scaled cross-entropy (NT-Xent)
         loss across both rows and columns of the similarity matrix.
 \end{enumerate}
@@ -5630,7 +5641,7 @@ We now have a model that creates a link between modalities. This technique can
 be expanded to include additional modalities, such as audio.
 
 \begin{itemize}
-    \item For training, a very large minibatch size  of 32.768 is used. Without sampling
+    \item For training, a very large minibatch size  of 32,768 is used. Without sampling
         a sufficient number of negative examples, the training doesn't work well.
     \item The default architecture for CLIP is ViT-L/14, which performs the best.
 \end{itemize}
@@ -5663,7 +5674,7 @@ similarity between these text embeddings (representing class templates) and
 the image embedding, we identify the most similar class and tag the image
 accordingly.
 
-Similarly, in \textbf{Simpleshot} for few-shot learning, we use a small subset
+Similarly, in \textbf{SimpleShot} for few-shot learning, we use a small subset
 of images for each class. All these images are embedded, and a centroid is
 computed in the embedding space for each class. The classification is done by
 calculating the cosine similarity between the query embedding and each class
@@ -5676,8 +5687,8 @@ centroid, assigning the query to the closest centroid.
 \paragraph{Robustness to distribution shifts.} While supervised training is
 highly effective when the test data closely resembles the training data, its
 performance degrades significantly when faced with even slight variations in
-data distribution. This phenomenon, known as \textbf{shortcut learning}, where
-models exploit whatever shortcuts in the data to make predictions.
+data distribution. This phenomenon is known as \textbf{shortcut learning}:
+models exploit whatever shortcuts exist in the data to make predictions.
 
 In contrast, CLIP, trained on millions of images with natural language
 supervision, is far less prone to such shortcuts. This robustness is
@@ -5742,7 +5753,7 @@ In contrast, the goal of a \emph{generative} model is to produce new samples
 that resemble those seen in the training set. Formally, a generative model
 aims to \emph{learn a distribution} $\tilde{p}_{gen}(x;\theta)$ that
 approximates the true data-generating process. Given a dataset of samples
-${x^{(i)}}$, the task is to find the parameters $\theta$ such that the learned
+$\{x^{(i)}\}$, the task is to find the parameters $\theta$ such that the learned
 distribution $p_{gen}$ generates synthetic data that is \underline{identically
 distributed} to the training set.
 
@@ -5758,7 +5769,7 @@ realistic outputs, making the task hard.
 
 Although images are high-dimensional data structures, they are generated by
 physical processes and thus they live in a low dimensional space. For example,
-facial expressions are controlled by only 42 muscle, which span a low
+facial expressions are controlled by only 42 muscles, which span a low
 dimensional space. A given face in neutral position, combined with a vector of
 42 numbers representing the position of those muscles, can fully model the
 corresponding facial expression. In this case, the vector $z$ of muscle
@@ -5780,8 +5791,8 @@ Those low-dimensional latent variables are designed to have a simple
 probability distribution, such as gaussian or uniform distribution. This means
 we can easily sample examples from this distribution and use a
 deep-learning-based function approximator to map these samples to the input
-space. By doing this, we return to function approximation\footnote{Some models
-    , like GANs, do not have an underlying probability distribution. As a
+space. By doing this, we return to function approximation\footnote{Some models,
+    like GANs, do not have an underlying probability distribution. As a
     result, these models cannot provide the probability of a given sample.}.
 
 \begin{center}
@@ -5826,7 +5837,7 @@ automatically computable metrics to evaluate the models effectively.
 \mbox{}
 
 Before discussing the metrics, it is essential to delve into some theory that
-help measure the distance between two distributions: the real images and
+helps measure the distance between two distributions: the real images and
 generated ones.
 
 \begin{definition*}[Expectation]
@@ -5850,8 +5861,8 @@ generated ones.
     $$
     \mathbb{E}_{x \sim p}[f(\cdot)] \approx \frac{1}{N} \sum_{i=1}^N f(x_i)
     $$
-The intuition is that a weight can be simulated by sampling more a more
-frequent event.
+The intuition is that a weight can be simulated by sampling a more
+frequent event more often.
 
     This approximation works for both PDFs  and PMFs. As the number of samples
     $N$ increases ($N\to\infty$), the approximation converges to the true
@@ -5869,7 +5880,7 @@ frequent event.
     the probability of the outcome--less likely outcomes carry more
     information. 
 
-    The choice of base of the logarithm $b$ defines the \emph{the unit of
+    The choice of base of the logarithm $b$ defines \emph{the unit of
     measurement for information}:
     \begin{itemize}
         \item If $b=2$, information is measured in \textit{bits}.
@@ -5946,7 +5957,7 @@ distributions.
         \item \textit{Non-negative and bounded}: $0\leq D_{JS}\leq \log_{b}2$.
         \item Reaches its maximum value when distributions $p$ and $q$ are
             disjoint (when $p(x)>0,q(x)=0$ and viceversa)
-        \item \textit{Satisfies the triangle inequality}.
+        \item \textit{Its square root satisfies the triangle inequality}.
     \end{itemize}
 \end{definition*}
 
@@ -5971,7 +5982,7 @@ assessing the quality of image generators. It builds upon two principles:
     \item A good generator should produce diverse images spanning multiple
         classes, not just examples of a single class.
 
-        We can estimate $p_{cls}(y)$ via a MonteCarlo approximation:
+        We can estimate $p_{cls}(y)$ via a Monte Carlo approximation:
         $$
         p_{cls}(y)=\mathbb{E}_{x\sim p_{gen}}[p_{cls}(y\mid x)]
         $$
@@ -6032,7 +6043,7 @@ Problems of this score:
 limitation: it blows up when the denominator $q$ is zero but $p$ is not. The
 JS divergence addresses this limitation by remaining bounded. However, JS
 divergence has its own shortcoming: when two distributions are completely
-disjoint, it is always equals $\log 2$. In such cases, JS divergence provides
+disjoint, it always equals $\log 2$. In such cases, JS divergence provides
 no signal to measure the distance between non-overlapping distributions.
 
 This is problematic in practice. During training, the generator distribution
@@ -6203,7 +6214,7 @@ given image is real rather than generated by $G$.
 
 The goal of the generator $G$ is to produce samples that can ``fool'' the
 discriminator $D$ into classifying them as real, and to become
-indistinguishable from the data. Both networks are trained alternatively in an
+indistinguishable from the data. Both networks are trained alternately in an
 adversarial setup, with alternating updates.
 
 \begin{center}
@@ -6244,9 +6255,9 @@ $$
         generate synthetic images $\hat{x}_j=G(z_{j};\theta)$.
     \item Sample a minibatch of real images $x_i$ $(i=1,\ldots,I)$.
     \item Update the discriminator parameters $\phi$ using: 
-    $$L_D(\phi)=-\sum_{i=1}^I\log{\color{blue}D}(x_i;\phi)-\sum{j=1}^J\log(1-{\color{blue}D}(\hat{x}_j;\phi))$$
+    $$L_D(\phi)=-\sum_{i=1}^I\log{\color{blue}D}(x_i;\phi)-\sum_{j=1}^J\log(1-{\color{blue}D}(\hat{x}_j;\phi))$$
     \item Update the generator parameters $\theta$ using:
-        $$L_G(\theta)=\sum_{j=1}^J\log(1-{\color{blue}D}{({\color{red}G}(z_j\theta);\phi)})$$
+        $$L_G(\theta)=\sum_{j=1}^J\log(1-{\color{blue}D}{({\color{red}G}(z_j;\theta);\phi)})$$
         \textit{(Note: the minus sign from the original minimax formulation is
         dropped.)}
 \end{enumerate}
@@ -6288,7 +6299,7 @@ GAN training will converge?
         If we plug the optimal discriminator $D^*$ into the generator
         loss, it becomes
         $$
-        L_G = -2\, D_{JS}\!\left(p_{\text{real}} \parallel p_{\text{gen}}\right) + \log 4
+        L_G = 2\, D_{JS}\!\left(p_{\text{real}} \parallel p_{\text{gen}}\right) - \log 4
         $$
         Therefore, training the generator is equivalent to minimizing the
         Jensen–Shannon divergence between the real and generated
@@ -6331,17 +6342,17 @@ convolutions, until we obtain the final image.
 The discriminator is also convolutional. It takes the image as input and
 applies strided convolutions to progressively downsample it, finally
 outputting the probability that the image is real or generated. To improve
-stability, they used Leaky ReLU  discriminator, batch normalization in
+stability, they used Leaky ReLU in the discriminator, batch normalization in
 most layers, and strided convolutions instead of pooling.
 
 In the paper they stressed how hard GANs are to train. Training is very
-unstable and without proper design the generator just produce random noise. 
+unstable and without proper design the generator just produces random noise. 
 
 To stabilize training they used:
 \begin{itemize}
     \item Batch normalization in both the generator and the discriminator
     \item Strided convolutions instead of pooling
-    \item \texttt{Leaky ReLU} in the discriminator for all layer 
+    \item \texttt{Leaky ReLU} in the discriminator for all layers 
     \item \texttt{ReLU} in the generator for all layers except for the output, which
         uses \texttt{Tanh}
 \end{itemize}
@@ -6371,7 +6382,7 @@ new samples, we can show that the latent space of GANs is well-behaved.
 \end{center}
 
 Even when following all training recipes for GANs, we often encounter the
-issue of \textbf{mode dropping} or, in more sever cases, \textbf{mode
+issue of \textbf{mode dropping} or, in more severe cases, \textbf{mode
 collapse}.
 
 In mode dropping, the generator fails to capture parts of the real data
@@ -6412,30 +6423,30 @@ within the high-dimensional image space. By design, the generator produces
 samples from such a low-dimensional manifold. However, if we take two randomly
 chosen low-dimensional subspaces, it is very likely that they do not overlap.
 When a generator, especially in the early stages of training, has not learned
-yet to to approximate the real data distribution, the two distributions are
-very likely to don't overlap.
+yet to approximate the real data distribution, the two distributions are
+very likely not to overlap.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/why_does_mode_dropping_happen2.png}
 \end{center}
 
 \hl{Since GANs minimize the JS divergence, when these distributions are
-disjoint reaches its maximum value of $\log2$, making the gradient signal
-non-informative anymore for training the generator}.
+disjoint it reaches its maximum value of $\log2$, making the gradient signal
+no longer informative for training the generator}.
 
 This issue can be empirically verified with a simple experiment:
 Freeze a well-trained generator and train a new discriminator from scratch.
 The discriminator quickly achieves near-zero loss. This implies that it can
 perfectly distinguish the two distributions and they are effectively disjoint.
 
-$$2D_{JS}(p_{real}\parallel p_{gen})-\log2$$
+$$2D_{JS}(p_{real}\parallel p_{gen})-\log4$$
 
-But substituting the $\log2$ we achieve a zero loss, but the generator
-distribution is completely disjoint. At this point, the gradient is almost 0,
+Substituting $D_{JS}=\log2$, we get a zero loss even though the generator
+distribution is completely disjoint from the real one. At this point, the gradient is almost 0,
 and there is almost no signal to backpropagate to the generator. This is a
 huge problem for training stability, if the discriminator becomes too good,
 the generator is effectively cut off from improving anymore. Therefore, this
-explains why training GANs is so difficult: it must maintains a delicate
+explains why training GANs is so difficult: it must maintain a delicate
 balance between generator and discriminator.
 
 \paragraph{Wasserstein GAN.} Wasserstein GANs (WGANs) are used as the default
@@ -6513,7 +6524,7 @@ vectors to full-resolution images.
 In addition, this approach shortens training times. Most training iterations
 occur at lower resolution, where computations are much faster (e.g. training a
 $4\times4$ is extremely quick). As a result, the total training time is
-reduces compared to training entirely at high resolution.
+reduced compared to training entirely at high resolution.
 
 \paragraph{StyleGAN.} In \textbf{style transfer}, the task is to combine two
 images: 
@@ -6619,9 +6630,9 @@ GAN-based image synthesis.
 \paragraph{pix2pix.} In problems such as image-to-image translation (e.g.,
 image colorization) -- where the goal is to generate a new image conditioned
 on an input image -- a dataset of paired images is typically used. One might
-think of simply using a U-Net with an $L-1$ or $L_2$ loss, this approach often
-yields blurry results. However, as mentioned many times, pixel-wise
-comparisons alone tend to produce blurry results.
+think of simply using a U-Net with an $L_1$ or $L_2$ loss. However, as
+mentioned many times, pixel-wise comparisons alone tend to produce blurry
+results.
 
 \begin{figure}[!ht]
   \includegraphics[width=\linewidth]{images/pix2pix2.png}
@@ -6632,7 +6643,7 @@ comparisons alone tend to produce blurry results.
 To address this, \textit{pix2pix} employs an adversarial loss, which
 encourages the generator to produce outputs that are indistinguishable from
 real images, thereby improving realism. In addition, an $L_1$ loss is added to
-constraint the generator to produce outputs that remain close to the
+constrain the generator to produce outputs that remain close to the
 corresponding ground-truth images in the dataset, ensuring consistency.
 
 \begin{center}
@@ -6717,7 +6728,7 @@ in the figure, applied at generation time).
         \item $x_1,\ldots,x_T$: the sequence of noisy versions of $x_0$ (i.e.
             ``latent'' vectors) that we traverse
         \item The \textbf{forward} (i.e. from 0 to $T$) \textbf{process}
-            progressively \textbf{add stochastic noise} to $x_0$ to create
+            progressively \textbf{adds stochastic noise} to $x_0$ to create
             $x_1,\ldots,x_T$
         \item The \textbf{reverse process} progressively \textbf{denoises}
             $x_T$ to go back to the space of images $x_0$
@@ -6821,12 +6832,12 @@ $$
 x_t = \sqrt{\alpha_t}\,x_0 + \sqrt{1-\alpha_t}\,\epsilon,
 \qquad \epsilon \sim N(0, I).
 $$
-Since $\beta_t<1$, $\lim_{t\to+\infty}\alpha_{t}=0$ (which schedules ensures
+Since $\beta_t<1$, $\lim_{t\to+\infty}\alpha_{t}=0$ (which schedules ensure
 for a sufficiently large $T$), the mean goes to 0 and the covariance goes to
 $I$. Thus, after enough steps the original signal is removed and 
 $$q(x_T\mid x_0)=q(x_T)=N(0;I)$$
 
-So the forward process transforms an arbitrary (possible complex) distribution
+So the forward process transforms an arbitrary (possibly complex) distribution
 $q(x_0)$ into a standard Gaussian.
 
 Each step of the forward process is \textbf{stochastic}; therefore, even when
@@ -6858,7 +6869,7 @@ images/pixels--i.e., distinct trajectories in latent space.
 
 \subsubsection{Reverse process}
 
-We are interested in reverse the process:
+We are interested in reversing the process:
 $$
 q(x_{t-1} \mid x_t).
 $$
@@ -6961,7 +6972,7 @@ probability of the real images in the dataset, denoted as
 $\{x_{0}^{(i)}\}_{i=1}^I$:
 $$
 \theta_{1}^{*},\ldots,\theta_{T}^{*}=\text{argmax}_{\theta_1,\ldots,\theta_T}\sum_{i=1}^I\log
-p(x_{0}^{(i)}\mid \theta_1,\ldots,\theta_T
+p(x_{0}^{(i)}\mid \theta_1,\ldots,\theta_T)
 $$
 Intuitively, we want to learn parameters such that the model assigns high
 probability to the real training data (the images we observe). However, the
@@ -7019,8 +7030,8 @@ $$
    \left[ \frac{p(x_0, x_1, \ldots, x_T \mid \theta_1, \ldots, \theta_T)}
               {q(x_1, \ldots, x_T \mid x_0)} \right]
 $$
-Since the logarithm is a \textbf{concave function}, the points connecting it
-are below the function , we can apply \textbf{Jensen’s inequality}. In
+Since the logarithm is a \textbf{concave function}, i.e., the chord connecting any two
+of its points lies below the function, we can apply \textbf{Jensen’s inequality}. In
 general, if $f(\cdot)$ is concave, Jensen’s inequality states:
 $$
 f\big(\mathbb{E}[Z]\big) \;\;\geq\;\; \mathbb{E}[f(Z)].
@@ -7036,8 +7047,9 @@ This allows us to move the logarithm inside the expectation:
       the weights come from a probability distribution and sum to 1. In other
       words, an expectation is a convex combination of values. So if I take
       two (or more) points and average them \emph{before} applying the
-  function, I get a point on that straight line. If instead I apply the
-concave function \emph{first} and then average, I stay on or above the curve.
+  function, I get a point on the curve. If instead I apply the
+concave function \emph{first} and then average, I get a point on the chord
+connecting them, which lies on or below the curve.
 This illustrates Jensen's inequality.}
 \end{figure}
 
@@ -7088,7 +7100,7 @@ So:
 \begin{align}
 D_{\mathrm{KL}}
 =
-\frac{1}{2\sigma_t}
+\frac{1}{2\sigma_t^2}
 \left\|
 \underbrace{
 \mathbb{E}_{q(x_{t-1} \mid x_t, x_0)}[x_{t-1}]
@@ -7151,9 +7163,9 @@ close as possible to it.}
 noisy latent in such a way that its predicted mean matches the true
 conditional mean.}
 
-But predicting a general property the mean of a distribution given a one
-sample is an hard problem, so in the original paper the authors tried another
-parametrization, what if I try predict the noise that $x_t$ has
+But predicting the mean of a distribution given a single
+sample is a hard problem, so in the original paper the authors tried another
+parametrization: predicting the noise that $x_t$ contains.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/predict_noise1.png}
@@ -7183,7 +7195,7 @@ between:
   \includegraphics[width=\linewidth]{images/diffusion_training_algorithm.png}
 \end{center}
 
-So how do we actually train diffusion model?
+So how do we actually train a diffusion model?
 \begin{itemize}
     \item We sample Gaussian noise (with the same dimensionality as the image) 
     \item We apply the scaling factors dictated by the diffusion process.
@@ -7207,7 +7219,7 @@ timesteps, and we condition it on $t$.
 Since diffusion is a dense prediction task (we predict noise for every pixel),
 the architecture used is a U-Net, but with several modifications:
 \begin{itemize}
-    \item The contrastive path (encoder) is based on a ResNet backbone, rather than
+    \item The contracting path (encoder) is based on a ResNet backbone, rather than
         plain convolutional blocks.
     \item When the spatial resolution becomes small (e.g., $32\times32$ or
         lower), it becomes computationally feasible to apply \textbf{global
@@ -7220,7 +7232,7 @@ the architecture used is a U-Net, but with several modifications:
             \item Each spatial position (pixel) becomes a token.
             \item The tensor becomes a sequence of $HW$ tokens, each with $C$
                 channels.
-            \item self-attention is applied over this sequence.
+            \item Self-attention is applied over this sequence.
             \item The output is reshaped back to the original spatial
                 dimensions.
         \end{itemize}
@@ -7320,12 +7332,12 @@ original input we retain and how much we add.
 practice, because it decreases too fast: it quickly goes to values very close
 to 0. This means the signal is lost pretty early in the diffusion process.
 
-An improvement is to use a \textbf{cosine schedule} for $\bar{alpha}_t$, and
+An improvement is to use a \textbf{cosine schedule} for $\alpha_t$, and
 then derive from it:
 $$
 \beta_t=1-\frac{\alpha_t}{\alpha_{t-1}}
 $$
-With the cosine schedule, the signal is decreases more smoothly across
+With the cosine schedule, the signal decreases more smoothly across
 timesteps instead of collapsing too quickly.
 
 \begin{center}
@@ -7365,7 +7377,7 @@ sampling process.
 
 Here, when we sample $x_2$, it does not depend only on $x_1$, but also on
 $x_0$. Similarly, $x_3$ depends on the previous state but also on $x_0$. More
-generally, every timesteps depends on the previous state, but also directly on
+generally, every timestep depends on the previous state, but also directly on
 $x_0$.
 
 So the process is not strictly Markovian anymore: the past is influencing the
@@ -7392,14 +7404,14 @@ L(\theta_1, \dots, \theta_T)
 $$
 A key observation is that the training loss depends only on the
 \textbf{marginal distribution} $q(x_t\mid x_0)$ and not on full distribution
-$q(x_{1:T}\mid x_0)$. The loss depends on what $x_t$ looks given $x_0$, but it
+$q(x_{1:T}\mid x_0)$. The loss depends on what $x_t$ looks like given $x_0$, but it
 \emph{does not depend on how we transitioned between intermediate steps}.
 
 This has an important consequence: there may exist \textit{different forward
 processes} that produce the same marginal distribution $q(x_t\mid x_0)$. 
 So the Markovian process is therefore a convenient construction, but it is not
 the only possible one. This means that we can modify the inference process, as
-long as it preserve the same marginal distribution.
+long as it preserves the same marginal distribution.
 
 Let's define a new family of forward distributions. It's a family because we
 have a hyperparameter, $\sigma$, which is a vector of size equal to
@@ -7433,8 +7445,8 @@ This is nice because now I can take a \textbf{pretrained DDPM model} and use
 it with this new forward process exactly as before. Not only that, this
 forward process is \textbf{indexed by} $\sigma$ -- the standard deviation. If
 I make $\sigma_t\to0$, each transition becomes a \textbf{Dirac delta centered
-on the main}, i.e. the process becomes \textbf{deterministic}. Starting from
-the same latent , the output is now deterministic rather than probabilistic --
+on the mean}, i.e. the process becomes \textbf{deterministic}. Starting from
+the same latent, the output is now deterministic rather than probabilistic --
 it always returns the mean.
 
 What changes in the reverse process? We don't need to retrain the DDPM model
@@ -7446,22 +7458,22 @@ x_t=\sqrt{\alpha_t}x_0+\sqrt{1-\alpha_t}\epsilon_t
 $$
 and from this, we can estimate $x_0$ via the model $f_{\theta}$:
 $$
-\hat{x}_{\theta}=f_{\theta}(x_t)=\frac{x_t-\sqrt{\alpha_{t-1}}}{\sqrt{\alpha_t}}
+\hat{x}_0=f_{\theta}(x_t)=\frac{x_t-\sqrt{1-\alpha_t}\,\epsilon_t(x_t;\theta)}{\sqrt{\alpha_t}}
 $$
 This gives an estimate of $x_0$, but it does not mean we can reconstruct $x_0$
 in one step -- we still need multiple steps in the reverse process.
 
 We can now define the new reverse process by plugging the marginal of the
 forward process from above. Whenever $x_0$ appears in the conditional
-$q_{\theta}(x_{t-1}\mid x_t,x_0)$, we instead use our \textbf{estimate}.
-$\hat{x}_0=f_{\theta}(x_t)$
+$q_{\sigma}(x_{t-1}\mid x_t,x_0)$, we instead use our \textbf{estimate}
+$\hat{x}_0=f_{\theta}(x_t)$.
 
 \begin{equation}
     \begin{aligned}
-        p_{\theta}(x_{t-1}\mid x_t) &= q_{\theta}(x_{t-1}\mid x_t,f_{\theta}(x_t)) \\
-                                    &= \mu_{q_\sigma} + \Sigma_{q_\sigma} \epsilon \\
+        p_{\theta}(x_{t-1}\mid x_t) &= q_{\sigma}(x_{t-1}\mid x_t,f_{\theta}(x_t)) \\
+                            x_{t-1} &= \mu_{q_\sigma} + \sigma_t \epsilon \\
                                     &= \left( \sqrt{\alpha_{t-1}} \hat{x}_0 + \sqrt{1-\alpha_{t-1}-\sigma_t^2} \, \frac{x_t - \sqrt{\alpha_t} \hat{x}_0}{\sqrt{1-\alpha_t}} \right) + \sigma_t \epsilon \\
-                                    &= \frac{\sqrt{\alpha_{t-1}} (x_t - \sqrt{\alpha_{t-1}} \epsilon_t(x_t;\theta))}{\sqrt{\alpha_t}} + \sqrt{1-\alpha_{t-1}-\sigma_t^2} \, \epsilon_t(x_t;\theta) + \sigma_t \epsilon
+                                    &= \frac{\sqrt{\alpha_{t-1}} (x_t - \sqrt{1-\alpha_t}\, \epsilon_t(x_t;\theta))}{\sqrt{\alpha_t}} + \sqrt{1-\alpha_{t-1}-\sigma_t^2} \, \epsilon_t(x_t;\theta) + \sigma_t \epsilon
     \end{aligned}
 \end{equation}
 
@@ -7479,7 +7491,7 @@ $\sigma$ and all produce the same marginal distribution $q(x_t \mid x_0)$.
 Thus, the forward process becomes:
 $$
 q_{\sigma}(x_{t-k}\mid
-x_t,x_0)=N(\sqrt{\alpha_{t-k}}x_0+\sqrt{1-\alpha_{t-k}-\sigma^{2}_{t}}\frac{x_t-\sqrt{\alpha_t}x_0}{\sqrt{1-\alpha_t},\sigma^2_tI})
+x_t,x_0)=N(\sqrt{\alpha_{t-k}}x_0+\sqrt{1-\alpha_{t-k}-\sigma^{2}_{t}}\frac{x_t-\sqrt{\alpha_t}x_0}{\sqrt{1-\alpha_t}},\sigma^2_tI)
 $$
 At inference time we can choose:
 \begin{itemize}
@@ -7585,7 +7597,7 @@ or estimating the normalizing constant is often intractable.
   \includegraphics[width=\linewidth]{images/score_function.png}
 \end{center}
 
-The score functions tells us the \textbf{direction of steepest increase of
+The score function tells us the \textbf{direction of steepest increase of
 log-density}. It can be interpreted as a \textbf{vector field over the entire
 space} (of images), where:
 \begin{itemize}
@@ -7631,7 +7643,7 @@ and ultimately produce unrealistic or ``garbage'' images.
   \includegraphics[width=\linewidth]{images/score_functions_pitfall.png}
 \end{center}
 
-A possible solution is to perturb the data points by adding anise and train
+A possible solution is to perturb the data points by adding noise and train
 the score-based model on these noisy samples instead of directly on the
 original data distribution. In this setting, the model does not learn the
 score of $p_{real}$ itself, but rather the score of a modified version of the
@@ -7639,7 +7651,7 @@ distribution obtained after injecting noise.
 
 Adding noise increases the support of the distribution. The noisy data spreads
 probability mass into regions that originally had very low density, allowing
-the model to observe and learning meaningful gradients in area that were
+the model to observe and learn meaningful gradients in areas that were
 previously underrepresented.
 
 However, this introduces a problem. If we add a large amount of noise, we
@@ -7766,7 +7778,7 @@ trajectories toward images that are classified as the desired class $c$.
 
 Given such a classifier on latents, we would like the denoising process
 to approximate the score function of the \emph{joint distribution}
-between the generated image and the class label, namely $p(x,c)$.
+between the generated image and the class label, namely $p(x_t,c)$.
 In this way, the sampling dynamics are guided not only toward regions of
 high data density, but specifically toward regions where the target class
 $c$ has high probability.
@@ -7776,15 +7788,15 @@ prediction as
 $$
 \epsilon_t^{\text{cls}}(x_t,c;\theta)
 =
--\sqrt{1-\alpha_t}\,\nabla_{x_t} \log p(x,c).
+-\sqrt{1-\alpha_t}\,\nabla_{x_t} \log p(x_t,c).
 $$
 Now we rewrite the joint distribution using the product rule:
 $$
-p(x,c) = p(x_t)\, p_{\text{cls}}(c \mid x_t,t).
+p(x_t,c) = p(x_t)\, p_{\text{cls}}(c \mid x_t,t).
 $$
 Taking the logarithm of a product gives the sum of the logarithms:
 $$
-\log p(x,c)
+\log p(x_t,c)
 =
 \log p(x_t)
 +
@@ -7792,7 +7804,7 @@ $$
 $$
 The gradient is a linear operator, therefore we can distribute it:
 $$
-\nabla_{x_t} \log p(x,c)
+\nabla_{x_t} \log p(x_t,c)
 =
 \nabla_{x_t} \log p(x_t)
 +
@@ -7879,9 +7891,9 @@ must be trained for each dataset.
 Classifier-free guidance avoids this by leveraging the conditional diffusion
 model itself. Consider the Bayes decomposition of the classifier term:
 $$
-+w\nabla_{x_t}\log p_{cls}(c\mid x_t)=+w\nabla_{x_t}\log p(x_t\mid c)\frac{p(c)}{p_{x_t}}
++w\nabla_{x_t}\log p_{cls}(c\mid x_t)=+w\nabla_{x_t}\log\left[p(x_t\mid c)\frac{p(c)}{p(x_t)}\right]
 $$
-and distribute the log and the gradient, we get
+Distributing the log and the gradient, we get
 $$
 +w \nabla_{x_t}\log p(x_t\mid c)+w\nabla_{x_t}\log p(c) - w\nabla_{x_t}\log
 p(x_t)
@@ -7892,7 +7904,7 @@ $$
 +w \nabla_{x_t}\log p(x_t\mid c)+0- w\nabla_{x_t}\log
 p(x_t)
 $$
-Here, the first term corresponds to the conditional generation, and the second
+Here, the first term corresponds to the conditional generation, and the last
 term corresponds to unconditional generation. This shows that we can achieve
 the same effect as classifier guidance by using a conditional model (for
 $p(x_t \mid c)$) and an unconditional model (for $p(x_t)$). In the Langevin
