@@ -20,7 +20,7 @@ Vision course at the University of Bologna.
 | `cv.tex`       | The notes                      |
 | `settings.tex` | Preamble: packages and styling |
 | `images/`      | Figures used in the notes      |
-| `labs/`        | Lab session notebooks          |
+| `labs/`        | Lab notebooks, without outputs |
 
 ## Build
 
