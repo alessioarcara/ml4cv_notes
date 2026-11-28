@@ -2879,6 +2879,43 @@ beneficial.
 
 \subsection{Object detection as set prediction}
 
+The CNN detectors seen so far produce a large and redundant set of candidates,
+and they need three \textbf{hand-designed components} to turn it into the
+final set of objects:
+\begin{itemize}
+    \item \textbf{Anchors}: dense, hand-designed priors that always felt like
+      a hack. Even when their sizes are obtained in a data-driven way, as in
+      YOLO, they are computed a priori and are not learned end-to-end with the
+      network. Moreover, with an FPN we also have to decide how to split them
+      across the different scales.
+    \item \textbf{Assignment}: we need hand-designed rules (e.g., the IoU
+      thresholds of the RPN) to decide which anchors are positive, which are
+      negative, and which are left unsupervised because they are ambiguous.
+      As a result, it is never clear which anchor should take responsibility
+      for a given box, and several of them end up being positive for the same
+      object.
+    \item \textbf{NMS}: given this abundance of predictions for a single
+      object, we have to run NMS at the end. NMS lies outside end-to-end
+      learning because it is not differentiable, it requires a threshold whose
+      tuning always fails in some corner case (e.g., overlapping objects), and
+      it is slow: it is sequential in nature, like selective search, so it
+      does not benefit much from GPUs, and its runtime grows with the number
+      of boxes. With modern and fast YOLOs, most of the time is actually spent
+      in NMS, which becomes the real bottleneck.\footnote{The DETR community
+      complains that works on convnets often report the runtime of their
+      methods without the NMS time. In a sense they are right, since NMS is
+      not part of the method, but it is still there when we measure wall-clock
+      time.}
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/od_handdesigned_components.png}
+\end{center}
+
+CenterNet was one line of work trying to fix these issues. Another one is to
+get rid of anchors, assignments and NMS altogether by modeling the problem
+differently: an image goes in, and a \textit{set} of bounding boxes comes out.
+
 All object detection architectures considered so far produce their outputs
 independently. Each prediction head reasons locally about whether an object is
 present or not, without taking other predictions into account. As a result,
@@ -2899,7 +2936,11 @@ The other important piece of this formulation is a \textbf{set prediction
 loss} that enforces a \textbf{one-to-one matching} between predicted boxes and
 ground-truth boxes. This is achieved through \textbf{bipartite matching},
 implemented via the \textbf{Hungarian loss}, which ensures that each
-ground-truth object is matched to at most one prediction.
+ground-truth object is matched to at most one prediction. In other words, we
+want a \underline{clear responsibility}: out of the whole set of predictions,
+one particular box is responsible for the first seagull, another one for the
+second seagull, and all the others are supervised as background (``no
+object'', denoted with the symbol $\emptyset$).
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/DEtection_TRansformer.png}
@@ -2933,8 +2974,23 @@ queries do not encode spatial positions. Rather, they represent
 \textbf{abstract object slots} that learn to query the image for specific
 objects during training.
 
+In practice, since at test time we do not know what we are going to embed, the
+only thing we can have for sure is something that tells apart ``object 1'',
+``object 2'', \dots, ``object 100''. Therefore, the content entering the
+decoder is fixed to \underline{zeros}, and all the processing done by the
+decoder is carried out on these learnable vectors. They remain somewhat
+mysterious, and a good part of the follow-up works is about understanding what
+we are learning there and how to make them better.\footnote{It looks like a
+weird design, but it has been super influential: parallel decoding with
+learnable queries is used in a variety of contexts outside object detection,
+e.g., in large language models and vision-language models.}
+
 Zooming into the architecture, the input image is first processed by a CNN
-backbone, producing a feature map of size
+backbone. The reason is that, in object detection, we have to be precise, so
+we cannot use large patches as in ViTs, and encoding the full-resolution image
+with a Transformer would be too costly. A CNN is a lightweight way to obtain a
+strided version of the image: taking the output of the last conv stage (C5),
+we get a feature map of size
 $$
 \frac{H}{32}\times \frac{W}{32}\times C
 $$
@@ -2952,6 +3008,17 @@ as a vector of dimension $d$. These queries serve as inputs to the Transformer
 decoder and act as queries in the cross-attention layers, attending to the
 encoded image features.
 
+Note that $N$ must be larger than the maximum number of objects we expect in a
+training image, because we need an object query ready for each output.
+Usually, it is way larger than that: in COCO the mean number of objects per
+image is 7, and DETR uses 100 queries; subsequent papers use 300 or even 900
+(the more, the better). Also, there is \underline{not} one query per class:
+every object query is class-agnostic in principle, although during training
+it may become somewhat specialized. We can think of an object query as a
+mixture of \textit{what} I am looking for and \textit{where} I should look for
+it, i.e., a mixture of a positional prior, like an anchor, and of some
+patterns that are common to certain classes.
+
 Then, the decoder outputs a set of $N$ embeddings, each of dimensionality $d$.
 These embeddings are subsequently passed through shared prediction heads to
 produce:
@@ -2962,6 +3029,50 @@ produce:
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/detr_architecture.png}
+\end{center}
+
+\paragraph{Positional encodings}
+
+DETR may look like a standard Transformer, and it mostly is. An important
+difference, though, is how positional encodings are applied, since they are
+key in this architecture. The idea, borrowed from previous works applying
+attention to images, is twofold:
+\begin{itemize}
+    \item \textbf{Values never get a positional term}: the values are the
+      features we want to aggregate with the attention weights. In detection
+      it is important to know \textit{where} we want to look and where the
+      features are when we compare a query with a key, so only queries and
+      keys receive positional encodings.
+    \item Positional encodings are \textbf{not added only once} at the input,
+      as in the original Transformer, but are repeated in \underline{every
+      attention layer} of both the encoder and the decoder. Mathematically,
+      this would not be needed, because the tokens are already positional
+      after the first layer, but position matters much more in detection than
+      in classification, and repeating this information simply works better.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{images/detr_positional_encodings.png}
+\end{center}
+
+Concretely, in the \underline{encoder} the fixed 2D sine/cosine encodings of
+the image tokens are added to the queries and keys of every self-attention
+layer. In the \underline{decoder}, the same sine/cosine encodings are added to
+the keys of the cross-attention (the image features), while the object
+queries, which are the positional encodings of the decoder, are added to both
+queries and keys of the self-attention and to the queries of the
+cross-attention. The object queries are the only thing that makes the $N$
+slots different, and each layer updates the content embeddings.
+
+The ablation below shows that, first of all, position is very important:
+without spatial encodings in the encoder and in the decoder, the mAP is very
+low. Once position is injected somewhere, the results are similar, and the
+best combination is sine/cosine in the encoder and learned object queries,
+both added at every attention layer. However, the gap with the other variants
+is only about one point of AP: what really matters is to have positions.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_positional_encodings_ablation.png}
 \end{center}
 
 \paragraph{Hungarian loss}
@@ -3035,6 +3146,28 @@ This loss corresponds to the usual combination of a classification loss
 (cross-entropy) and a regression loss, computed only over the matched
 prediction-ground-truth pairs defined by $\sigma^{*}$.
 
+A few remarks:
+\begin{itemize}
+    \item Finding $\sigma^{*}$ is \underline{not} a loss yet, it is only the
+      first step. It happens \textbf{without building a computational graph},
+      also because the Hungarian algorithm is not differentiable, and it
+      cannot be precomputed, since the predictions change at every iteration.
+      Once we have $\sigma^{*}$, we ``turn the gradient on again'' and compute
+      the standard detection loss.
+    \item The zero cost for the background is used \underline{only in the
+      matching cost}. In the loss, the background is just a class like any
+      other in the cross-entropy: a prediction matched with $\emptyset$ is
+      supervised to become very confident in the no-object class.
+    \item Here we use the cross-entropy for simplicity, but basically all the
+      follow-up papers use the \textbf{focal loss} as the classification term.
+    \item The matching is more costly than the assignment of Faster R-CNN, but
+      the benefit is that it is one-to-one: if we optimize this loss very
+      well, all the boxes that are not assigned to an object learn not to
+      predict one, so in principle there is one box per object and
+      \textbf{no NMS is needed}. Of course the world is not ideal, but the
+      output is definitely less crowded than with Faster R-CNN.
+\end{itemize}
+
 \begin{center}
     \includegraphics[width=\linewidth]{images/hungarian_loss_naive_permutation.png}
     \includegraphics[width=\linewidth]{images/2026-02-10-06-51-53.png}
@@ -3058,6 +3191,15 @@ object queries: after the decoder has generated a bounding box, it focuses on
 the object’s extremities to refine the prediction and produce accurate boxes.
 In this sense, the decoder is focusing on the \textit{where}.
 
+A word of caution: each head computes its own attention map, so there are many
+possible visualizations and there is definitely some cherry picking here.
+Nonetheless, the narrative holds. What is shown for the decoder is the average
+across heads; zooming into single heads, we usually find one head for the
+bottom of the object, one for the top, and so on. Some heads in the decoder
+still look at the content, because we still have to decide the class, but most
+of the \textit{where} is done in the decoder. Note also how well the overlapping
+objects of the same class are separated: with NMS this would be a disaster.
+
 \begin{center}
     \includegraphics[width=\linewidth]{images/detr_encoder_attention.png}
     \includegraphics[width=\linewidth]{images/detr_decoder_attention.png}
@@ -3073,6 +3215,17 @@ We can see that each query tends to specialize in detecting objects in a
 specific region of the image, often focusing on small objects. Since object
 queries encode spatial priors, they can be interpreted as \underline{learned
 anchors}.
+
+However, a query is not exactly \textit{one} anchor, because its distribution
+has multiple modes: for instance, the same query may detect small objects on
+the left but also big horizontal objects in the middle. In fact, most queries
+show this big horizontal object in the middle. This is because in COCO a
+significant share of the images contains a single, large object in the center,
+and horizontal is the dominant aspect ratio. We can speculate that the queries
+capturing it are specialized on different classes (e.g., one for the big cats
+in the middle, one for the big elephants in the middle), but this class
+reasoning is more speculative, whereas the spatial prior is supported by
+empirical evidence.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/object_queries.png}
@@ -3101,6 +3254,410 @@ iterations of the model.
 
 \begin{center}
   \includegraphics[width=\linewidth]{images/detr_results.png}
+\end{center}
+
+More precisely, both models reach 42 AP, but with different trade-offs: DETR
+gets 61 AP on large objects against 53 of Faster R-CNN, but only 20 AP on
+small objects against 26. The reason is that DETR works only on the last
+activation of the ResNet, at a fixed scale: exactly as when we did not have
+FPNs, it is bound to perform poorly on small objects.
+
+It is not the case that we take Transformers, apply them to a problem, and they
+immediately become the state of the art: it is a long journey. As for ViT, the
+first attempt was super interesting and original, but not something we would
+want to use the day after.
+
+\subsubsection{Limitations of DETR}
+
+DETR removed hand-crafted anchors and NMS, but its original design and loss
+have three weaknesses. Most follow-up works can be read as a fix for one of
+them.
+\begin{enumerate}
+    \item \textbf{Slow convergence}: it takes forever to train. Faster R-CNN
+      needs 12-36 epochs (and already gives good results after some tens of
+      them), while DETR needs 500 epochs and does not produce anything
+      reasonable until the very end. The main hypothesis is that, at the
+      beginning, the object queries and the encoder are randomly initialized,
+      so the attention weights are almost uniform over all the $H\cdot W$
+      locations. Since the supervision signal is also not very strong, it
+      takes a very long schedule to learn to focus the attention where the
+      objects are.
+    \item \textbf{Single scale, quadratic cost}: working at a single scale is
+      a problem that comes from another problem. The cost of self-attention
+      in the encoder grows with the square of the number of pixels,
+      $O(H^2W^2)$, so we are forced to reduce them and only C5 (stride 32) is
+      affordable. Hence the performance on small objects below Faster R-CNN
+      with FPN.
+    \item \textbf{Unstable supervision}: although the Hungarian matching is
+      mathematically sound and very elegant, when everything is random at
+      the beginning the assignments flip a lot between epochs. The
+      supervision given to a query is not coherent, and we waste training
+      cycles jumping between a query specializing for one object and then
+      for another one. This also slows down training.
+\end{enumerate}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_limitations.png}
+\end{center}
+
+There has been a long evolution of methods trying to solve these problems. The
+ones we cover are:
+\begin{itemize}
+    \item \textbf{Deformable DETR}, which solves the problem of multi-scale
+      processing. Its gain in AP was not that significant, but it completely
+      changed the way attention is realized and it forms the basis for
+      everything that comes after.
+    \item \textbf{DAB-DETR}, which addresses slow convergence by
+      (unfortunately) reintroducing anchors.
+    \item \textbf{DN-DETR}, which stabilizes the supervision with denoising.
+\end{itemize}
+These three ideas combined lead to \textbf{DINO}, the go-to method when we
+want performance in terms of AP. After that, other works (e.g., Co-DETR)
+studied how to give an even better supervisory signal, and the most recent
+ones (2024-2025) focus on making DETR real-time.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/detr_followups.png}
+\end{center}
+
+\subsubsection{Deformable DETR}
+
+Deformable DETR tackles two problems at once: slow convergence and the
+impossibility of processing multiple scales.
+
+On the one hand, with global attention every query can in principle attend to
+all the $M=HW$ positions, and at initialization the weights are almost uniform
+over all of them. It takes a while for the attention matrices to become what
+they are at the end of training, i.e., focused on a few important locations.
+
+On the other hand, global attention is very costly, since it scales with the
+square of the number of pixels $M$ of the activation.\footnote{Here $M$ is the
+\underline{total} number of pixels of the activation, not one side of it; it
+is the side of the matrix of the attention scores.} If we use C3 (stride 8)
+instead of the last activation, for an $800\times1200$ image we get
+$M=15{,}000$ tokens and $M^2\approx 2\cdot 10^8$ scores per head and per
+layer, which is basically impossible to compute.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deformable_attention.png}
+\end{center}
+
+The idea of \textbf{deformable attention} is: if at the end of training only a
+small subset of the keys is going to be attended, let us impose this pattern
+by design from the beginning. Each query attends only a pre-specified number
+of points $K$. \textit{Where} this attention is placed and \textit{how much}
+attention each point receives can change during training, but the number of
+points is fixed. In this way we get two benefits:
+\begin{itemize}
+    \item we no longer have the uniform attention problem at initialization,
+      because attention is peaked by design: only a few tokens contribute;
+    \item the cost no longer grows with the square of $M$: we have $M$
+      positions, each one computing $K$ attention weights, so the cost is
+      $M\cdot K$, i.e., \textbf{linear in $M$}.
+\end{itemize}
+
+\paragraph{Deformable self-attention (encoder).} Let us first recall global
+self-attention. From the input tokens, three linear projections compute
+values, keys and queries. The dot products between queries and keys give an
+$M\times M$ matrix of scores, a softmax on every row turns them into
+$M\times M$ attention weights, and the weights are used to linearly combine
+the values.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/global_self_attention.png}
+\end{center}
+
+In deformable attention the most evident difference is that \textbf{there are
+no keys}. We do not want to compute them because we want to attend only a
+predefined number of locations. So attention is no longer ``I compute the
+content similarity between a query and a key'', but ``I am this query, and I
+decide where to attend''. It is still called attention, but it is
+significantly different.
+
+Where to look and how much to look are not computed by a dot product anymore:
+linear layers applied on the query $q_i$ directly output $K$
+\underline{offsets} $\Delta p_{i,k}$ (the \textit{where}) and $K$ logits
+$s_{i,k}$ (the \textit{how much}):
+$$
+(\Delta p_{i,\cdot},\, s_{i,\cdot})=\text{Linear}(q_i),\qquad
+w_{i,\cdot}=\text{softmax}(s_{i,\cdot})
+$$
+As before, we run a softmax on the scores, but only over $K$ numbers (2 in the
+figure, 4 in the implementations). The offsets are called so because they are
+applied to a \textbf{reference point} $p_i$, which in self-attention is simply
+the position of the token itself, i.e., the center of the area that the pixel
+of the activation represents. The output is then
+$$
+a_i=\sum_{k=1}^{K} w_{i,k}\,V(p_i+\Delta p_{i,k})
+$$
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deformable_detr_no_keys.png}
+\end{center}
+
+We can still think of an $M\times M$ attention matrix, but a very sparse one,
+with only $K$ non-zero weights per row. This is why we can still call it
+attention: the output is a linear combination of the values whose weights are
+dynamically computed from the query, which is the core of attention. What is
+missing is the content-based comparison between keys and queries. In terms of
+parameters, $W_Q$ and $W_K$ disappear, while $W_V$ and the output projection
+are kept. The query is the token plus its sine/cosine positional encoding
+$e_i$.
+
+\textbf{Important}: in the figure the weights are placed in discrete
+positions, but the offsets are \underline{fractional}: they are not integers
+and they are not rounded. Wherever we land, $V$ is \textbf{bilinearly
+interpolated} from the neighboring values. Therefore, it is better to think of
+the values as a ``value image'' rather than a value matrix: we take the
+activation of the ResNet, we run the channels of every position through $W_V$
+to get a value vector in every position, and then we bilinearly sample these
+vectors according to the offsets. This makes it an image-oriented attention:
+it assumes a feature map with a lattice structure, so it is not something we
+could directly use in NLP.
+
+\paragraph{Deformable cross-attention (decoder).} The mechanism is the same:
+from the query we compute offsets and logits with linear layers, we get a
+sparse set of weights, and we bilinearly interpolate the values, which are now
+the encoder tokens. The key difference concerns the reference point. In
+self-attention it comes naturally with the token, since the query has a
+position in the image. In cross-attention the queries are the sum of the
+content $z_j$ flowing in the decoder, updated by every layer, and of the
+learned object query $e_j$, added unchanged in every layer: neither of them
+has a spatial position, so we would not know where to apply the offsets.
+
+However, we have seen that object queries carry spatial information. So the
+reference point is \underline{extracted from the object query} itself with a
+linear layer followed by a sigmoid, because coordinates in DETR are always
+normalized in $[0,1]$:
+$$
+p_j=\sigma(\text{Linear}(e_j))
+$$
+For instance, if a query concentrates on the left of the image, its reference
+point will be created there, and the offsets are applied around it.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deformable_cross_attention.png}
+\end{center}
+
+\paragraph{Multi-head deformable attention.} As usual we can have multiple
+heads. Given a query feature $z_q$ and its reference point $p_q$ (which comes
+from the geometry of the image in self-attention, or is extracted from the
+object query in cross-attention), each head $m$ computes its own offsets and
+attention weights and samples from its own values, since each head has its own
+$W_m^V$. An output linear layer combines the heads and brings us back to the
+desired shape:
+$$
+\text{MultiHeadDeformAttn}(z_q,p_q,x)=\sum_{m=1}^{M}W_m^{out}\left(\sum_{k=1}^{K}
+w_{mqk}\,W_m^V\,x(p_q+\Delta p_{mqk})\right)
+$$
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{images/multihead_deformable_attention.png}
+\end{center}
+
+\paragraph{Multi-scale deformable attention.} The last important property is
+that deformable attention allows us to be multi-scale. Since the cost is now
+linear in the number of pixels, even C3 with its 15k tokens is affordable, so
+we can run deformable attention on several scales. It is like an FPN without
+building an FPN: we simply feed the activations of the different stages and
+let attention work across them, \underline{with competition}.
+
+With $L=4$ levels and $K=4$ points we have $LK=16$ logits, and we compute
+\textbf{one single softmax across scales}. Since the weights must sum to one
+across scales, they can be high only on one or a few of them, not everywhere.
+This forces each head to choose at which scale to look for features: fine
+scales for small objects, coarse scales for big ones.
+$$
+\begin{aligned}
+&\text{MSDeformAttn}(z_q,p_q,\{x^l\}_{l=1}^{L})=\\
+&\quad\sum_{m=1}^{M}W_m^{out}\left(\sum_{l=1}^{L}
+\sum_{k=1}^{K}w_{mlqk}\,W_m^V\,x^l(\varphi_l(p_q)+\Delta p_{mlqk})\right)
+\end{aligned}
+$$
+The formula is the same as before, just with more indexes, since there is one
+offset per head, per level, per query and per point. The defaults are $M=8$
+heads, $L=4$ levels and $K=4$ points. The same normalized reference point
+$p_q$ is used on every level, and $\varphi_l$ is simply the function that
+un-normalizes it for level $l$: the coordinate 0.2 corresponds to a different
+pixel in each activation.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/multiscale_deformable_attention.png}
+\end{center}
+
+In this way, \textbf{the encoder takes on the role of the FPN}: information
+flows across scales inside the multi-scale deformable self-attention.
+
+What does it learn? In the encoder (left), the green cross is the query and
+the red dots are the sampling points that receive non-negligible attention
+(the blue ones are basically zero and are shown only to visualize the
+offsets). When we ``click'' on the screen of the laptop, the offsets mainly
+stay on the screen; when we click on the couch they are more spread, because
+the couch is bigger. So it learns an object-specific and also scale-specific
+mechanism. In the decoder (right), the attention is between the object query
+that produces a given box and the image tokens: it is concentrated on the
+corresponding object, even more localized than before, because the decoder
+has to produce well-localized boxes.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deformable_detr_attention_maps.png}
+\end{center}
+
+\paragraph{Architecture and results.} Deformable attention is used everywhere
+it makes sense. The backbone is still a ResNet-50, but now we take more than
+one activation (C3, C4, C5, plus C6) and pass all of them to the encoder,
+whose self-attentions are all deformable, with the token position as reference
+point. In the decoder, deformable attention is used \underline{only in the
+cross-attention}, where the queries attend a 2D feature map. It is not used in
+the self-attention among object queries, which are just vectors attending each
+other to perform set prediction, with no 2D structure. This is not a big deal,
+since it is the least costly operation: with 300 object queries, $300^2$ is
+nothing. Finally, since we now have reference points, the heads no longer
+predict a box out of nothing: the box is predicted as a \textbf{correction of
+the reference point} of that object query.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deformable_detr_pipeline.png}
+\end{center}
+
+Now that we can also attend C3, C4 and C5, the performance on small objects
+improves and matches Faster R-CNN with FPN (26.4 against 26.6 AP$_S$). The
+slow convergence is solved as well: Deformable DETR takes only 50 epochs to
+reach 43.8 AP. Two further improvements, minor for now but important later,
+are:
+\begin{itemize}
+    \item \textbf{Iterative box refinement}: every decoder layer predicts a
+      box, and the subsequent layer predicts a correction of the previous
+      one, using it as the new reference point. As we know, predicting a
+      correction is easier.
+    \item \textbf{Two-stage}: borrowing the idea from Faster R-CNN, the
+      encoder is used as a region proposal network. Instead of learning the
+      object queries, the encoder tokens predict proposals and the
+      top-scoring ones initialize the decoder queries.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/deformable_detr_results.png}
+\end{center}
+
+\subsubsection{DAB-DETR}
+
+DAB-DETR stands for \textit{Dynamic Anchor Boxes}. In DETR we have these
+mysterious learnable queries, which play the role of spatial priors and encode
+\textit{what} to look for and \textit{where} to look for it, mixed together
+in a set of learned numbers. The idea of this line of research is to make the
+spatial dimension of the queries \textbf{explicit}, and to \textbf{separate
+the what from the where}.
+
+In DETR, keys and queries are the \underline{sum} of a content part (the
+\textit{what}: the image features for the keys, the embedding flowing in the
+decoder for the queries) and of a positional part (the \textit{where}: the
+sine/cosine encodings for the keys, the learnable queries for the queries):
+$$
+q=c_q+p_q,\qquad k=c_k+p_k
+$$
+
+\begin{center}
+  \includegraphics[width=0.7\linewidth]{images/detr_queries_what_where.png}
+\end{center}
+
+\paragraph{Conditional DETR.} The separation was introduced incrementally,
+starting from this intermediate paper. To separate what and where we
+\underline{concatenate} instead of summing:
+$$
+q=c_q\,\|\,p_q,\qquad k=c_k\,\|\,p_k
+$$
+For the keys, we concatenate the output of the encoder with the sinusoidal
+positional encoding. For the queries, the \textit{what} is the decoder
+embedding, updated at every layer, while the \textit{where} is built from the
+reference point that, as in Deformable DETR, is extracted from the learnable
+query $o_q$, and then embedded with the same sine/cosine PE used for the
+encoder:
+$$
+p_q=\lambda_{c_q}\odot PE(\sigma(MLP(o_q)))
+$$
+where the Hadamard product with $\lambda_{c_q}=MLP(c_q)$ is a rescaling of
+each axis that depends on the content, the so-called \textit{conditional
+spatial query} (CSQ).
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/conditional_detr_queries.png}
+\end{center}
+
+\paragraph{Dynamic anchor boxes.} In Conditional DETR we still learn a
+high-dimensional query and use it only to extract a reference point. DAB-DETR
+makes the \textit{where} completely explicit: if these have to be anchors, let
+us make them anchors. Each query is a \textbf{learnable anchor}
+$A_q=(x,y,w,h)$, i.e., four numbers. Its center is embedded with sine and
+cosine to create the \textit{where} part of the query,
+$$
+p_q=\lambda_{c_q}\odot PE(x,y)
+$$
+while the \textit{what} part is again what flows inside the decoder. The
+anchors are used in two more ways:
+\begin{itemize}
+    \item \textbf{Layer-by-layer update}: as in the iterative refinement of
+      Deformable DETR, every decoder layer predicts
+      $\Delta(x,y,w,h)$ and the anchor is updated for the next layer. So the
+      positional part of the queries changes at every layer, while DETR and
+      Conditional DETR use the same embedding in all layers. Updating an
+      anchor is easier than updating a high-dimensional learnable query that
+      mixes several modes.
+    \item \textbf{Width and height modulated attention}: the positional
+      attention map is stretched according to the size of the box, so that it
+      fits the object.
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{images/dab_detr_queries.png}
+\end{center}
+
+This may seem a huge step back: are we back to anchors, with the same problems
+we had before? No, because these are \underline{learnable anchors}, not
+predefined ones. They are not a prior we have to specify: they are learned
+end-to-end, in the same way as the learnable queries were. So we get the
+benefits of anchors, i.e., explicit spatial priors, without their downsides.
+
+\paragraph{Why is it important to detach content and position?} In DETR,
+ignoring the linear projections, the dot product that computes the attention
+score between a query and a key unravels into four terms:
+$$
+q^Tk=c_q^Tc_k+p_q^Tp_k+c_q^Tp_k+p_q^Tc_k
+$$
+Two of them make sense, content against content and position against position,
+but we also get two \underline{mixed terms} comparing content with position.
+Moreover, even the position-position term is problematic: we are comparing
+something learned (the object query, which also encodes a bit of the
+\textit{what}) with something that is a sine/cosine encoding, and it is very
+hard for them to match.
+
+With concatenation, as in Conditional DETR and DAB-DETR, only the correct
+partial products survive, and both positional parts are sine/cosine encodings:
+$$
+q^Tk=c_q^Tc_k+p_q^Tp_k
+$$
+Indeed, if we visualize the positional attention $p_q^Tp_k$, in DETR the maps
+have multiple modes and no clear spatial meaning. In Conditional DETR they
+become Gaussian-like maps, which however cannot adapt to objects of different
+scales. In DAB-DETR the map is modulated by the width and height of the
+anchor, adapting to the size and shape of the object. The authors argue that
+this modulated attention can be regarded as a \textbf{soft RoI pooling}: as
+RoI pooling focuses on the part of the activation corresponding to a proposal
+to predict box and class, here attention extracts the part of the input that
+makes sense for that anchor.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/positional_attention_maps.png}
+\end{center}
+
+In terms of results, DAB-DETR is not critical: it converges faster than DETR
+(50 epochs), but the mAP is only marginally better than DETR and Deformable
+DETR. The key improvement is that we now have a \textbf{clean interface} for
+the next steps: queries are boxes explicitly flowing through the decoder, and
+we can exploit them to improve the supervision.
+
+\begin{center}
+  \includegraphics[width=\linewidth]{images/dab_detr_results.png}
 \end{center}
 
 \begin{center}
