@@ -65,6 +65,18 @@ frametitlealignment=\raggedright }%
 \mdtheorem[style=definitionstyle]{definition}{Definition}
 \mdtheorem[style=examplestyle]{example}{Example}
 
+% Un riquadro inizia solo se nella colonna restano almeno queste righe,
+% altrimenti parte dalla colonna successiva: evita titoli o poche righe
+% isolate in fondo alla colonna. \Needspace misura lo spazio reale e va a
+% capo solo quando serve.
+\newcommand{\boxneedspace}{\par\Needspace{9\baselineskip}}
+\BeforeBeginEnvironment{definition}{\boxneedspace}
+\BeforeBeginEnvironment{definition*}{\boxneedspace}
+\BeforeBeginEnvironment{example}{\boxneedspace}
+\BeforeBeginEnvironment{example*}{\boxneedspace}
+\BeforeBeginEnvironment{notation}{\boxneedspace}
+\BeforeBeginEnvironment{mdframed}{\par\Needspace{6\baselineskip}}
+
 % === Codice === 
 \usepackage{listings}
 \definecolor{codegreen}{rgb}{0,0.6,0}
